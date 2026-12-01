@@ -36,7 +36,7 @@
 .low-data .hero { background: var(--c-lagoon-tint); }
 
 /* Results (decision 4: every figure carries an as-of date) */
-.results-band { background: var(--c-lagoon-dark); color: #fff; }
+.results-band { background: var(--c-ok); color: #fff; }
 .results-band h2 { color: #fff; }
 .results-band .muted { color: #cfe6e6; }
 .results { list-style: none; padding: 0; margin: var(--s-4) 0 0; display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
@@ -53,7 +53,7 @@
 .pillar-card { border-top: 6px solid var(--c-lagoon); display: flex; flex-direction: column; }
 .pillar-card h3 a, .pillar-card h2 a { text-decoration: none; color: var(--c-lagoon-dark); }
 .pillar-card .more { margin-top: auto; font-weight: 700; }
-.pillar-education { border-top-color: #0a6b70; }
+.pillar-education { border-top-color: var(--c-ok); }
 .pillar-water-shelter { border-top-color: #2f6fa5; }
 .pillar-jobs { border-top-color: var(--c-sunset); }
 .pillar-stat strong { font: 700 1.6rem var(--f-head); color: var(--c-lagoon-dark); }
