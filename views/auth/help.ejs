@@ -1,8 +1,8 @@
-<%- include('../partials/head', { title, css: ['field'] }) %>
+<%- include('../partials/head', { title, css: ['field'], manifest: inApp, noCsrf: true }) %>
 <body class="auth-page">
 <main class="auth-wrap" id="main">
   <div class="auth-card card">
-    <a class="brand" href="/"><img src="/img/icon.svg" alt="" width="36" height="36"><span class="brand-name">Solomon Rise &amp; Care</span></a>
+    <span class="brand"><img src="/img/icon.svg" alt="" width="36" height="36"><span class="brand-name"><%= inApp ? 'SRCA Field' : 'Solomon Rise & Care' %></span></span>
     <h1 class="auth-title">Forgot your username or password?</h1>
     <p>For your safety, only an SRCA admin can reset staff accounts.</p>
     <ol>
@@ -10,7 +10,7 @@
       <li>An admin resets your password in <strong>Users &amp; roles</strong> and tells you a new one.</li>
       <li>Lost your phone or authenticator app? Tell the admin — they will set it up again.</li>
     </ol>
-    <a class="btn btn-secondary btn-block" href="/login">Back to login</a>
+    <a class="btn btn-secondary btn-block" href="<%= base %>">Back to login</a>
   </div>
 </main>
 </body>

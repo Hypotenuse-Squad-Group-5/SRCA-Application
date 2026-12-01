@@ -1,4 +1,4 @@
-<%- include('head', { title, css: ['field'], manifest: true }) %>
+<%- include('head', { title, css: ['field'], manifest: true, noCsrf: true }) %>
 <body class="field-app">
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="field-header">
@@ -14,4 +14,5 @@
     <span class="badge">Checking…</span>
   </div>
 </header>
+<div id="update-banner" class="update-banner" hidden role="status"></div>
 <main id="main" class="field-main">

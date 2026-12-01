@@ -1,48 +1,99 @@
-/* Sync engine + header sync badge. Loaded on every field screen.
-   - Pushes entries saved on the phone (status 'on_phone'), then their
-     photos one at a time (an interrupted upload resumes at the next photo).
-   - Pulls the latest project list and the review status of my entries
-     ("as of last sync" — there are no push notifications, decision 9).
-   - Runs on page load, when the connection returns, and every 60 s. */
+/* Field app core. Loaded on every field screen. Responsibilities:
+
+   IDENTITY (shared phones)
+   - Who is signed in comes ONLY from the server (/api/field/bootstrap) and is
+     stored on the phone as meta.currentUser. Every entry is tagged with its
+     owner; a worker only sees and uploads their own entries.
+   - Sign-out locks the app on the phone immediately (works with no signal) and
+     clears the server session as soon as there is signal.
+
+   SYNC (saves battery and data)
+   - No timers and no background tasks. Sync runs when: a screen opens (only if
+     something is waiting or the last sync is old), signal returns, an entry is
+     submitted, or the worker taps "Upload now".
+   - Upload setting: auto | wifi | manual (meta.uploadMode).
+   - Pushes my entries saved on the phone, then their photos one at a time,
+     then pulls project list + review status of my entries ("as of last sync").
+
+   PHONE
+   - Asks Android to protect saved work from automatic storage cleanup.
+   - Offers "Install SRCA Field" and handles app updates (applied on next open). */
 (function () {
   const DB = window.FieldDB;
+  const REFRESH_AFTER_MS = 10 * 60 * 1000;   // auto-refresh on open only if last sync is older than this
   let syncing = false;
 
-  // ---------- small shared helpers (used by every field screen) -------
+  // ---------- small shared helpers -----------------------------------
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const TYPE_LABEL = { visit: 'Visit', people_served: 'People served', business_metrics: 'Business metrics', story: 'Story' };
   // Every status has a WORD and a symbol, never color alone.
   const STATUS = {
-    draft:         { label: 'Draft',          cls: 'badge',          icon: '✎' },
+    draft:         { label: 'Draft',          cls: 'badge',            icon: '✎' },
     on_phone:      { label: 'On phone',       cls: 'badge badge-warn', icon: '▣' },
     uploading:     { label: 'Uploading',      cls: 'badge badge-info', icon: '↑' },
     pending:       { label: 'Pending review', cls: 'badge badge-info', icon: '◷' },
-    approved:      { label: 'Approved',       cls: 'badge badge-ok',  icon: '✓' },
-    needs_changes: { label: 'Needs changes',  cls: 'badge badge-bad', icon: '!' },
-    rejected:      { label: 'Rejected',       cls: 'badge badge-bad', icon: '✕' },
-    conflict:      { label: 'Choose version', cls: 'badge badge-bad', icon: '⇄' },
+    approved:      { label: 'Approved',       cls: 'badge badge-ok',   icon: '✓' },
+    needs_changes: { label: 'Needs changes',  cls: 'badge badge-bad',  icon: '!' },
+    rejected:      { label: 'Rejected',       cls: 'badge badge-bad',  icon: '✕' },
+    conflict:      { label: 'Choose version', cls: 'badge badge-bad',  icon: '⇄' },
   };
+  const UNFINISHED = ['draft', 'on_phone', 'uploading', 'conflict'];
   const statusBadge = s => { const x = STATUS[s] || STATUS.draft; return `<span class="${x.cls}"><span aria-hidden="true">${x.icon}</span> ${x.label}</span>`; };
   const fmtDate = d => d ? new Date(d.length === 10 ? d + 'T12:00:00' : d).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
   const fmtTime = d => d ? new Date(d).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'never';
+  const signedOutError = () => Object.assign(new Error('signed_out'), { signedOut: true });
+  const goLogin = () => location.replace('/field/login');
 
-  function csrfToken(meta) {
-    return (meta && meta.csrf) || (document.querySelector('meta[name=csrf-token]') || {}).content || '';
+  // ---------- identity -------------------------------------------------
+  const me = () => DB.getMeta('currentUser');
+  async function myEntries() {
+    const u = await me();
+    return u ? (await DB.all('entries')).filter(e => e.owner_id === u.user_id) : [];
+  }
+  async function setIdentity(user) {
+    const u = { user_id: user.user_id, full_name: user.full_name, base_location: user.base_location };
+    await DB.setMeta('currentUser', u);
+    await DB.setMeta('locked', false);
+    // Entries saved before owner-tagging existed belong to whoever signs in first after the update.
+    for (const e of await DB.all('entries')) {
+      if (e.owner_id == null) { e.owner_id = u.user_id; e.owner_name = u.full_name; await DB.put('entries', e); }
+    }
+    return u;
+  }
+  async function csrfToken() { const b = await DB.getMeta('bootstrap'); return (b && b.csrf) || ''; }
+
+  // ---------- upload setting (data cost control) ----------------------
+  const uploadMode = async () => (await DB.getMeta('uploadMode')) || 'auto';
+  function onWifi() {
+    const c = navigator.connection;
+    if (!c || !c.type) return null;            // this phone/browser can't tell us
+    return ['wifi', 'ethernet'].includes(c.type);
+  }
+  async function blockedReason(force) {
+    if (!navigator.onLine) return 'offline';
+    if (force) return null;
+    const m = await uploadMode();
+    if (m === 'manual') return 'manual';
+    if (m === 'wifi' && onWifi() !== true) return 'wifi';
+    return null;
   }
 
-  // ---------- badge ---------------------------------------------------
+  // ---------- badge -----------------------------------------------------
   async function renderBadge(state) {
     const el = document.getElementById('sync-badge');
     if (!el) return;
-    const entries = await DB.all('entries');
-    const waiting = entries.filter(e => e.status === 'on_phone' || e.status === 'uploading').length;
+    const mine = await myEntries();
+    const waiting = mine.filter(e => e.status === 'on_phone' || e.status === 'uploading').length;
+    const conflicts = mine.filter(e => e.status === 'conflict').length;
     const last = await DB.getMeta('lastSync');
-    const conflicts = entries.filter(e => e.status === 'conflict').length;
+    const why = state || await blockedReason(false);
     let main;
-    if (state === 'signed_out') main = '<span class="badge badge-bad"><span aria-hidden="true">!</span> Sign in to upload</span>';
-    else if (!navigator.onLine) main = '<span class="badge badge-warn"><span aria-hidden="true">○</span> Offline</span>';
-    else if (syncing || state === 'uploading') main = '<span class="badge badge-info"><span aria-hidden="true">↑</span> Uploading</span>';
+    if (why === 'signed_out') main = '<a class="badge badge-bad" href="/field/login"><span aria-hidden="true">!</span> Sign in to upload</a>';
+    else if (why === 'offline') main = '<span class="badge badge-warn"><span aria-hidden="true">○</span> Offline</span>';
+    else if (syncing || why === 'uploading') main = '<span class="badge badge-info"><span aria-hidden="true">↑</span> Uploading</span>';
     else if (conflicts) main = `<span class="badge badge-bad"><span aria-hidden="true">⇄</span> ${conflicts} to choose</span>`;
+    else if (waiting && why === 'manual') main = '<span class="badge badge-warn"><span aria-hidden="true">❚❚</span> Uploads paused</span>';
+    else if (waiting && why === 'wifi') main = '<span class="badge badge-warn"><span aria-hidden="true">❚❚</span> Waiting for Wi-Fi</span>';
     else if (waiting) main = '<span class="badge badge-warn"><span aria-hidden="true">▣</span> Waiting</span>';
     else main = '<span class="badge badge-ok"><span aria-hidden="true">✓</span> All synced</span>';
     const count = waiting ? `<span class="sync-count">${waiting} saved on phone</span>` : '';
@@ -50,7 +101,7 @@
     document.dispatchEvent(new CustomEvent('field:changed'));
   }
 
-  // ---------- push ----------------------------------------------------
+  // ---------- push ------------------------------------------------------
   async function pushEntry(entry, token) {
     const photos = await DB.photosFor(entry.client_uuid);
     const payload = Object.assign({}, entry, { photos_expected: photos.length, base_version: entry.version || null });
@@ -60,7 +111,7 @@
       headers: { 'Content-Type': 'application/json', 'x-csrf-token': token },
       body: JSON.stringify(payload),
     });
-    if (res.status === 401) throw Object.assign(new Error('signed_out'), { signedOut: true });
+    if (res.status === 401) throw signedOutError();
     if (res.status === 403) throw Object.assign(new Error('bad_csrf'), { badCsrf: true });
     if (res.status === 409) {
       const body = await res.json();
@@ -87,7 +138,7 @@
       const r = await fetch('/api/field/photos/' + ph.client_uuid, {
         method: 'PUT', credentials: 'same-origin', headers: { 'x-csrf-token': token }, body: fd,
       });
-      if (r.status === 401) throw Object.assign(new Error('signed_out'), { signedOut: true });
+      if (r.status === 401) throw signedOutError();
       if (r.status === 403) throw Object.assign(new Error('bad_csrf'), { badCsrf: true });
       if (!r.ok) throw new Error('Photo upload failed: ' + r.status);
       ph.uploaded = true;
@@ -100,31 +151,8 @@
     return true;
   }
 
-  // ---------- pull ----------------------------------------------------
-  async function pull() {
-    const res = await fetch('/api/field/bootstrap', { credentials: 'same-origin' });
-    if (res.status === 401) throw Object.assign(new Error('signed_out'), { signedOut: true });
-    if (!res.ok) throw new Error('Refresh failed');
-    const data = await res.json();
-    await DB.setMeta('bootstrap', { user: data.user, projects: data.projects, csrf: data.csrf });
-    const local = await DB.all('entries');
-    const byId = Object.fromEntries(local.map(e => [e.client_uuid, e]));
-    for (const s of data.entries) {
-      const mine = byId[s.client_uuid];
-      // Never overwrite work the phone hasn't uploaded yet.
-      if (mine && ['draft', 'on_phone', 'uploading', 'conflict'].includes(mine.status)) continue;
-      const merged = Object.assign({}, mine || { created_at: s.updated_at, from_server: true }, s, {
-        status: s.review_status,   // review status comes ONLY from the office (decision 7)
-        entry_date: s.entry_date,
-      });
-      if (mine && mine.status === 'pending' && s.review_status === 'approved') merged.just_approved = true;
-      await DB.put('entries', merged);
-    }
-    await DB.setMeta('lastSync', data.serverTime);
-  }
-
   async function pushQueue(token) {
-    const queue = (await DB.all('entries')).filter(e => e.status === 'on_phone' || e.status === 'uploading');
+    const queue = (await myEntries()).filter(e => e.status === 'on_phone' || e.status === 'uploading');
     for (const entry of queue) {
       entry.status = 'uploading';
       await DB.put('entries', entry);
@@ -138,20 +166,53 @@
     }
   }
 
-  async function sync() {
-    if (syncing || !navigator.onLine) { renderBadge(); return; }
+  // ---------- pull (also confirms who is signed in) ---------------------
+  async function pull() {
+    const res = await fetch('/api/field/bootstrap', { credentials: 'same-origin' });
+    if (res.status === 401) throw signedOutError();
+    if (!res.ok) throw new Error('Refresh failed');
+    const data = await res.json();
+    let u = await me();
+    if (!u || u.user_id !== data.user.user_id) {
+      // The server session belongs to someone else now (new sign-in): switch.
+      u = await setIdentity(data.user);
+      document.dispatchEvent(new CustomEvent('field:identity'));
+    }
+    await DB.setMeta('bootstrap', { projects: data.projects, csrf: data.csrf });
+    const byId = Object.fromEntries((await DB.all('entries')).map(e => [e.client_uuid, e]));
+    for (const s of data.entries) {
+      const local = byId[s.client_uuid];
+      if (local && local.owner_id !== u.user_id) continue;
+      // Never overwrite work the phone hasn't uploaded yet.
+      if (local && UNFINISHED.includes(local.status)) continue;
+      const merged = Object.assign({}, local || { created_at: s.updated_at, from_server: true }, s, {
+        owner_id: u.user_id, owner_name: u.full_name,
+        status: s.review_status,   // review status comes ONLY from the office (decision 7)
+      });
+      await DB.put('entries', merged);
+    }
+    await DB.setMeta('lastSync', data.serverTime);
+    return u;
+  }
+
+  // ---------- sync --------------------------------------------------------
+  async function sync(opts = {}) {
+    if (syncing) return;
+    if (!(await me()) || await DB.getMeta('locked')) return;
+    const blocked = await blockedReason(opts.force);
+    if (blocked) { renderBadge(blocked); return; }
     syncing = true;
     renderBadge('uploading');
     let state;
     try {
       try {
-        await pushQueue(csrfToken(await DB.getMeta('bootstrap')));
+        await pushQueue(await csrfToken());
       } catch (err) {
-        // The page may have been opened from the offline cache with an old
-        // security token. Refresh it from the server and try once more.
+        // A screen opened from the offline copy may hold an old security token.
+        // Refresh it from the server and try once more.
         if (!err.badCsrf) throw err;
         await pull();
-        await pushQueue(csrfToken(await DB.getMeta('bootstrap')));
+        await pushQueue(await csrfToken());
       }
       await pull();
     } catch (err) {
@@ -163,25 +224,134 @@
     }
   }
 
+  // ---------- sign out (works offline) -----------------------------------
+  // Finish a sign-out on the server once there's signal. It only ever signs out
+  // the person who asked (meta.pendingServerLogout = their user_id), never
+  // whoever happens to be signed in now.
+  async function serverLogout() {
+    const who = await DB.getMeta('pendingServerLogout');
+    if (!who) return;
+    try {
+      const b = await fetch('/api/field/bootstrap', { credentials: 'same-origin' });
+      if (b.status === 401) { await DB.setMeta('pendingServerLogout', null); return; }   // already signed out
+      if (!b.ok) return;
+      const data = await b.json();
+      if (data.user.user_id !== who) { await DB.setMeta('pendingServerLogout', null); return; }   // someone else signed in since
+      const r = await fetch('/field/logout', { method: 'POST', credentials: 'same-origin', headers: { 'x-csrf-token': data.csrf, Accept: 'application/json' } });
+      if (r.ok || r.status === 401) await DB.setMeta('pendingServerLogout', null);
+    } catch (e) { /* no signal: try again next time the app opens with signal */ }
+  }
+  async function logout() {
+    const u = await me();
+    await DB.setMeta('locked', true);                // phone is locked right now, signal or not
+    await DB.setMeta('pendingServerLogout', u ? u.user_id : null);
+    await DB.setMeta('currentUser', null);
+    await DB.setMeta('bootstrap', null);             // project list & token belong to the session
+    if (navigator.onLine) await serverLogout();
+    location.replace('/field/login?signedout=1');
+  }
+
+  // ---------- phone storage, install, updates ------------------------------
+  async function protectStorage() {
+    if (!navigator.storage || !navigator.storage.persist) return null;
+    if (await navigator.storage.persisted()) return true;
+    return navigator.storage.persist();              // Android Chrome grants this for installed apps / engaged sites
+  }
   async function storageWarning() {
     if (!navigator.storage || !navigator.storage.estimate) return null;
     const { usage, quota } = await navigator.storage.estimate();
     return quota && usage / quota > 0.8 ? Math.round((usage / quota) * 100) : null;
   }
+  const isInstalled = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();                               // we show our own "Install SRCA Field" button instead
+    FieldApp.installPrompt = e;
+    document.dispatchEvent(new CustomEvent('field:installable'));
+  });
+  async function install() {
+    const p = FieldApp.installPrompt;
+    if (!p) return false;
+    p.prompt();
+    const { outcome } = await p.userChoice;
+    FieldApp.installPrompt = null;
+    return outcome === 'accepted';
+  }
 
-  window.FieldApp = { sync, renderBadge, esc, statusBadge, STATUS, TYPE_LABEL, fmtDate, fmtTime, storageWarning };
+  function showUpdate(reg) {
+    const el = document.getElementById('update-banner');
+    if (!el) return;
+    const midEntry = location.pathname === '/field/new';
+    el.innerHTML = `<p><strong>App update ready.</strong> It turns on the next time you open the app.</p>
+      ${midEntry ? '' : '<button type="button" class="btn btn-sm" id="apply-update">Restart now</button>'}`;
+    el.hidden = false;
+    const btn = document.getElementById('apply-update');
+    if (btn) btn.addEventListener('click', () => {
+      navigator.serviceWorker.addEventListener('controllerchange', () => location.reload());
+      reg.waiting.postMessage('SKIP_WAITING');
+    });
+  }
+  function registerWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.register('/sw.js', { scope: '/field' }).then(reg => {
+      if (reg.waiting && navigator.serviceWorker.controller) showUpdate(reg);
+      reg.addEventListener('updatefound', () => {
+        const w = reg.installing;
+        w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) showUpdate(reg); });
+      });
+    }).catch(err => console.warn('SW not registered', err));
+  }
 
-  // ---------- start ---------------------------------------------------
-  window.addEventListener('online', sync);
+  // ---------- start-up -------------------------------------------------------
+  async function init() {
+    registerWorker();
+    protectStorage();
+    const params = new URLSearchParams(location.search);
+    // A fresh sign-in already replaced any older session on this phone, so a
+    // pending sign-out has nothing left to do (and must NOT touch the new one).
+    if (params.has('fresh')) await DB.setMeta('pendingServerLogout', null);
+    else if (navigator.onLine) await serverLogout();
+
+    if (params.has('fresh')) {
+      // Just signed in: ask the server who this is (this is always online).
+      params.delete('fresh');
+      history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : ''));
+      try { await pull(); } catch (err) { if (err.signedOut) { goLogin(); return new Promise(() => {}); } }
+    } else if (await DB.getMeta('locked')) {
+      goLogin(); return new Promise(() => {});        // signed out on this phone: never show anyone's work
+    }
+    let u = await me();
+    if (!u) {
+      if (!navigator.onLine) { goLogin(); return new Promise(() => {}); }
+      try { u = await pull(); } catch (err) { goLogin(); return new Promise(() => {}); }
+    }
+    // Now that we're signed in (and possibly online), make sure every field
+    // screen is saved on the phone — not just the ones opened so far.
+    if (navigator.onLine && navigator.serviceWorker) {
+      navigator.serviceWorker.ready.then(reg => reg.active && reg.active.postMessage('SAVE_MISSING')).catch(() => {});
+    }
+    document.querySelectorAll('[data-me-name]').forEach(el => { el.textContent = u.full_name; });
+    document.querySelectorAll('[data-me-first]').forEach(el => { el.textContent = u.full_name.split(' ')[0]; });
+    document.querySelectorAll('[data-me-base]').forEach(el => { el.textContent = u.base_location || ''; });
+    await renderBadge();
+
+    // Battery & data: no timers. Sync on open only if something is waiting or the last sync is old.
+    const waiting = (await myEntries()).some(e => e.status === 'on_phone' || e.status === 'uploading');
+    const last = await DB.getMeta('lastSync');
+    if (waiting || !last || Date.now() - new Date(last) > REFRESH_AFTER_MS) sync();
+    return u;
+  }
+
+  window.FieldApp = {
+    sync, renderBadge, esc, statusBadge, STATUS, UNFINISHED, TYPE_LABEL, fmtDate, fmtTime, storageWarning,
+    me, myEntries, logout, uploadMode, onWifi, blockedReason, protectStorage, isInstalled, install, installPrompt: null,
+  };
+  window.addEventListener('online', () => sync());
   window.addEventListener('offline', () => renderBadge());
+  if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener('change', () => sync());
   document.addEventListener('DOMContentLoaded', () => {
-    renderBadge();
-    sync();
-    setInterval(sync, 60000);
     // Pijin / English toggle: VISUAL PLACEHOLDER ONLY (spec section 2).
     document.querySelectorAll('[data-lang]').forEach(btn => btn.addEventListener('click', e => e.preventDefault()));
   });
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js', { scope: '/field' }).catch(err => console.warn('SW not registered', err));
-  }
+  // Every screen waits for this before showing anything personal.
+  FieldApp.ready = init();
 })();

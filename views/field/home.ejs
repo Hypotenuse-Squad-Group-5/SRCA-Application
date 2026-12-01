@@ -1,5 +1,7 @@
 <%- include('../partials/field-top', { title }) %>
-<h1 class="field-hello">Hi <%= user.full_name.split(' ')[0] %></h1>
+<h1 class="field-hello">Hi <span data-me-first></span></h1>
+
+<div id="install-card"></div>
 
 <div class="big-actions">
   <a class="btn btn-lg btn-block big-btn" href="/field/new"><span aria-hidden="true" class="big-icon">＋</span>New entry</a>
@@ -9,7 +11,8 @@
 <section class="card sync-summary" aria-labelledby="sync-h">
   <h2 id="sync-h" class="h-small">Sync</h2>
   <div id="sync-summary"><p class="muted">Loading…</p></div>
-  <button type="button" class="btn btn-secondary btn-block" id="sync-now">Sync now</button>
+  <button type="button" class="btn btn-secondary btn-block" id="sync-now">Upload now</button>
+  <a class="btn btn-ghost btn-block" href="/field/account#uploads">Upload settings</a>
 </section>
 
 <div id="storage-warning"></div>
@@ -18,5 +21,15 @@
   <h2 id="attn-h" class="h-small">Needs attention</h2>
   <p class="small muted" id="attn-asof">Office updates shown as of last sync.</p>
   <div id="attention"><p class="muted">Loading…</p></div>
+</section>
+
+<!-- Shared phones: other workers' unfinished work saved here. Counts only — no content. -->
+<section id="others" aria-labelledby="others-h" hidden>
+  <h2 id="others-h" class="h-small">Other people's work on this phone</h2>
+  <p class="small muted">These belong to other accounts. They stay on this phone and upload when their owner signs in here.</p>
+  <div class="table-wrap"><table class="others-table">
+    <thead><tr><th scope="col">Owner</th><th scope="col">Drafts</th><th scope="col">Not uploaded</th><th scope="col">Oldest</th></tr></thead>
+    <tbody id="others-body"></tbody>
+  </table></div>
 </section>
 <%- include('../partials/field-bottom', { scripts: ['home'] }) %>

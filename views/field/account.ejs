@@ -1,0 +1,43 @@
+<%- include('../partials/field-top', { title }) %>
+<h1 class="step-title">Account</h1>
+<section class="card" aria-labelledby="me-h">
+  <h2 id="me-h" class="h-small">Signed in as</h2>
+  <p><strong data-me-name></strong><br><span class="muted" data-me-base></span></p>
+</section>
+
+<section class="card" id="uploads" aria-labelledby="up-h">
+  <h2 id="up-h" class="h-small">When to upload</h2>
+  <p class="small muted">Mobile data can be expensive. Entries are always saved on the phone first, whatever you choose.</p>
+  <fieldset class="field">
+    <legend class="visually-hidden">Upload setting</legend>
+    <label class="check"><input type="radio" name="upload_mode" value="auto"> <span><strong>Automatically</strong><br><span class="small muted">Upload whenever there is signal.</span></span></label>
+    <label class="check"><input type="radio" name="upload_mode" value="wifi"> <span><strong>Only on Wi-Fi</strong><br><span class="small muted">Wait for Wi-Fi, e.g. at the office.</span></span></label>
+    <label class="check"><input type="radio" name="upload_mode" value="manual"> <span><strong>Only when I tap “Upload now”</strong><br><span class="small muted">Nothing uploads until you say so.</span></span></label>
+  </fieldset>
+  <p id="wifi-note" class="small" hidden></p>
+  <p id="mode-saved" class="small muted" aria-live="polite"></p>
+</section>
+
+<section class="card" aria-labelledby="dev-h">
+  <h2 id="dev-h" class="h-small">This phone</h2>
+  <div id="install-area"></div>
+  <p id="storage-info" class="small"></p>
+  <p id="persist-info" class="small"></p>
+  <p class="small muted" id="app-version"></p>
+</section>
+
+<section class="card" aria-labelledby="out-h">
+  <h2 id="out-h" class="h-small">Sign out</h2>
+  <div id="logout-warning"></div>
+  <div class="stack-sm">
+    <button type="button" class="btn btn-secondary btn-block" id="logout">Sign out</button>
+  </div>
+  <div id="logout-confirm" hidden>
+    <div class="stack-sm">
+      <button type="button" class="btn btn-block" id="upload-first">Upload first, then sign out</button>
+      <button type="button" class="btn btn-danger btn-block" id="logout-anyway">Sign out anyway — keep my work on this phone</button>
+      <button type="button" class="btn btn-ghost btn-block" id="logout-cancel">Stay signed in</button>
+    </div>
+  </div>
+</section>
+<%- include('../partials/field-bottom', { scripts: ['account'] }) %>
