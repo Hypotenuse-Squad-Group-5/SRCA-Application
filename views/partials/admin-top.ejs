@@ -1,0 +1,38 @@
+<%- include('head', { title, css: ['admin'] }) %>
+<body class="admin">
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="admin-shell">
+  <aside class="admin-side" aria-label="Admin">
+    <a class="brand" href="/admin"><img src="/img/icon.svg" alt="" width="32" height="32"><span class="brand-name">SRCA Admin</span></a>
+    <%
+      // Sidebar items show/hide by role (spec §7): viewers read only,
+      // editors edit + publish content, admins do everything.
+      var nav = [
+        ['/admin', 'Dashboard', ['admin','editor','viewer']],
+        ['/admin/inquiries', 'Inquiries', ['admin','editor','viewer']],
+        ['/admin/entries', 'Field entries', ['admin','editor','viewer']],
+        ['/admin/content', 'Content', ['admin','editor','viewer']],
+        ['/admin/stories', 'Stories & consent', ['admin','editor','viewer']],
+        ['/admin/ai-update', 'AI donor updates', ['admin','editor']],
+        ['/admin/import', 'Import', ['admin']],
+        ['/admin/users', 'Users', ['admin']],
+        ['/admin/audit', 'Audit log', ['admin']],
+      ];
+      var here = '/admin' + (path === '/' ? '' : path);
+    %>
+    <nav>
+      <ul>
+      <% nav.filter(function (n) { return n[2].includes(user.role); }).forEach(function (n) {
+           var active = n[0] === '/admin' ? here === '/admin' : here.indexOf(n[0]) === 0; %>
+        <li><a href="<%= n[0] %>" <%- active ? 'aria-current="page"' : '' %>><%= n[1] %></a></li>
+      <% }) %>
+      </ul>
+    </nav>
+    <div class="side-foot">
+      <p class="small"><strong><%= user.full_name %></strong><br><span class="badge badge-info"><%= label('role', user.role) %></span><% if (user.role === 'viewer') { %> <span class="small">read only</span><% } %></p>
+      <p class="small"><a href="/" target="_blank" rel="noopener">View public site</a></p>
+      <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit">Log out</button></form>
+    </div>
+  </aside>
+  <main id="main" class="admin-main">
+  <% if (flash) { %><div class="alert alert-<%= flash.type || 'ok' %>" role="status"><%= flash.text %></div><% } %>

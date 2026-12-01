@@ -1,0 +1,12 @@
+<%- include('../partials/public-top', { title }) %>
+<section class="section"><div class="container narrow center">
+  <div class="done-icon" aria-hidden="true">✓</div>
+  <h1>Thank you — we got your message</h1>
+  <p class="lead"><strong><%= owner ? owner.full_name : 'Someone from our team' %></strong> will reply within <strong><%= replyDays %> business days</strong>, usually sooner.</p>
+  <p>We've sent a copy to your email. Nothing else is needed from you right now.</p>
+  <div class="row center-row">
+    <a class="btn" href="/our-work">See our work</a>
+    <a class="btn btn-secondary" href="/impact-map">Explore the impact map</a>
+  </div>
+</div></section>
+<%- include('../partials/public-bottom') %>

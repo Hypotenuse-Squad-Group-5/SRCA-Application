@@ -1,0 +1,11 @@
+<%- include('../partials/field-top', { title }) %>
+<h1 class="step-title">My entries</h1>
+<fieldset class="filter-chips">
+  <legend class="visually-hidden">Show entries</legend>
+  <% [['all','All'],['draft','Draft'],['on_phone','On phone'],['uploading','Uploading'],['pending','Pending review'],['approved','Approved'],['needs_changes','Needs changes']].forEach(function (f, i) { %>
+    <label class="chip"><input type="radio" name="filter" value="<%= f[0] %>" <%= i === 0 ? 'checked' : '' %>><span><%= f[1] %></span></label>
+  <% }) %>
+</fieldset>
+<p class="small muted" id="asof"></p>
+<ul id="list" class="entry-list entry-list-full"><li class="muted">Loading…</li></ul>
+<%- include('../partials/field-bottom', { scripts: ['entries'] }) %>

@@ -1,0 +1,90 @@
+<%- include('../partials/admin-top', { title }) %>
+<p><a href="/admin/entries">← Review queue</a></p>
+<div class="row-between page-head">
+  <h1>E-<%= e.entry_id %> · <%= e.project_name %></h1>
+  <%- include('../partials/review-badge', { s: e.review_status }) %>
+</div>
+<% var missing = e.photos_expected - photos.length; %>
+<% if (missing > 0) { %><div class="alert alert-warn"><strong>Photos still uploading:</strong> <%= photos.length %> of <%= e.photos_expected %> have arrived. The phone keeps trying when it has signal.</div><% } %>
+<% if (e.review_reason) { %><div class="alert alert-bad"><strong>Reason given to field worker:</strong> <%= e.review_reason %></div><% } %>
+
+<div class="detail-grid">
+  <div class="stack">
+    <section class="card" aria-labelledby="data-h">
+      <h2 id="data-h">Entry</h2>
+      <dl class="dl">
+        <div><dt>Pillar</dt><dd><%= e.pillar_name %> (from project)</dd></div>
+        <div><dt>Type</dt><dd><%= label('entry_type', e.entry_type) %></dd></div>
+        <div><dt>Recorded by</dt><dd><%= e.recorded_by_name %> · <%= fmtDateTime(e.created_at) %><%= e.source === 'import' ? ' · imported' : '' %></dd></div>
+        <div><dt>Version</dt><dd><%= e.version %><%= e.reviewed_by_name ? ' · last office change by ' + e.reviewed_by_name : '' %></dd></div>
+      </dl>
+      <form method="post" action="/admin/entries/<%= e.entry_id %>/edit" class="edit-grid">
+        <%- include('../partials/csrf') %>
+        <% var ro = can.edit(user) ? '' : 'disabled'; %>
+        <div class="field"><label for="project_id">Project</label><select id="project_id" name="project_id" <%= ro %>>
+          <% projects.forEach(function (p) { %><option value="<%= p.project_id %>" <%= p.project_id === e.project_id ? 'selected' : '' %>><%= p.name %></option><% }) %></select></div>
+        <div class="field"><label for="entry_date">Date</label><input id="entry_date" name="entry_date" type="date" value="<%= e.entry_date %>" <%= ro %>></div>
+        <div class="field"><label for="people_served">People served</label><input id="people_served" name="people_served" type="number" min="0" value="<%= e.people_served ?? '' %>" <%= ro %>></div>
+        <div class="field"><label for="employees">Employees</label><input id="employees" name="employees" type="number" min="0" value="<%= e.employees ?? '' %>" <%= ro %>></div>
+        <div class="field"><label for="hours_worked">Hours worked</label><input id="hours_worked" name="hours_worked" type="number" min="0" value="<%= e.hours_worked ?? '' %>" <%= ro %>></div>
+        <div class="field"><label for="monthly_revenue">Monthly revenue (SBD)</label><input id="monthly_revenue" name="monthly_revenue" type="number" min="0" step="0.01" value="<%= e.monthly_revenue ?? '' %>" <%= ro %>></div>
+        <% if (e.entry_type === 'story') { %><div class="field span-2"><label for="story_text">Story</label><textarea id="story_text" name="story_text" rows="5" <%= ro %>><%= e.story_text %></textarea></div><% } %>
+        <div class="field span-2"><label for="note">Note</label><textarea id="note" name="note" rows="3" <%= ro %>><%= e.note %></textarea></div>
+        <% if (can.edit(user)) { %><div class="span-2"><button class="btn btn-secondary btn-sm" type="submit">Save corrections</button> <span class="small muted">Old values are kept in the audit log.</span></div><% } %>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="ph-h">
+      <h2 id="ph-h">Photos &amp; consent</h2>
+      <% if (!photos.length) { %><p class="muted">No photos with this entry.</p><% } %>
+      <div class="photo-grid">
+      <% photos.forEach(function (p) { var people = consent.filter(function (c) { return c.photo_id === p.photo_id; }); %>
+        <figure class="photo-card">
+          <img src="/media/photo/<%= p.photo_id %>" alt="Field photo <%= p.photo_id %> for E-<%= e.entry_id %>" loading="lazy">
+          <figcaption>
+            <span class="badge badge-ok"><span aria-hidden="true">✓</span> <%= label('consent_status', p.consent_status) %></span>
+            <% if (p.withdrawn_at) { %><span class="badge badge-bad">Withdrawn</span><% } %>
+            <span class="small muted"><%= Math.round(p.bytes / 1024) %> KB<%= p.original_bytes ? ' (was ' + (p.original_bytes / 1048576).toFixed(1) + ' MB)' : '' %></span>
+            <% people.forEach(function (c) { %><span class="small">• <%= c.person_name %><%= c.is_child ? ' (child — guardian: ' + c.guardian_name + ')' : '' %>, <%= fmtDate(c.consented_on) %></span><% }) %>
+          </figcaption>
+        </figure>
+      <% }) %>
+      </div>
+      <% var storyConsent = consent.filter(function (c) { return !c.photo_id; }); if (storyConsent.length) { %>
+        <h3>Story consent</h3>
+        <ul><% storyConsent.forEach(function (c) { %><li><%= c.person_name %><%= c.is_child ? ' (child — guardian: ' + c.guardian_name + ')' : '' %> · <%= fmtDate(c.consented_on) %> · recorded by <%= c.recorded_by_name %></li><% }) %></ul>
+      <% } %>
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card" aria-labelledby="loc-h">
+      <h2 id="loc-h">Location</h2>
+      <%- include('../partials/map-svg', { map, pins, small: true, mapId: 'entry' }) %>
+      <p class="small"><%= e.location_source === 'gps' ? 'GPS' : e.location_source === 'import' ? 'From imported record' : 'Project location (no GPS)' %>: <%= e.lat?.toFixed(4) %>, <%= e.lng?.toFixed(4) %> · <%= e.place_name %></p>
+    </section>
+
+    <section class="card review-box" aria-labelledby="rev-h">
+      <h2 id="rev-h">Review</h2>
+      <% if (!can.edit(user)) { %><p class="muted">Viewers can't review entries.</p>
+      <% } else { %>
+      <p class="small muted">Approved entries feed the public results, pillar pages and map.</p>
+      <form method="post" action="/admin/entries/<%= e.entry_id %>/review">
+        <%- include('../partials/csrf') %>
+        <input type="hidden" name="go_next" value="1">
+        <button class="btn btn-block" name="decision" value="approved" type="submit" <%= missing > 0 ? 'aria-disabled=true' : '' %>><span aria-hidden="true">✓</span> Approve</button>
+        <% if (missing > 0) { %><p class="small muted">Approve unlocks when all photos arrive.</p><% } %>
+        <button class="btn btn-secondary btn-block" type="button" data-reveal="reason-box"><span aria-hidden="true">!</span> Needs changes…</button>
+        <div id="reason-box" hidden>
+          <div class="field"><label for="reason">What should they fix? <span class="req">*</span></label>
+            <textarea id="reason" name="reason" rows="3" placeholder="The field worker sees this on their phone."></textarea></div>
+          <button class="btn btn-block" name="decision" value="needs_changes" type="submit">Send back</button>
+        </div>
+        <button class="btn btn-danger btn-block" name="decision" value="rejected" type="submit"><span aria-hidden="true">✕</span> Reject</button>
+      </form>
+      <% if (nextPending) { %><p class="small"><a href="/admin/entries/<%= nextPending.entry_id %>">Skip to next pending →</a></p><% } %>
+      <% } %>
+    </section>
+  </div>
+</div>
+<%- include('../partials/admin-bottom', { scripts: ['admin'] }) %>

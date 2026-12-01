@@ -1,0 +1,62 @@
+<%- include('../partials/admin-top', { title }) %>
+<div class="page-head"><h1>Import past records</h1>
+<p class="muted">Bring in records from paper forms or Excel. Imported rows arrive as <strong>Pending</strong> and are reviewed like any field entry.</p></div>
+<ol class="pipeline small-pipeline" aria-label="Import steps">
+  <% ['upload','map','preview'].forEach(function (s, i) { var cur = ['upload','map','preview'].indexOf(step); %>
+    <li class="<%= i < cur ? 'done' : i === cur ? 'current' : '' %>"><%= i + 1 %>. <%= ['Upload file','Match columns','Preview & import'][i] %></li>
+  <% }) %>
+</ol>
+<% if (error) { %><div class="alert alert-bad" role="alert"><%= error %></div><% } %>
+
+<% if (step === 'upload') { %>
+  <form method="post" action="/admin/import/upload" enctype="multipart/form-data" class="card narrow-card">
+    <%- include('../partials/csrf') %>
+    <div class="field"><label for="file">Excel (.xlsx) or CSV file</label><input id="file" name="file" type="file" accept=".xlsx,.csv" required>
+      <span class="hint">First row = column names. <a href="/samples/paper-records-sample.csv">Download a sample file</a>.</span></div>
+    <button class="btn" type="submit">Upload</button>
+  </form>
+  <% if (batches.length) { %>
+  <h2>Recent imports</h2>
+  <ul class="plain-list"><% batches.forEach(function (b) { %><li><strong><%= b.file_name %></strong> · <%= b.row_count %> rows · <%= b.full_name %>, <%= fmtDate(b.created_at) %></li><% }) %></ul>
+  <% } %>
+<% } %>
+
+<% if (step === 'map') { %>
+  <form method="post" action="/admin/import/preview" class="card">
+    <%- include('../partials/csrf') %>
+    <p><strong><%= file.name %></strong> · <%= file.rows.length %> rows. Tell us which column holds each piece of information.</p>
+    <div class="map-grid">
+    <% TARGETS.forEach(function (t) { %>
+      <div class="field"><label for="m-<%= t.key %>"><%= t.label %><%- t.required ? ' <span class="req">*</span>' : '' %></label>
+        <select id="m-<%= t.key %>" name="<%= t.key %>"><option value="">— not in this file —</option>
+          <% file.headers.forEach(function (h, i) { %><option value="<%= i %>" <%= String(guess[t.key]) === String(i) ? 'selected' : '' %>><%= h || ('Column ' + (i + 1)) %></option><% }) %></select></div>
+    <% }) %>
+    </div>
+    <h3>First rows in the file</h3>
+    <div class="table-wrap"><table><thead><tr><% file.headers.forEach(function (h) { %><th><%= h %></th><% }) %></tr></thead>
+      <tbody><% file.rows.slice(0, 4).forEach(function (r) { %><tr><% file.headers.forEach(function (h, i) { %><td><%= r[i] instanceof Date ? r[i].toISOString().slice(0,10) : r[i] %></td><% }) %></tr><% }) %></tbody></table></div>
+    <div class="row"><button class="btn" type="submit">Preview</button><a class="btn btn-ghost" href="/admin/import">Start over</a></div>
+  </form>
+<% } %>
+
+<% if (step === 'preview') { %>
+  <div class="card">
+    <p><span class="badge badge-ok"><span aria-hidden="true">✓</span> <%= ok %> ready</span>
+    <% if (rows.length - ok) { %><span class="badge badge-bad"><span aria-hidden="true">!</span> <%= rows.length - ok %> with problems (will be skipped)</span><% } %></p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Line</th><th>Project</th><th>Type</th><th>Date</th><th>People</th><th>Employees</th><th>Note</th><th>Check</th></tr></thead>
+      <tbody><% rows.slice(0, 50).forEach(function (r) { %>
+        <tr class="<%= r.errors.length ? 'row-overdue' : '' %>"><td><%= r.line %></td><td><%= r.project_name %></td><td><%= label('entry_type', r.entry_type) || '—' %></td><td><%= r.entry_date || '—' %></td>
+        <td><%= r.people_served ?? '' %></td><td><%= r.employees ?? '' %></td><td class="small"><%= r.note || '' %></td>
+        <td><% if (r.errors.length) { %><span class="badge badge-bad"><span aria-hidden="true">!</span> Skip</span><div class="small"><%= r.errors.join('; ') %></div><% } else { %><span class="badge badge-ok"><span aria-hidden="true">✓</span> OK</span><% } %></td></tr>
+      <% }) %></tbody>
+    </table></div>
+    <% if (rows.length > 50) { %><p class="small muted">Showing the first 50 of <%= rows.length %> rows.</p><% } %>
+    <form method="post" action="/admin/import/commit" class="row">
+      <%- include('../partials/csrf') %>
+      <button class="btn" type="submit" <%= ok ? '' : 'disabled' %>>Import <%= ok %> records as Pending</button>
+      <a class="btn btn-ghost" href="/admin/import/map">Back to columns</a>
+    </form>
+  </div>
+<% } %>
+<%- include('../partials/admin-bottom') %>

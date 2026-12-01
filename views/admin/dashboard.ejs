@@ -1,0 +1,62 @@
+<%- include('../partials/admin-top', { title }) %>
+<div class="row-between page-head">
+  <h1>Good to see you, <%= user.full_name.split(' ')[0] %></h1>
+  <span class="small muted">Today: <%= fmtDate(new Date()) %></span>
+</div>
+
+<section aria-label="Key numbers" class="kpis">
+  <a class="kpi card" href="/admin/inquiries?status=new">
+    <span class="kpi-num"><%= newCount %></span><span class="kpi-label">New inquiries</span>
+  </a>
+  <a class="kpi card <%= overdue ? 'kpi-alert' : '' %>" href="/admin/inquiries?overdue=1">
+    <span class="kpi-num"><%= overdue %></span>
+    <span class="kpi-label"><% if (overdue) { %><span aria-hidden="true">!</span> <% } %>Overdue inquiries</span>
+    <span class="small muted">No reply after 5 business days</span>
+  </a>
+  <a class="kpi card <%= pending.n ? 'kpi-warn' : '' %>" href="/admin/entries">
+    <span class="kpi-num"><%= pending.n %></span><span class="kpi-label">Field entries awaiting review</span>
+    <% if (pending.oldest) { %><span class="small muted">Oldest from <%= fmtDate(pending.oldest) %></span><% } %>
+  </a>
+  <div class="kpi card">
+    <span class="kpi-num"><%= sinceWeek.n %></span><span class="kpi-label">Field entries this week</span>
+  </div>
+</section>
+
+<div class="two-col">
+  <section class="card" aria-labelledby="mine-h">
+    <h2 id="mine-h">Assigned to me</h2>
+    <% if (!mine.length) { %><p class="muted">Nothing assigned to you right now.</p><% } else { %>
+    <ul class="plain-list">
+      <% mine.forEach(function (i) { %>
+      <li><a href="/admin/inquiries/<%= i.inquiry_id %>"><strong><%= i.full_name %></strong></a> — <%= label('inquiry_type', i.inquiry_type) %>
+        <span class="badge"><%= label('inquiry_status', i.status) %></span>
+        <% if (isOverdue(i)) { %><span class="badge badge-bad"><span aria-hidden="true">!</span> Overdue</span><% } %></li>
+      <% }) %>
+    </ul><% } %>
+  </section>
+
+  <section class="card" aria-labelledby="res-h">
+    <h2 id="res-h">Headline results (public)</h2>
+    <p class="small muted">Calculated from approved field entries only.</p>
+    <ul class="plain-list">
+      <% results.forEach(function (r) { %>
+      <li><strong class="res-num"><%= fmtNum(r.value) %></strong> <%= r.result_label %>
+        <span class="small muted">· as of <%= fmtDate(r.as_of) %> · <%= r.entry_count %> entries</span></li>
+      <% }) %>
+    </ul>
+  </section>
+</div>
+
+<section class="card" aria-labelledby="recent-h">
+  <h2 id="recent-h">Latest from the field</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Project</th><th>Type</th><th>Date</th><th>By</th><th>Status</th></tr></thead>
+    <tbody>
+    <% recentEntries.forEach(function (e) { %>
+      <tr><td><a href="/admin/entries/<%= e.entry_id %>"><%= e.project_name %></a></td><td><%= label('entry_type', e.entry_type) %></td>
+      <td><%= fmtDate(e.entry_date) %></td><td><%= e.recorded_by_name %></td><td><%- include('../partials/review-badge', { s: e.review_status }) %></td></tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+</section>
+<%- include('../partials/admin-bottom') %>

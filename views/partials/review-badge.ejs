@@ -1,0 +1,1 @@
+<% var m = { pending: ['badge-info','◷'], approved: ['badge-ok','✓'], needs_changes: ['badge-bad','!'], rejected: ['badge-bad','✕'] }[s] || ['','']; %><span class="badge <%= m[0] %>"><span aria-hidden="true"><%= m[1] %></span> <%= label('review_status', s) %></span>

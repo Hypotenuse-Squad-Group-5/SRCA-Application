@@ -1,0 +1,22 @@
+<%- include('../partials/field-top', { title }) %>
+<h1 class="field-hello">Hi <%= user.full_name.split(' ')[0] %></h1>
+
+<div class="big-actions">
+  <a class="btn btn-lg btn-block big-btn" href="/field/new"><span aria-hidden="true" class="big-icon">＋</span>New entry</a>
+  <a class="btn btn-lg btn-block btn-secondary big-btn" href="/field/entries"><span aria-hidden="true" class="big-icon">≡</span>My entries</a>
+</div>
+
+<section class="card sync-summary" aria-labelledby="sync-h">
+  <h2 id="sync-h" class="h-small">Sync</h2>
+  <div id="sync-summary"><p class="muted">Loading…</p></div>
+  <button type="button" class="btn btn-secondary btn-block" id="sync-now">Sync now</button>
+</section>
+
+<div id="storage-warning"></div>
+
+<section aria-labelledby="attn-h">
+  <h2 id="attn-h" class="h-small">Needs attention</h2>
+  <p class="small muted" id="attn-asof">Office updates shown as of last sync.</p>
+  <div id="attention"><p class="muted">Loading…</p></div>
+</section>
+<%- include('../partials/field-bottom', { scripts: ['home'] }) %>

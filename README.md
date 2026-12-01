@@ -1,1 +1,169 @@
-# SRCA-Application
+# SRCA — Solomon Rise & Care (INTEX Fall 2026)
+
+Public site for donors and partners, an **offline-first field app** for SRCA staff in the Solomon Islands, and an **admin site** for the Honiara office. All three run from one **Node + Express + EJS + PostgreSQL** app.
+
+> The core idea: results shown publicly come **only** from data that field staff record and an admin approves — never from text typed into a page.
+
+---
+
+## 1. Run it on your laptop (first time)
+
+You need **Node 20+** and **PostgreSQL** (the server pgAdmin connects to).
+
+```bash
+git clone <our repo> && cd srca-intex
+npm install
+cp .env.example .env          # then put YOUR local Postgres password in .env
+```
+
+Create an empty database called `srca` (pgAdmin → Databases → Create, or `createdb srca`), then:
+
+```bash
+npm run db:reset              # builds every table + sample data from /db/*.sql
+npm run dev                   # starts on http://localhost:3000 and restarts when you save
+```
+
+### Logins (sample data)
+
+Every password is **`Intex2026!`**. On the code screen, type **`123456`** (local dev bypass, see `.env`).
+
+| Username | Role | Lands on | Use it to demo |
+|---|---|---|---|
+| `admin` | Admin (Ruth Kabini) | /admin | Everything: review, CRM export, import, users, audit |
+| `editor` | Editor | /admin | Content publishing, inquiries, entries |
+| `viewer` | Viewer (board) | /admin | Read-only |
+| `joseph` | Field (Auki) | /field | The persona: offline entries with photos |
+| `peter` | Field (Kirakira) | /field | A second field worker |
+
+Want a real authenticator code instead of the bypass? Add the key `JBSWY3DPEHPK3PXP` to Google/Microsoft Authenticator.
+
+---
+
+## 2. Team workflow (how we agreed to work)
+
+**Everyone runs everything locally.** Your own Postgres, your own Node app, your own branch.
+
+1. `git checkout main && git pull`
+2. `git checkout -b feature/short-name`
+3. Build and test at `localhost:3000`
+4. Push → open a PR → someone reviews → merge into `main` (IS 404 wants a merged PR from a feature branch)
+
+### The one database rule
+
+**The SQL files in `/db` are the only source of truth for the schema.**
+- Change a table → edit `db/01_schema.sql` (and `02_seed.sql` if sample data needs it) in your PR.
+- Never change tables by clicking around in pgAdmin; nobody else will get your change.
+- After pulling a PR that touched `/db`, run `npm run db:reset`. (Post "schema changed" in the group chat.)
+- `db:reset` refuses to run against anything except localhost, so it can't wipe RDS by accident.
+
+pgAdmin is still great for **looking** at data and testing queries.
+
+---
+
+## 3. What's where
+
+```
+app.js                 Express setup: security headers, sessions (stored in Postgres), routes
+db/01_schema.sql       All tables + the public_results view          ← IS 402 reshapes this
+db/02_seed.sql         Sample data (figures from the client deck)
+lib/                   Shared helpers: db, auth/roles, CSRF, MFA (TOTP), AI, exchange-rate API, audit log
+routes/public.js       A1–A8  public site
+routes/auth.js         B1     login + authenticator code
+routes/field.js        B2–B7  field app pages (shells)
+routes/fieldApi.js            field sync API (idempotent, conflict-safe)
+routes/admin/*.js      C1–C9  admin site
+views/                 EJS templates (public/, field/, admin/, partials/)
+public/css/base.css    Design system. BRAND TOKENS ARE AT THE TOP — rebrand by editing ~15 lines
+public/js/field/       Field app: IndexedDB storage, sync engine, photo compression, screens
+public/sw.js           Service worker: lets the field app open with no signal
+```
+
+### Screen map
+
+| ID | Screen | URL |
+|---|---|---|
+| A1 | Home | `/` |
+| A2 | Our Work (one template per pillar) | `/our-work/:slug` |
+| A3 | Impact Map (+ list view) | `/impact-map` |
+| A4 | Our Businesses | `/our-businesses` |
+| A5 | About | `/about` |
+| A6 | Accountability | `/accountability` |
+| A7 | Get Involved | `/get-involved` |
+| A8 | Contact & inquiry form | `/contact?type=donor` |
+| B1 | Login + MFA | `/login` |
+| B2 | Field home | `/field` |
+| B3–B5 | New entry → Photos & consent → Review & submit | `/field/new` |
+| B6 | My entries | `/field/entries` |
+| B7 | Conflict | `/field/conflict?id=…` |
+| C1 | Dashboard | `/admin` |
+| C2–C3 | Inquiries + detail (AI triage, AI draft reply) | `/admin/inquiries` |
+| C4 | Field entry review | `/admin/entries` |
+| C5 | Content (Draft → Preview → Publish, history) | `/admin/content` |
+| C6 | Stories & consent | `/admin/stories` |
+| C7 | AI donor update | `/admin/ai-update` |
+| C8 | Import Excel/CSV | `/admin/import` |
+| C9 | Users & roles / Audit log | `/admin/users`, `/admin/audit` |
+
+---
+
+## 4. The demo story (Friday walkthrough)
+
+1. **Phone (Joseph):** open `/field` on a phone-sized window → turn on airplane mode (DevTools → Network → Offline) → **New entry**, add a photo, skip consent → Review shows Submit blocked → record consent → Submit → "Saved on phone." The badge shows *Offline · 1 saved on phone*.
+2. **Reconnect:** the badge goes *Uploading → All synced* by itself.
+3. **Admin:** `/admin/entries` → open it → **Approve**.
+4. **Public:** the Home results and the Impact Map pin update (each with an "as of" date).
+5. **Emily (donor):** Get Involved → *I'm an individual donor* → form arrives with type filled in → send.
+6. **Admin:** Inquiries → AI triage + AI draft → edit → *Mark as responded*.
+7. **Dashboard** ties it together. **Content:** edit the Home headline → Preview → Publish, no code.
+
+Acceptance test (from the brief): 10 entries with photos in airplane mode → reconnect → all 10 appear in admin, nothing lost or duplicated. ✅ Tested.
+
+---
+
+## 5. How the hard parts work
+
+**Offline field app.** Every entry saves to the phone first (IndexedDB), then `sync.js` uploads it. That's one path whether online or offline. Each entry and photo gets an ID made on the phone, so re-sending after a dropped connection **updates instead of duplicating**. Photos upload one at a time, so an interrupted upload resumes at the next photo.
+
+**Photo compression.** Photos are resized on the phone (max 1280 px, JPEG 70%) before they're saved: a 4 MB photo becomes ~150–250 KB.
+
+**Consent (decision 6).** Adding photos is never blocked. Submit is blocked until each photo is *No people*, *Consent recorded* (typed names, plus a guardian for a child), or removed. Unresolved photos never leave the phone; the server refuses them too.
+
+**Conflicts (B7).** Every office edit bumps the entry's `version`. If a phone resubmits an older version, the server answers 409 and the phone shows both versions side by side. Office edits keep their before/after values in the audit log.
+
+**Results (decision 4).** The `public_results` view in `01_schema.sql` calculates every public number from approved entries, with an "as of" date. Nothing is typed in.
+
+**AI.** `lib/ai.js` has a built-in **mock** (no API key needed). `AI_MODE=off` simulates the service being down, which shows the "AI unavailable" states. To use a real model later, replace the three functions; the return shapes stay the same. A person approves every AI output, and no beneficiary data or photos are sent to AI.
+
+### IS 403 checklist
+- Professional public landing page → `/`
+- Login controlling staff features → roles in `lib/auth.js`
+- Meaningful metric for logged-in users → Dashboard `/admin`
+- Cookies → session cookie + **low-data mode cookie** (footer toggle)
+- External API → **live USD→SBD exchange rate** on `/accountability` (`lib/fx.js`, falls back safely)
+- Comments explaining decisions → throughout
+
+### Security
+HTTPS redirect, Helmet security headers with a strict Content-Security-Policy (no inline scripts), bcrypt passwords, TOTP MFA, rate-limited login and inquiry form, honeypot spam field, CSRF tokens on every staff form, session regeneration on login, role checks on every admin route, an audit log of changes and exports, and CSV-injection-safe export.
+
+---
+
+## 6. Deploying to AWS (IS 404)
+
+- **Elastic Beanstalk, Node.js platform.** It runs `npm start` (see `Procfile`). The health check path is `/health`.
+- **Environment properties:** `NODE_ENV=production`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_SSL=true`, `SESSION_SECRET`, `AI_MODE`, `APP_URL`. DB credentials are pulled from **Secrets Manager**. **Do not** set `MFA_DEV_BYPASS_CODE` (it's ignored in production anyway).
+- **RDS PostgreSQL:** run `db/01_schema.sql` and `02_seed.sql` once against RDS (e.g. from pgAdmin connected through a bastion, or `ALLOW_REMOTE_RESET=yes npm run db:reset` from a machine that can reach it). After real data exists, **never** reset RDS again; make schema changes with `ALTER TABLE` scripts.
+- **Sessions are stored in Postgres**, so multiple instances across AZs work. Don't change this to memory.
+- **Before launch:** move photo storage from local disk (`/uploads`) to **S3**. Beanstalk instances are replaced over time and don't share disks. It's one function in `routes/fieldApi.js` and one in `routes/public.js`.
+- Bump `VERSION` in `public/sw.js` whenever field-app files change, so phones pick up the update.
+
+---
+
+## 7. Known gaps / open questions
+
+- **Named contact people** on Contact/footer are `[Name TBD]` placeholders. Ask the client who should be named.
+- **Board & leadership** names, **annual reports**, **governance files**, and the **"where the money goes" split** are placeholders waiting on SRCA.
+- **Photos** are labeled placeholders. Drop the client's consented photos into `public/img` and reference them.
+- **Map outlines** are simplified and Temotu isn't shown. Pins use real coordinates.
+- **Email** (auto-reply + staff alert) logs to the console. Production: Amazon SES from SRCA's own domain with SPF/DKIM/DMARC.
+- **Pijin toggle** is a visual placeholder only (per spec).
+- **Schema is a draft.** IS 402's 3NF work should drive the final version. JSONB in `content_versions` is a deliberate, documented exception.

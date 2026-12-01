@@ -1,0 +1,47 @@
+<%- include('../partials/admin-top', { title }) %>
+<div class="row-between page-head">
+  <h1>Inquiries</h1>
+  <% if (can.admin(user)) { %>
+    <a class="btn btn-secondary btn-sm" href="/admin/inquiries/export.csv?<%= new URLSearchParams(q).toString() %>">Export CSV</a>
+  <% } else { %><span class="small muted">CSV export: admins only</span><% } %>
+</div>
+
+<form class="filters card" method="get" action="/admin/inquiries">
+  <div class="field"><label for="f-q">Search</label><input id="f-q" type="search" name="q" value="<%= q.q || '' %>" placeholder="Name, email or org"></div>
+  <div class="field"><label for="f-type">Type</label><select id="f-type" name="type"><option value="">All</option>
+    <% TYPES.forEach(function (t) { %><option value="<%= t %>" <%= q.type === t ? 'selected' : '' %>><%= label('inquiry_type', t) %></option><% }) %></select></div>
+  <div class="field"><label for="f-status">Status</label><select id="f-status" name="status"><option value="">All</option>
+    <% STATUSES.forEach(function (s) { %><option value="<%= s %>" <%= q.status === s ? 'selected' : '' %>><%= label('inquiry_status', s) %></option><% }) %></select></div>
+  <div class="field"><label for="f-pillar">Pillar</label><select id="f-pillar" name="pillar"><option value="">All</option>
+    <% pillars.forEach(function (p) { %><option value="<%= p.pillar_id %>" <%= String(q.pillar) === String(p.pillar_id) ? 'selected' : '' %>><%= p.short_name %></option><% }) %></select></div>
+  <div class="field"><label for="f-owner">Owner</label><select id="f-owner" name="owner"><option value="">Anyone</option><option value="none" <%= q.owner === 'none' ? 'selected' : '' %>>Unassigned</option>
+    <% staff.forEach(function (s) { %><option value="<%= s.user_id %>" <%= String(q.owner) === String(s.user_id) ? 'selected' : '' %>><%= s.full_name %></option><% }) %></select></div>
+  <div class="field"><label for="f-spam">Spam</label><select id="f-spam" name="spam">
+    <option value="">Hide spam</option><option value="show" <%= q.spam === 'show' ? 'selected' : '' %>>Show spam</option><option value="only" <%= q.spam === 'only' ? 'selected' : '' %>>Only spam</option></select></div>
+  <label class="check"><input type="checkbox" name="overdue" value="1" <%= q.overdue === '1' ? 'checked' : '' %>> <span>Overdue only</span></label>
+  <div class="row"><button class="btn btn-sm" type="submit">Filter</button><a class="btn btn-ghost btn-sm" href="/admin/inquiries">Clear</a></div>
+</form>
+
+<p class="small muted"><%= inquiries.length %> inquir<%= inquiries.length === 1 ? 'y' : 'ies' %>. <span aria-hidden="true">✦</span> = suggested by AI, can be overridden.</p>
+<div class="table-wrap card flush"><table>
+  <thead><tr><th>Received</th><th>Name</th><th>Type</th><th>Pillar ✦</th><th>Likely value ✦</th><th>Status</th><th>Owner</th><th>Flags</th></tr></thead>
+  <tbody>
+  <% inquiries.forEach(function (i) { %>
+    <tr class="<%= i.overdue ? 'row-overdue' : '' %>">
+      <td><%= fmtDate(i.created_at) %><br><span class="small muted"><%= i.age %> business day<%= i.age === 1 ? '' : 's' %></span></td>
+      <td><a href="/admin/inquiries/<%= i.inquiry_id %>"><strong><%= i.full_name %></strong></a><br><span class="small muted"><%= i.organization || i.email %></span></td>
+      <td><%= label('inquiry_type', i.inquiry_type) %><% if (i.triage_type && i.triage_type !== i.inquiry_type) { %><br><span class="small muted">✦ <%= label('inquiry_type', i.triage_type) %>?</span><% } %></td>
+      <td><%= i.triage_pillar_name || '—' %></td>
+      <td><%= i.triage_value ? i.triage_value[0].toUpperCase() + i.triage_value.slice(1) : '—' %></td>
+      <td><span class="badge"><%= label('inquiry_status', i.status) %></span></td>
+      <td><%= i.owner_name || '' %><% if (!i.owner_name && i.suggested_owner_name) { %><span class="small muted">✦ <%= i.suggested_owner_name %>?</span><% } %><% if (!i.owner_name && !i.suggested_owner_name) { %><span class="small muted">Unassigned</span><% } %></td>
+      <td>
+        <% if (i.overdue) { %><span class="badge badge-bad"><span aria-hidden="true">!</span> Overdue</span><% } %>
+        <% if (i.triage_is_spam) { %><span class="badge badge-warn"><span aria-hidden="true">⚑</span> Spam?</span><% } %>
+      </td>
+    </tr>
+  <% }) %>
+  <% if (!inquiries.length) { %><tr><td colspan="8" class="center muted">No inquiries match these filters.</td></tr><% } %>
+  </tbody>
+</table></div>
+<%- include('../partials/admin-bottom') %>

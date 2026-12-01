@@ -1,0 +1,18 @@
+<%#
+  Simplified Solomon Islands map. Locals: map (lib/map), pins [{x,y,id,label,pillar_slug}], small (bool), linkPins (bool)
+  Pins are links/buttons with text labels, so the map works with a keyboard and screen reader.
+%>
+<svg class="si-map<%= typeof small !== 'undefined' && small ? ' si-map-small' : '' %>" viewBox="0 0 <%= map.W %> <%= map.H %>" role="<%= typeof linkPins !== 'undefined' && linkPins ? 'group' : 'img' %>" aria-labelledby="map-title-<%= typeof mapId !== 'undefined' ? mapId : 'm' %>">
+  <title id="map-title-<%= typeof mapId !== 'undefined' ? mapId : 'm' %>">Map of the Solomon Islands<%= pins.length ? ' with ' + pins.length + ' location' + (pins.length > 1 ? 's' : '') : '' %> (simplified, placeholder outlines)</title>
+  <rect width="100%" height="100%" class="sea"/>
+  <% map.islands.forEach(function (i) { %><path d="<%= i.d %>" class="land"/><% }) %>
+  <% map.islands.forEach(function (i) { if (i.label) { %><text x="<%= i.label[0] %>" y="<%= i.label[1] %>" class="island-label"><%= i.name %></text><% } }) %>
+  <% pins.forEach(function (p) { %>
+    <% if (typeof linkPins !== 'undefined' && linkPins) { %><a href="#pin-<%= p.id %>" class="pin-link" data-pin="<%= p.id %>" data-pillar="<%= p.pillar_slug %>"><title><%= p.label %></title><% } %>
+    <g class="pin pin-<%= p.pillar_slug || 'x' %>" transform="translate(<%= p.x %>,<%= p.y %>)">
+      <path d="M0,0 C-7,-10 -9,-14 -9,-18 A9,9 0 1 1 9,-18 C9,-14 7,-10 0,0Z"/>
+      <circle cy="-18" r="3.5" fill="#fff"/>
+    </g>
+    <% if (typeof linkPins !== 'undefined' && linkPins) { %></a><% } %>
+  <% }) %>
+</svg>

@@ -1,0 +1,157 @@
+<%- include('../partials/admin-top', { title }) %>
+<p><a href="/admin/inquiries">← All inquiries</a></p>
+<div class="row-between page-head">
+  <h1><%= inq.full_name %></h1>
+  <div class="row">
+    <% if (inq.overdue) { %><span class="badge badge-bad"><span aria-hidden="true">!</span> Overdue — <%= inq.age %> business days, no reply</span><% } %>
+    <% if (inq.triage_is_spam) { %><span class="badge badge-warn"><span aria-hidden="true">⚑</span> Marked as spam</span><% } %>
+  </div>
+</div>
+
+<!-- Status pipeline: New → Contacted → In conversation → Partner/Donor → Closed -->
+<ol class="pipeline" aria-label="Status">
+  <% STATUSES.forEach(function (s, idx) { var cur = STATUSES.indexOf(inq.status); %>
+    <li class="<%= idx < cur ? 'done' : idx === cur ? 'current' : '' %>" <%- idx === cur ? 'aria-current="step"' : '' %>><%= idx < cur ? '✓ ' : '' %><%= label('inquiry_status', s) %></li>
+  <% }) %>
+</ol>
+
+<div class="detail-grid">
+  <div class="stack">
+    <section class="card" aria-labelledby="msg-h">
+      <h2 id="msg-h">Message</h2>
+      <p class="message"><%= inq.message %></p>
+      <dl class="dl">
+        <div><dt>Type</dt><dd><%= label('inquiry_type', inq.inquiry_type) %></dd></div>
+        <div><dt>Pillars of interest</dt><dd><%= pillarsChosen.map(function (p) { return p.short_name; }).join(', ') || '—' %></dd></div>
+        <div><dt>Type of support</dt><dd><%= supports.map(function (s) { return label('support_type', s.support_type); }).join(', ') || '—' %></dd></div>
+        <% if (inq.giving_range) { %><div><dt>Giving range</dt><dd><%= inq.giving_range %></dd></div><% } %>
+        <% if (inq.university_program) { %><div><dt>University &amp; program</dt><dd><%= inq.university_program %></dd></div><% } %>
+        <div><dt>Received</dt><dd><%= fmtDateTime(inq.created_at) %> from <code><%= inq.source_page %></code></dd></div>
+        <div><dt>Consent to contact</dt><dd>✓ Yes</dd></div>
+      </dl>
+    </section>
+
+    <!-- AI draft reply: staff edit it and send it themselves. Nothing sends automatically. -->
+    <section class="card ai-panel" aria-labelledby="draft-h">
+      <h2 id="draft-h"><span aria-hidden="true">✦</span> Draft reply</h2>
+      <% if (!aiAvailable) { %>
+        <div class="alert alert-warn" role="status"><strong>AI unavailable.</strong> The AI service isn't responding, so there's no draft. Write your reply below — everything else works as normal.</div>
+      <% } else if (inq.triage_is_spam) { %>
+        <p class="muted">No draft for messages marked as spam.</p>
+      <% } else { %>
+        <p class="small muted">AI wrote this first draft. Edit it, send it from your own email, then mark it responded. Nothing is sent from here.</p>
+      <% } %>
+      <form method="post" action="/admin/inquiries/<%= inq.inquiry_id %>/responded">
+        <%- include('../partials/csrf') %>
+        <div class="field"><label for="reply">Reply to <%= inq.email %></label>
+          <textarea id="reply" name="reply" rows="12" <%= can.edit(user) ? '' : 'readonly' %>><%= draft || '' %></textarea></div>
+        <% if (can.edit(user)) { %>
+        <div class="row">
+          <a class="btn btn-secondary btn-sm" id="mailto" href="mailto:<%= inq.email %>?subject=<%= encodeURIComponent('Solomon Rise & Care') %>" data-mailto="<%= inq.email %>">Open in my email app</a>
+          <button class="btn btn-sm" type="submit">Mark as responded</button>
+        </div>
+        <% } %>
+      </form>
+      <% if (can.edit(user) && aiAvailable && !inq.triage_is_spam) { %>
+      <form method="post" action="/admin/inquiries/<%= inq.inquiry_id %>/regenerate" class="inline-form"><%- include('../partials/csrf') %><button class="btn btn-ghost btn-sm" type="submit">New AI draft</button></form>
+      <% } %>
+    </section>
+
+    <section class="card" aria-labelledby="notes-h">
+      <h2 id="notes-h">Notes</h2>
+      <% if (can.edit(user)) { %>
+      <form method="post" action="/admin/inquiries/<%= inq.inquiry_id %>/notes">
+        <%- include('../partials/csrf') %>
+        <div class="field"><label for="note-body">Add a note</label><textarea id="note-body" name="body" rows="3"></textarea></div>
+        <button class="btn btn-sm" type="submit">Save note</button>
+      </form>
+      <% } %>
+      <ul class="timeline">
+        <% notes.forEach(function (n) { %><li><strong><%= n.full_name %></strong> <span class="small muted"><%= fmtDateTime(n.created_at) %></span><p><%= n.body %></p></li><% }) %>
+        <% if (!notes.length) { %><li class="muted">No notes yet.</li><% } %>
+      </ul>
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card" aria-labelledby="contact-h">
+      <h2 id="contact-h">Contact</h2>
+      <dl class="dl">
+        <div><dt>Email</dt><dd><a href="mailto:<%= inq.email %>"><%= inq.email %></a></dd></div>
+        <div><dt>Phone</dt><dd><%= inq.phone || '—' %></dd></div>
+        <div><dt>Organization</dt><dd><%= inq.organization || 'Individual' %></dd></div>
+        <div><dt>Where</dt><dd><%= inq.country_region %></dd></div>
+      </dl>
+    </section>
+
+    <section class="card" aria-labelledby="work-h">
+      <h2 id="work-h">Status &amp; owner</h2>
+      <form method="post" action="/admin/inquiries/<%= inq.inquiry_id %>/status">
+        <%- include('../partials/csrf') %>
+        <div class="field"><label for="status">Status</label><select id="status" name="status" <%= can.edit(user) ? '' : 'disabled' %>>
+          <% STATUSES.forEach(function (s) { %><option value="<%= s %>" <%= inq.status === s ? 'selected' : '' %>><%= label('inquiry_status', s) %></option><% }) %></select></div>
+        <div class="field"><label for="owner">Owner</label><select id="owner" name="owner_id" <%= can.edit(user) ? '' : 'disabled' %>><option value="">Unassigned</option>
+          <% staff.forEach(function (s) { %><option value="<%= s.user_id %>" <%= inq.owner_id === s.user_id ? 'selected' : '' %>><%= s.full_name %></option><% }) %></select></div>
+        <% if (can.edit(user)) { %><button class="btn btn-sm" type="submit">Save</button><% } %>
+      </form>
+    </section>
+
+    <!-- AI triage: staff can override; overrides are logged. -->
+    <section class="card ai-panel" aria-labelledby="triage-h">
+      <h2 id="triage-h"><span aria-hidden="true">✦</span> AI triage</h2>
+      <% if (!aiAvailable) { %>
+        <div class="alert alert-warn" role="status"><strong>AI unavailable.</strong> Showing the last saved triage. You can still set it by hand.</div>
+      <% } %>
+      <p class="small muted"><%= inq.triage_by_staff ? 'Changed by staff.' : 'Suggested by AI. Change anything that looks wrong.' %></p>
+      <% if (inq.suggested_owner_name && !inq.owner_id && can.edit(user)) { %>
+        <form method="post" action="/admin/inquiries/<%= inq.inquiry_id %>/accept-owner" class="suggest">
+          <%- include('../partials/csrf') %>
+          <span>Suggested owner: <strong><%= inq.suggested_owner_name %></strong></span>
+          <button class="btn btn-secondary btn-sm" type="submit">Assign</button>
+        </form>
+      <% } %>
+      <form method="post" action="/admin/inquiries/<%= inq.inquiry_id %>/triage">
+        <%- include('../partials/csrf') %>
+        <% var dis = can.edit(user) ? '' : 'disabled'; %>
+        <div class="field"><label for="t-type">Type</label><select id="t-type" name="triage_type" <%= dis %>>
+          <% TYPES.forEach(function (t) { %><option value="<%= t %>" <%= inq.triage_type === t ? 'selected' : '' %>><%= label('inquiry_type', t) %></option><% }) %></select></div>
+        <div class="field"><label for="t-pillar">Pillar</label><select id="t-pillar" name="triage_pillar_id" <%= dis %>><option value="">None</option>
+          <% pillars.forEach(function (p) { %><option value="<%= p.pillar_id %>" <%= inq.triage_pillar_id === p.pillar_id ? 'selected' : '' %>><%= p.short_name %></option><% }) %></select></div>
+        <div class="field"><label for="t-value">Likely value</label><select id="t-value" name="triage_value" <%= dis %>>
+          <% ['high','medium','low'].forEach(function (v) { %><option value="<%= v %>" <%= inq.triage_value === v ? 'selected' : '' %>><%= v[0].toUpperCase() + v.slice(1) %></option><% }) %></select></div>
+        <div class="field"><label for="t-spam">Spam?</label><select id="t-spam" name="triage_is_spam" <%= dis %>>
+          <option value="no" <%= !inq.triage_is_spam ? 'selected' : '' %>>Not spam</option><option value="yes" <%= inq.triage_is_spam ? 'selected' : '' %>>Spam</option></select></div>
+        <% if (can.edit(user)) { %><button class="btn btn-sm" type="submit">Save triage</button><% } %>
+      </form>
+      <% if (overrides.length) { %>
+      <details class="small"><summary>Override log (<%= overrides.length %>)</summary>
+        <ul><% overrides.forEach(function (o) { %><li><%= o.full_name %> changed <strong><%= o.field_name %></strong> from “<%= o.ai_value || '—' %>” to “<%= o.staff_value || '—' %>” · <%= fmtDateTime(o.created_at) %></li><% }) %></ul>
+      </details><% } %>
+    </section>
+
+    <section class="card" aria-labelledby="extra-h">
+      <h2 id="extra-h">Additional contacts</h2>
+      <ul class="plain-list"><% extras.forEach(function (x) { %><li><strong><%= x.full_name %></strong> <%= x.org_role ? '· ' + x.org_role : '' %><br><span class="small"><%= [x.email, x.phone].filter(Boolean).join(' · ') %></span></li><% }) %>
+        <% if (!extras.length) { %><li class="muted">None yet.</li><% } %></ul>
+      <% if (can.edit(user)) { %>
+      <details><summary>Add a contact</summary>
+        <form method="post" action="/admin/inquiries/<%= inq.inquiry_id %>/contacts">
+          <%- include('../partials/csrf') %>
+          <div class="field"><label for="x-name">Name</label><input id="x-name" name="full_name" type="text" required></div>
+          <div class="field"><label for="x-role">Role</label><input id="x-role" name="org_role" type="text"></div>
+          <div class="field"><label for="x-email">Email</label><input id="x-email" name="email" type="email"></div>
+          <div class="field"><label for="x-phone">Phone</label><input id="x-phone" name="phone" type="tel"></div>
+          <button class="btn btn-sm" type="submit">Add</button>
+        </form>
+      </details><% } %>
+    </section>
+
+    <section class="card" aria-labelledby="hist-h">
+      <h2 id="hist-h">History</h2>
+      <p class="small muted">Other inquiries from <%= inq.email %> (matched by email).</p>
+      <ul class="plain-list"><% history.forEach(function (h) { %><li><a href="/admin/inquiries/<%= h.inquiry_id %>"><%= fmtDate(h.created_at) %></a> · <%= label('inquiry_type', h.inquiry_type) %> · <%= label('inquiry_status', h.status) %></li><% }) %>
+        <% if (!history.length) { %><li class="muted">First time this person has contacted SRCA.</li><% } %></ul>
+    </section>
+  </div>
+</div>
+<%- include('../partials/admin-bottom', { scripts: ['admin'] }) %>

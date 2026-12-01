@@ -1,0 +1,11 @@
+{
+  "name": "SRCA Field",
+  "short_name": "SRCA Field",
+  "description": "Record SRCA field reports, even with no signal.",
+  "start_url": "/field",
+  "scope": "/field",
+  "display": "standalone",
+  "background_color": "#f6f3ec",
+  "theme_color": "#0a6b70",
+  "icons": [{ "src": "/img/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

@@ -1,0 +1,64 @@
+<%- include('../partials/admin-top', { title }) %>
+<p><a href="/admin/content">← All content</a></p>
+<div class="row-between page-head">
+  <h1><%= item.label %></h1>
+  <a class="btn btn-ghost btn-sm" href="<%= item.url %>" target="_blank" rel="noopener">View live page ↗</a>
+</div>
+<!-- Draft → Preview → Publish -->
+<ol class="pipeline small-pipeline" aria-label="Publishing steps">
+  <li class="<%= draft ? 'done' : 'current' %>">1. Edit &amp; save draft</li>
+  <li class="<%= draft ? 'current' : '' %>">2. Preview</li>
+  <li>3. Publish</li>
+</ol>
+<% if (draft) { %>
+  <div class="alert alert-warn">
+    <p><strong>You're editing an unpublished draft</strong> (saved <%= fmtDateTime(draft.created_at) %> by <%= draft.created_by_name %>). The public site still shows the live version.</p>
+    <div class="row">
+      <a class="btn btn-secondary btn-sm" href="<%= item.url %>?preview=<%= draft.version_id %>" target="_blank" rel="noopener">Preview draft ↗</a>
+      <% if (can.publish(user)) { %>
+      <form method="post" action="/admin/content/<%= item.item_id %>/publish/<%= draft.version_id %>"><%- include('../partials/csrf') %><button class="btn btn-accent btn-sm" type="submit">Publish this draft</button></form>
+      <% } %>
+    </div>
+  </div>
+<% } %>
+
+<div class="detail-grid">
+  <form method="post" action="/admin/content/<%= item.item_id %>/draft" class="card">
+    <%- include('../partials/csrf') %>
+    <% var ro = can.publish(user) ? '' : 'readonly'; %>
+    <% schema.forEach(function (f) { var val = working.fields[f.key] || ''; %>
+      <div class="field">
+        <label for="f-<%= f.key %>"><%= f.label %></label>
+        <% if (f.help) { %><span class="hint" id="h-<%= f.key %>"><%= f.help %></span><% } %>
+        <% if (f.type === 'text') { %><input id="f-<%= f.key %>" name="<%= f.key %>" type="text" value="<%= val %>" <%= ro %> <%- f.help ? 'aria-describedby="h-' + f.key + '"' : '' %>>
+        <% } else if (f.type === 'number') { %><input id="f-<%= f.key %>" name="<%= f.key %>" type="number" min="0" value="<%= val %>" <%= ro %>>
+        <% } else { %><textarea id="f-<%= f.key %>" name="<%= f.key %>" rows="<%= f.type === 'lines' ? 5 : 6 %>" <%= ro %> <%- f.help ? 'aria-describedby="h-' + f.key + '"' : '' %>><%= val %></textarea><% } %>
+      </div>
+    <% }) %>
+    <% if (can.publish(user)) { %>
+      <div class="field"><label for="note">What changed? (optional)</label><input id="note" name="note" type="text" placeholder="e.g. Updated founders bio"></div>
+      <div class="row">
+        <button class="btn" type="submit" name="then" value="stay">Save draft</button>
+        <button class="btn btn-secondary" type="submit" name="then" value="preview">Save &amp; preview</button>
+      </div>
+    <% } else { %><p class="muted">Viewers can read but not change content.</p><% } %>
+  </form>
+
+  <section class="card" aria-labelledby="hist-h">
+    <h2 id="hist-h">Version history</h2>
+    <ul class="timeline">
+    <% versions.forEach(function (v) { %>
+      <li>
+        <% if (v.status === 'published') { %><span class="badge badge-ok"><span aria-hidden="true">✓</span> Live</span><% } else if (v.status === 'draft') { %><span class="badge badge-warn"><span aria-hidden="true">✎</span> Draft</span><% } else { %><span class="badge">Old version</span><% } %>
+        <strong>v<%= v.version_id %></strong> · <%= v.created_by_name %> · <%= fmtDateTime(v.created_at) %>
+        <% if (v.note) { %><br><span class="small"><%= v.note %></span><% } %>
+        <% if (v.published_at) { %><br><span class="small muted">Published <%= fmtDateTime(v.published_at) %> by <%= v.published_by_name %></span><% } %>
+        <% if (v.status === 'archived' && can.publish(user)) { %>
+          <form method="post" action="/admin/content/<%= item.item_id %>/restore/<%= v.version_id %>" class="inline-form"><%- include('../partials/csrf') %><button class="btn btn-ghost btn-sm" type="submit">Restore as draft</button></form>
+        <% } %>
+      </li>
+    <% }) %>
+    </ul>
+  </section>
+</div>
+<%- include('../partials/admin-bottom') %>

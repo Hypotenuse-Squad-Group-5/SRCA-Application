@@ -1,0 +1,30 @@
+<%- include('head', { title, css: ['public'], webFont: true }) %>
+<body class="public<%= lowData ? ' low-data' : '' %>">
+<a class="skip-link" href="#main">Skip to content</a>
+<% if (typeof previewId !== 'undefined' && previewId) { %>
+  <div class="preview-bar" role="status"><strong>Preview of an unpublished draft.</strong> Visitors still see the live version. <a href="/admin/content">Back to Content</a></div>
+<% } %>
+<header class="site-header">
+  <div class="container header-row">
+    <a class="brand" href="/"><img src="/img/icon.svg" alt="" width="40" height="40"><span class="brand-name">Solomon Rise<br>&amp; Care</span></a>
+    <%
+      var links = [['/', 'Home'], ['/our-work', 'Our Work'], ['/impact-map', 'Impact Map'], ['/our-businesses', 'Our Businesses'], ['/about', 'About'], ['/accountability', 'Accountability']];
+      var isHere = function (href) { return href === '/' ? path === '/' : path.indexOf(href) === 0; };
+    %>
+    <nav class="main-nav" aria-label="Main">
+      <ul>
+        <% links.forEach(function (l) { %><li><a href="<%= l[0] %>" <%- isHere(l[0]) ? 'aria-current="page"' : '' %>><%= l[1] %></a></li><% }) %>
+      </ul>
+      <a class="btn btn-accent nav-cta" href="/get-involved" <%- isHere('/get-involved') ? 'aria-current="page"' : '' %>>Get Involved</a>
+    </nav>
+    <!-- Mobile menu: works with no JavaScript -->
+    <details class="mobile-nav">
+      <summary class="btn btn-secondary">Menu</summary>
+      <ul>
+        <% links.forEach(function (l) { %><li><a href="<%= l[0] %>" <%- isHere(l[0]) ? 'aria-current="page"' : '' %>><%= l[1] %></a></li><% }) %>
+        <li><a class="btn btn-accent btn-block" href="/get-involved">Get Involved</a></li>
+      </ul>
+    </details>
+  </div>
+</header>
+<main id="main">

@@ -1,0 +1,10 @@
+<%# Headline results — calculated from approved field entries, each with its own "as of" date (decision 4). %>
+<ul class="results">
+  <% results.forEach(function (r) { %>
+  <li class="result">
+    <span class="result-num"><%= fmtNum(r.value) %></span>
+    <span class="result-label"><%= r.result_label %></span>
+    <span class="result-asof">As of <%= fmtDate(r.as_of) %></span>
+  </li>
+  <% }) %>
+</ul>

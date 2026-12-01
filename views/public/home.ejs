@@ -1,0 +1,77 @@
+<%- include('../partials/public-top', { title }) %>
+<!-- A1 Home -->
+<section class="hero">
+  <div class="container hero-grid">
+    <div class="hero-text">
+      <p class="eyebrow">Solomon Islands · Charitable trust since 2025</p>
+      <h1><%= home.hero_title %></h1>
+      <p class="lead"><%= home.hero_text %></p>
+      <div class="row">
+        <a class="btn btn-accent btn-lg" href="/get-involved">Get Involved</a>
+        <a class="btn btn-secondary btn-lg" href="/our-work">See our work</a>
+      </div>
+    </div>
+    <%- include('../partials/ph-img', { text: 'Families at a new WASH station, Malaita (consented community photo from SRCA)', cls: 'hero-img' }) %>
+  </div>
+</section>
+
+<section class="section results-band" aria-labelledby="results-h">
+  <div class="container">
+    <h2 id="results-h">What we've done together</h2>
+    <p class="muted"><%= home.results_intro %></p>
+    <%- include('../partials/results', { results }) %>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="pillars-h">
+  <div class="container">
+    <h2 id="pillars-h">Three ways we help families rise</h2>
+    <div class="grid pillar-cards">
+      <% pillars.forEach(function (p) { var r = results.find(function (x) { return x.pillar_id === p.pillar_id; }); %>
+      <article class="card pillar-card pillar-<%= p.slug %>">
+        <h3><a href="/our-work/<%= p.slug %>"><%= p.name %></a></h3>
+        <p><%= p.summary %></p>
+        <% if (r) { %><p class="pillar-stat"><strong><%= fmtNum(r.value) %></strong> <%= r.result_label %></p><% } %>
+        <a class="more" href="/our-work/<%= p.slug %>" aria-label="More about <%= p.name %>">Learn more →</a>
+      </article>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<section class="section map-band" aria-labelledby="map-h">
+  <div class="container map-preview-grid">
+    <div>
+      <h2 id="map-h">Where we work</h2>
+      <p>From Honiara to Auki, Kirakira and Gizo, every pin is a project or business our field staff report on.</p>
+      <a class="btn" href="/impact-map">Open the impact map</a>
+    </div>
+    <!-- Static preview: a picture of the map that opens the live map. -->
+    <a href="/impact-map" class="map-preview" aria-label="Open the impact map">
+      <%- include('../partials/map-svg', { map, pins, small: false, mapId: 'home' }) %>
+    </a>
+  </div>
+</section>
+
+<% if (story) { %>
+<section class="section" aria-labelledby="story-h">
+  <div class="container story-grid">
+    <% if (story.photo_id && !lowData) { %><img class="story-img" src="/media/photo/<%= story.photo_id %>" alt="Photo from <%= story.project_name %>, shared with consent" loading="lazy">
+    <% } else { %><%- include('../partials/ph-img', { text: 'Story photo (consented) from ' + story.place_name, cls: 'story-img' }) %><% } %>
+    <figure class="story">
+      <h2 id="story-h" class="eyebrow">A story from <%= story.place_name %></h2>
+      <blockquote><p>“<%= story.story_text %>”</p></blockquote>
+      <figcaption class="small muted"><%= story.pillar_name %> · <%= story.project_name %> · recorded <%= fmtDate(story.entry_date) %>, shared with consent</figcaption>
+    </figure>
+  </div>
+</section>
+<% } %>
+
+<section class="section cta-band" aria-labelledby="cta-h">
+  <div class="container narrow center">
+    <h2 id="cta-h"><%= home.cta_title %></h2>
+    <p><%= home.cta_text %></p>
+    <a class="btn btn-accent btn-lg" href="/get-involved">Get Involved</a>
+  </div>
+</section>
+<%- include('../partials/public-bottom') %>

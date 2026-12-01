@@ -1,0 +1,39 @@
+<%- include('../partials/head', { title, css: ['field'] }) %>
+<body class="auth-page">
+<main class="auth-wrap" id="main">
+  <div class="auth-card card">
+    <a class="brand" href="/"><img src="/img/icon.svg" alt="" width="36" height="36"><span class="brand-name">Solomon Rise &amp; Care</span></a>
+    <% if (step === 'password') { %>
+      <h1 class="auth-title">Staff login</h1>
+      <% if (error) { %><div class="alert alert-bad" role="alert"><strong>Not signed in.</strong> <%= error %></div><% } %>
+      <form method="post" action="/login" novalidate>
+        <div class="field">
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" value="<%= username %>" required>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <button class="btn btn-lg btn-block" type="submit">Next</button>
+      </form>
+      <p class="small center auth-help"><a href="/login/help">Forgot username or password?</a></p>
+    <% } else { %>
+      <!-- Step 2 replaces the form: authenticator-app code (works with no signal). -->
+      <h1 class="auth-title">Enter your code</h1>
+      <p>Open your authenticator app and type the 6-digit code for <strong>SRCA</strong>.</p>
+      <% if (error) { %><div class="alert alert-bad" role="alert"><strong>Code not accepted.</strong> <%= error %></div><% } %>
+      <form method="post" action="/login/mfa" novalidate>
+        <div class="field">
+          <label for="code">6-digit code</label>
+          <input id="code" name="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="7" autocomplete="one-time-code" class="code-input" required autofocus>
+          <span class="hint">You only need this the first time on this phone.</span>
+        </div>
+        <button class="btn btn-lg btn-block" type="submit">Sign in</button>
+      </form>
+      <p class="small center auth-help"><a href="/login">Back</a> · <a href="/login/help">Lost your authenticator?</a></p>
+    <% } %>
+  </div>
+</main>
+</body>
+</html>

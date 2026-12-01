@@ -1,0 +1,138 @@
+<%- include('../partials/field-top', { title }) %>
+<!-- B3 New entry → B4 Photos & consent → B5 Review & submit.
+     One page, four short steps. Everything saves to the phone first. -->
+<div id="returned-banner"></div>
+<div id="no-projects" hidden class="alert alert-warn" role="alert">
+  <strong>No project list on this phone yet.</strong> Connect once so the app can download your projects, then you can work offline.
+</div>
+
+<form id="entry-form" novalidate>
+  <p class="step-count" id="step-count" aria-live="polite">Step 1 of 4</p>
+  <ol class="steps" aria-label="Steps">
+    <li data-dot="1">Project</li><li data-dot="2">Details</li><li data-dot="3">Photos</li><li data-dot="4">Review</li>
+  </ol>
+  <div id="form-errors" role="alert"></div>
+
+  <!-- STEP 1: project -->
+  <section data-step="1" aria-labelledby="s1">
+    <h1 id="s1" class="step-title">Which project or business?</h1>
+    <div class="field">
+      <label for="project_id">Project or business <span class="req">*</span></label>
+      <select id="project_id" name="project_id" required><option value="">Choose…</option></select>
+    </div>
+    <div id="project-info" class="card info-card" hidden>
+      <p><span class="label">Pillar:</span> <span id="pillar-name"></span></p>
+      <p id="last-entry" class="last-entry"></p>
+    </div>
+  </section>
+
+  <!-- STEP 2: details -->
+  <section data-step="2" aria-labelledby="s2" hidden>
+    <h1 id="s2" class="step-title">What happened?</h1>
+    <fieldset class="field">
+      <legend>Entry type <span class="req">*</span></legend>
+      <div class="type-tiles">
+        <label class="tile"><input type="radio" name="entry_type" value="visit"><span>Visit</span></label>
+        <label class="tile"><input type="radio" name="entry_type" value="people_served"><span>People served</span></label>
+        <label class="tile"><input type="radio" name="entry_type" value="business_metrics"><span>Business numbers</span></label>
+        <label class="tile"><input type="radio" name="entry_type" value="story"><span>Story</span></label>
+      </div>
+    </fieldset>
+    <div class="field">
+      <label for="entry_date">Date <span class="req">*</span></label>
+      <input id="entry_date" name="entry_date" type="date" required>
+    </div>
+    <div class="field">
+      <span class="label">Location</span>
+      <div id="location-status" class="location-status" aria-live="polite">Getting location…</div>
+      <button type="button" class="btn btn-ghost" id="retry-gps">Try GPS again</button>
+    </div>
+
+    <div data-for-type="visit people_served" class="field">
+      <label for="people_served" id="people-label">People served</label>
+      <input id="people_served" name="people_served" type="number" inputmode="numeric" min="0">
+    </div>
+    <div data-for-type="business_metrics">
+      <div class="field"><label for="employees">Employees <span class="req">*</span></label><input id="employees" name="employees" type="number" inputmode="numeric" min="0"></div>
+      <div class="field"><label for="hours_worked">Hours worked (this month)</label><input id="hours_worked" name="hours_worked" type="number" inputmode="numeric" min="0"></div>
+      <div class="field"><label for="monthly_revenue">Money earned this month (SBD)</label><input id="monthly_revenue" name="monthly_revenue" type="number" inputmode="decimal" min="0"></div>
+    </div>
+    <div data-for-type="story">
+      <div class="field">
+        <label for="story_text">The story <span class="req">*</span></label>
+        <span class="hint" id="story-hint">In their words, if you can. Short is fine.</span>
+        <textarea id="story_text" name="story_text" aria-describedby="story-hint"></textarea>
+      </div>
+      <fieldset class="field consent-box">
+        <legend>Who agreed to share this story? <span class="req">*</span></legend>
+        <span class="hint">Type each person's name. For a child, also type a parent or guardian's name.</span>
+        <div id="story-people"></div>
+        <button type="button" class="btn btn-ghost" id="add-story-person">＋ Add another person</button>
+      </fieldset>
+    </div>
+    <div class="field">
+      <label for="note">Note</label>
+      <textarea id="note" name="note" rows="3"></textarea>
+    </div>
+    <p class="small muted">Recorded by <strong><%= user.full_name %></strong> (added automatically).</p>
+  </section>
+
+  <!-- STEP 3: photos & consent (B4) -->
+  <section data-step="3" aria-labelledby="s3" hidden>
+    <h1 id="s3" class="step-title">Photos</h1>
+    <div class="alert alert-info"><strong>Get consent before you leave the site.</strong> You can add photos now and record consent after.</div>
+    <label class="btn btn-secondary btn-block btn-lg file-btn">
+      <span aria-hidden="true">📷</span> Add photo
+      <input type="file" id="photo-input" accept="image/*" capture="environment" class="visually-hidden">
+    </label>
+    <p class="small muted">Photos are made smaller on the phone to save data.</p>
+    <div id="photo-status" aria-live="polite"></div>
+
+    <!-- Consent prompt: appears after each photo. Skippable. -->
+    <div id="consent-panel" class="card consent-panel" hidden tabindex="-1" aria-labelledby="consent-h">
+      <img id="consent-thumb" alt="Photo you just added" class="consent-thumb">
+      <h2 id="consent-h" class="h-small">Can someone be recognised in this photo?</h2>
+      <div id="consent-choice" class="stack-sm">
+        <button type="button" class="btn btn-block btn-secondary" data-consent="no_people">No identifiable people</button>
+        <button type="button" class="btn btn-block" data-consent="yes">Yes — record consent</button>
+        <button type="button" class="btn btn-block btn-ghost" data-consent="skip">Skip for now</button>
+      </div>
+      <div id="consent-form" hidden>
+        <p class="hint">Type the name of each person shown. Never tick a box without names.</p>
+        <div id="photo-people"></div>
+        <button type="button" class="btn btn-ghost" id="add-photo-person">＋ Add another person</button>
+        <label class="check"><input type="checkbox" id="photo-confirm"> <span>Each person (and guardian, for a child) agreed that SRCA can use this photo.</span></label>
+        <p class="small muted">Date recorded automatically: <span id="consent-date"></span></p>
+        <div id="consent-error" class="field-error" role="alert"></div>
+        <div class="row"><button type="button" class="btn" id="save-consent">Save consent</button><button type="button" class="btn btn-ghost" id="cancel-consent">Back</button></div>
+      </div>
+    </div>
+
+    <ul id="photo-list" class="photo-list" aria-label="Photos in this entry"></ul>
+  </section>
+
+  <!-- STEP 4: review & submit (B5) -->
+  <section data-step="4" aria-labelledby="s4" hidden>
+    <h1 id="s4" class="step-title">Check and submit</h1>
+    <dl id="summary" class="summary"></dl>
+    <div id="checkpoint"></div>
+  </section>
+
+  <!-- Done -->
+  <section id="done" hidden aria-labelledby="done-h" class="done">
+    <div class="done-icon" aria-hidden="true">✓</div>
+    <h1 id="done-h" class="step-title" tabindex="-1">Saved on phone</h1>
+    <p>It uploads automatically when there is signal. You don't need to do anything else.</p>
+    <a class="btn btn-lg btn-block" href="/field/new">New entry</a>
+    <a class="btn btn-lg btn-block btn-secondary" href="/field">Home</a>
+  </section>
+
+  <div class="form-actions" id="form-actions">
+    <button type="button" class="btn btn-secondary" id="back">Back</button>
+    <button type="button" class="btn btn-ghost" id="save-draft">Save draft</button>
+    <button type="button" class="btn" id="next">Next</button>
+    <button type="button" class="btn btn-accent" id="submit" hidden>Submit</button>
+  </div>
+  <p id="draft-saved" class="small muted center" aria-live="polite"></p>
+</form>
+<%- include('../partials/field-bottom', { scripts: ['compress', 'new-entry'] }) %>

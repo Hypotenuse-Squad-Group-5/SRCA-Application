@@ -1,0 +1,7 @@
+<%- include('../partials/field-top', { title }) %>
+<!-- B7 — the same entry was changed in the office before this phone synced.
+     Show both versions side by side; the field worker chooses. Nothing is lost silently. -->
+<h1 class="step-title">This entry changed in two places</h1>
+<p>Someone in the office changed this entry before your phone could upload your changes. Look at both and choose which to keep.</p>
+<div id="conflict"><p class="muted">Loading…</p></div>
+<%- include('../partials/field-bottom', { scripts: ['conflict'] }) %>

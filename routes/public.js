@@ -1,0 +1,245 @@
+// Public site (A1–A8). Serves donors, funders and partners — mostly US,
+// desktop and phone. Decisions this file enforces:
+//  - No donations / payments / donor accounts anywhere (decision 1).
+//    Every "support us" path ends at the inquiry form (A8).
+//  - Results come ONLY from approved field entries, with an as-of date (decision 4).
+//  - Withdrawn or unconsented photos/stories never appear.
+const express = require('express');
+const path = require('path');
+const fs = require('fs');
+const rateLimit = require('express-rate-limit');
+const db = require('../lib/db');
+const ai = require('../lib/ai');
+const fx = require('../lib/fx');
+const map = require('../lib/map');
+const mailer = require('../lib/mailer');
+const { getPublished, lines, rows, paragraphs } = require('../lib/content');
+const { GIVING_RANGES, COUNTRIES, LABELS } = require('../lib/format');
+
+const router = express.Router();
+
+// ---- shared bits for every public page ------------------------------
+const isStaff = req => ['admin', 'editor', 'viewer'].includes(req.session.user?.role);
+
+router.use(async (req, res, next) => {
+  if (req.path.startsWith('/media/')) return next();
+  res.locals.webFont = true;
+  res.locals.contentHelpers = { lines, rows, paragraphs };
+  // Staff can preview an unpublished draft through the real page.
+  res.locals.previewId = isStaff(req) && /^\d+$/.test(req.query.preview || '') ? Number(req.query.preview) : null;
+  const contact = await getPublished('contact');
+  const about = await getPublished('about');
+  res.locals.footer = { people: rows(contact.people), office: contact.office, legal: about.legal_status, replyDays: contact.reply_days || 5 };
+  next();
+});
+
+const pillarsQ = () => db.many('SELECT * FROM pillars WHERE is_active ORDER BY sort_order');
+const resultsQ = () => db.many('SELECT * FROM public_results ORDER BY sort_order');
+
+// Approved, consented, not-withdrawn photos only.
+const PUBLIC_PHOTO = `ph.withdrawn_at IS NULL AND e.review_status = 'approved'`;
+async function featuredStory(pillarId = null) {
+  return db.one(`
+    SELECT e.entry_id, e.story_text, e.entry_date, p.name AS project_name, p.place_name, pl.name AS pillar_name,
+      (SELECT ph.photo_id FROM photos ph WHERE ph.entry_id = e.entry_id AND ${PUBLIC_PHOTO} ORDER BY ph.photo_id LIMIT 1) AS photo_id
+    FROM field_entries e JOIN projects p ON p.project_id = e.project_id JOIN pillars pl ON pl.pillar_id = p.pillar_id
+    WHERE e.entry_type = 'story' AND e.review_status = 'approved' AND e.story_withdrawn_at IS NULL
+      AND EXISTS (SELECT 1 FROM consent_people c WHERE c.entry_id = e.entry_id)
+      ${pillarId ? 'AND p.pillar_id = $1' : ''}
+    ORDER BY e.entry_date DESC LIMIT 1`, pillarId ? [pillarId] : []);
+}
+
+// Map pins: every active project/business with its latest APPROVED entry.
+async function mapPins() {
+  const projects = await db.many(`
+    SELECT p.project_id AS id, p.name AS label, p.kind, p.summary, p.place_name, p.latitude::float AS lat, p.longitude::float AS lng,
+           pl.slug AS pillar_slug, pl.short_name AS pillar_name,
+           le.entry_date AS latest_date, le.entry_type AS latest_type, le.people_served AS latest_people, le.employees AS latest_employees,
+           le.note AS latest_note, le.photo_id
+    FROM projects p JOIN pillars pl ON pl.pillar_id = p.pillar_id
+    LEFT JOIN LATERAL (
+      SELECT e.entry_date, e.entry_type, e.people_served, e.employees, CASE WHEN e.source = 'field' THEN e.note END AS note,
+        (SELECT ph.photo_id FROM photos ph WHERE ph.entry_id = e.entry_id AND ph.withdrawn_at IS NULL LIMIT 1) AS photo_id
+      FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved'
+      ORDER BY e.entry_date DESC, e.entry_id DESC LIMIT 1) le ON TRUE
+    WHERE p.is_active AND pl.is_active ORDER BY pl.sort_order, p.name`);
+  return map.pinsFrom(projects);
+}
+
+// ---- A1 Home ---------------------------------------------------------
+router.get('/', async (req, res) => {
+  const [home, pillars, results, story, pins] = await Promise.all([
+    getPublished('home', res.locals.previewId), pillarsQ(), resultsQ(), featuredStory(), mapPins(),
+  ]);
+  res.render('public/home', { title: null, home, pillars, results, story, map, pins });
+});
+
+// ---- A2 Our Work (one template per pillar) ---------------------------
+router.get('/our-work', async (req, res) => {
+  res.render('public/our-work-index', { title: 'Our Work', pillars: await pillarsQ(), results: await resultsQ() });
+});
+router.get('/our-work/:slug', async (req, res, next) => {
+  const pillar = await db.one('SELECT * FROM pillars WHERE slug = $1 AND is_active', [req.params.slug]);
+  if (!pillar) return next();
+  const [page, result, projects, story, photos, pillars] = await Promise.all([
+    getPublished(`pillar:${pillar.slug}`, res.locals.previewId),
+    db.one('SELECT * FROM public_results WHERE pillar_id = $1', [pillar.pillar_id]),
+    db.many(`SELECT p.*, (SELECT SUM(people_served) FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved')::int AS served
+             FROM projects p WHERE p.pillar_id = $1 AND p.is_active ORDER BY p.name`, [pillar.pillar_id]),
+    featuredStory(pillar.pillar_id),
+    db.many(`SELECT ph.photo_id, p.name AS project_name FROM photos ph JOIN field_entries e ON e.entry_id = ph.entry_id JOIN projects p ON p.project_id = e.project_id
+             WHERE p.pillar_id = $1 AND ${PUBLIC_PHOTO} ORDER BY ph.created_at DESC LIMIT 6`, [pillar.pillar_id]),
+    pillarsQ(),
+  ]);
+  res.render('public/pillar', { title: pillar.name, pillar, page, result, projects, story, photos, pillars });
+});
+
+// ---- A3 Impact Map ---------------------------------------------------
+router.get('/impact-map', async (req, res) => {
+  const pillars = await pillarsQ();
+  const filter = pillars.some(p => p.slug === req.query.pillar) ? req.query.pillar : '';
+  const all = await mapPins();
+  const pins = filter ? all.filter(p => p.pillar_slug === filter) : all;
+  // Low-data visitors get the list first; the map is one tap away.
+  const view = req.query.view === 'list' || (res.locals.lowData && req.query.view !== 'map') ? 'list' : 'map';
+  res.render('public/impact-map', { title: 'Impact Map', pillars, pins, filter, view, map });
+});
+
+// ---- A4 Our Businesses -------------------------------------------------
+router.get('/our-businesses', async (req, res) => {
+  const list = await db.many(`
+    SELECT p.*, (SELECT e.employees FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved' AND e.employees IS NOT NULL
+                 ORDER BY e.entry_date DESC LIMIT 1) AS employees,
+           (SELECT MAX(COALESCE(e.reviewed_at::date, e.entry_date)) FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved') AS as_of
+    FROM projects p WHERE p.kind = 'business' AND p.is_active ORDER BY p.start_date, p.name`);
+  const businesses = [];
+  for (const b of list) businesses.push({ ...b, profile: await getPublished(`business:${b.project_id}`, res.locals.previewId) });
+  const jobs = await db.one(`SELECT * FROM public_results WHERE slug = 'jobs'`);
+  res.render('public/businesses', { title: 'Our Businesses', businesses, jobs });
+});
+
+// ---- A5 About ------------------------------------------------------------
+router.get('/about', async (req, res) => {
+  res.render('public/about', { title: 'About', page: await getPublished('about', res.locals.previewId) });
+});
+
+// ---- A6 Accountability (uses the external exchange-rate API) -----------
+router.get('/accountability', async (req, res) => {
+  const [page, rate, results] = await Promise.all([getPublished('accountability', res.locals.previewId), fx.getUsdToSbd(), resultsQ()]);
+  res.render('public/accountability', { title: 'Accountability', page, rate, results });
+});
+
+// ---- A7 Get Involved -------------------------------------------------------
+router.get('/get-involved', async (req, res) => {
+  res.render('public/get-involved', { title: 'Get Involved', page: await getPublished('get-involved', res.locals.previewId) });
+});
+
+// ---- A8 Contact & inquiry form -------------------------------------------
+const TYPES = Object.keys(LABELS.inquiry_type);
+const SUPPORT = Object.keys(LABELS.support_type);
+const arr = v => (Array.isArray(v) ? v : v == null || v === '' ? [] : [v]);
+
+router.get('/contact', async (req, res) => {
+  const type = TYPES.includes(req.query.type) ? req.query.type : '';
+  const from = String(req.query.from || req.get('referer') || '/contact').replace(/^https?:\/\/[^/]+/, '').slice(0, 200);
+  res.render('public/contact', {
+    title: 'Contact us', pillars: await pillarsQ(), values: { inquiry_type: type, source_page: from, pillars: [], support_types: [] },
+    errors: {}, TYPES, SUPPORT, GIVING_RANGES, COUNTRIES, page: await getPublished('contact', res.locals.previewId),
+  });
+});
+
+// Spam protection: max 5 inquiries per hour per IP + a hidden honeypot field.
+const inquiryLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: true, legacyHeaders: false,
+  handler: (req, res) => res.status(429).render('public/error', { title: 'Please wait', message: 'Too many messages from this connection. Please try again in an hour, or email us directly.' }) });
+
+router.post('/contact', inquiryLimiter, async (req, res) => {
+  const b = req.body;
+  const v = {
+    inquiry_type: b.inquiry_type, full_name: String(b.full_name || '').trim(), email: String(b.email || '').trim().toLowerCase(),
+    phone: String(b.phone || '').trim(), organization: String(b.organization || '').trim(), org_role: String(b.org_role || '').trim(),
+    country_region: b.country_region, pillars: arr(b.pillars).map(Number), support_types: arr(b.support_types).filter(s => SUPPORT.includes(s)),
+    giving_range: b.giving_range, university_program: String(b.university_program || '').trim(), message: String(b.message || '').trim(),
+    newsletter: b.newsletter === 'yes', consent: b.consent === 'yes', source_page: String(b.source_page || '/contact').slice(0, 200),
+    is_individual: b.is_individual === 'yes',
+  };
+  // Honeypot: real people never fill this hidden field. Pretend success.
+  if (b.website) return res.render('public/contact-thanks', { title: 'Thank you', owner: null, replyDays: res.locals.footer.replyDays, type: v.inquiry_type });
+
+  const pillars = await pillarsQ();
+  const e = {};
+  if (!TYPES.includes(v.inquiry_type)) e.inquiry_type = 'Choose what best describes you.';
+  if (!v.full_name) e.full_name = 'Add your name.';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) e.email = 'Add an email address like name@example.com.';
+  if (!COUNTRIES.includes(v.country_region)) e.country_region = 'Choose where you are.';
+  if (!v.pillars.length || !v.pillars.every(id => pillars.some(p => p.pillar_id === id))) e.pillars = 'Choose at least one area.';
+  if (!v.support_types.length) e.support_types = 'Choose at least one type of support.';
+  if (!v.message) e.message = 'Tell us a little about what you have in mind.';
+  if (!v.consent) e.consent = 'We need your permission to contact you.';
+  if (!v.is_individual && !v.organization) e.organization = 'Add your organization, or tick "I\'m contacting you as an individual".';
+  // Conditional fields only kept when they apply.
+  if (!['donor', 'funder'].includes(v.inquiry_type) || !GIVING_RANGES.includes(v.giving_range)) v.giving_range = null;
+  if (v.inquiry_type !== 'university') v.university_program = null;
+
+  if (Object.keys(e).length) {
+    return res.status(400).render('public/contact', { title: 'Contact us', pillars, values: v, errors: e, TYPES, SUPPORT, GIVING_RANGES, COUNTRIES, page: await getPublished('contact') });
+  }
+
+  const staff = await db.many("SELECT user_id, full_name, role FROM staff_users WHERE is_active AND role IN ('admin','editor')");
+  let triage = { type: null, pillar_id: null, value: null, is_spam: null, owner_id: null };
+  try { triage = ai.triage({ ...v }, pillars, staff); } catch (err) { if (!(err instanceof ai.AiUnavailable)) throw err; }
+
+  const inquiryId = await db.tx(async c => {
+    // Repeat submitters: one contact per email address.
+    const contact = (await c.query(`
+      INSERT INTO contacts (full_name, email, phone, organization, org_role, country_region, newsletter_opt_in)
+      VALUES ($1,$2,$3,$4,$5,$6,$7)
+      ON CONFLICT (email) DO UPDATE SET full_name = EXCLUDED.full_name, phone = COALESCE(EXCLUDED.phone, contacts.phone),
+        organization = COALESCE(EXCLUDED.organization, contacts.organization), org_role = COALESCE(EXCLUDED.org_role, contacts.org_role),
+        country_region = EXCLUDED.country_region, newsletter_opt_in = contacts.newsletter_opt_in OR EXCLUDED.newsletter_opt_in
+      RETURNING contact_id`,
+      [v.full_name, v.email, v.phone || null, v.is_individual ? null : v.organization || null, v.is_individual ? null : v.org_role || null, v.country_region, v.newsletter])).rows[0];
+    const inq = (await c.query(`
+      INSERT INTO inquiries (contact_id, inquiry_type, giving_range, university_program, message, consent_to_contact, source_page,
+        triage_type, triage_pillar_id, triage_value, triage_is_spam, suggested_owner_id)
+      VALUES ($1,$2,$3,$4,$5,TRUE,$6,$7,$8,$9,$10,$11) RETURNING inquiry_id`,
+      [contact.contact_id, v.inquiry_type, v.giving_range, v.university_program, v.message.slice(0, 5000), v.source_page,
+       triage.type, triage.pillar_id, triage.value, triage.is_spam, triage.owner_id])).rows[0];
+    for (const p of v.pillars) await c.query('INSERT INTO inquiry_pillars VALUES ($1,$2)', [inq.inquiry_id, p]);
+    for (const s of v.support_types) await c.query('INSERT INTO inquiry_support_types VALUES ($1,$2)', [inq.inquiry_id, s]);
+    return inq.inquiry_id;
+  });
+
+  const owner = staff.find(s => s.user_id === triage.owner_id) || null;
+  const replyDays = res.locals.footer.replyDays;
+  if (!triage.is_spam) {
+    await mailer.send({ to: v.email, subject: 'We received your message — Solomon Rise & Care',
+      text: `Hi ${v.full_name.split(' ')[0]},\n\nThank you for contacting Solomon Rise & Care. ${owner ? owner.full_name : 'Someone from our team'} will reply within ${replyDays} business days.\n\nRising Together, Caring Forever.` });
+    if (owner) await mailer.send({ to: `${owner.full_name} (staff)`, subject: `New ${v.inquiry_type} inquiry #${inquiryId}`, text: `Suggested for you: ${process.env.APP_URL || 'http://localhost:3000'}/admin/inquiries/${inquiryId}` });
+  }
+  res.render('public/contact-thanks', { title: 'Thank you', owner, replyDays, type: v.inquiry_type });
+});
+
+router.get('/privacy', (req, res) => res.render('public/privacy', { title: 'Privacy policy' }));
+
+// Low-data mode: a COOKIE remembers the choice for a year (IS 403 cookie use).
+router.post('/preferences/low-data', (req, res) => {
+  const on = req.body.lowdata === '1';
+  res.cookie('lowdata', on ? '1' : '0', { maxAge: 365 * 24 * 60 * 60 * 1000, httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' });
+  const back = String(req.body.back || '/');
+  res.redirect(back.startsWith('/') && !back.startsWith('//') ? back : '/');
+});
+
+// ---- Photos ---------------------------------------------------------------
+// Public visitors only see approved, non-withdrawn photos. Staff see all.
+router.get('/media/photo/:id', async (req, res, next) => {
+  const ph = await db.one(`SELECT ph.file_name, ph.withdrawn_at, e.review_status FROM photos ph JOIN field_entries e ON e.entry_id = ph.entry_id WHERE ph.photo_id = $1`, [Number(req.params.id)]);
+  if (!ph) return next();
+  const staff = isStaff(req);
+  if (!staff && (ph.withdrawn_at || ph.review_status !== 'approved')) return res.status(404).end();
+  const file = path.join(__dirname, '..', 'uploads', path.basename(ph.file_name));
+  if (!fs.existsSync(file)) return res.status(404).end();
+  res.set('Cache-Control', staff ? 'private, no-store' : 'public, max-age=86400');
+  res.sendFile(file);
+});
+
+module.exports = router;

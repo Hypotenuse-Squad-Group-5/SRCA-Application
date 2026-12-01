@@ -1,0 +1,42 @@
+</main>
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div>
+      <a class="brand brand-light" href="/"><img src="/img/icon.svg" alt="" width="36" height="36"><span class="brand-name">Solomon Rise &amp; Care</span></a>
+      <p class="tagline">Rising Together, Caring Forever.</p>
+      <p class="small"><%= footer.legal %></p>
+    </div>
+    <div>
+      <h2 class="footer-h">Talk to a person</h2>
+      <% footer.people.slice(0, 1).forEach(function (p) { %>
+        <p class="small"><strong><%= p[0] %></strong><br><%= p[1] %><br>
+          <a href="tel:<%= (p[2] || '').replace(/\s/g, '') %>"><%= p[2] %></a><br><a href="mailto:<%= p[3] %>"><%= p[3] %></a></p>
+      <% }) %>
+      <p class="small"><a href="/contact">All contact options</a></p>
+    </div>
+    <div>
+      <h2 class="footer-h">More</h2>
+      <ul class="footer-links small">
+        <li><a href="/privacy">Privacy policy</a></li>
+        <li><a href="/accountability">Accountability</a></li>
+        <li><a href="/get-involved">Get Involved</a></li>
+      </ul>
+      <form method="post" action="/preferences/low-data" class="lowdata-form">
+        <input type="hidden" name="back" value="<%= path %>">
+        <input type="hidden" name="lowdata" value="<%= lowData ? '0' : '1' %>">
+        <button type="submit" class="btn btn-secondary btn-sm" aria-pressed="<%= lowData ? 'true' : 'false' %>">
+          Low-data mode: <%= lowData ? 'On' : 'Off' %>
+        </button>
+        <span class="small">Hides photos and fonts to save data.</span>
+      </form>
+    </div>
+  </div>
+  <div class="container footer-base small">
+    <span><%= footer.office %></span>
+    <a href="/login" class="staff-link">Staff login</a>
+  </div>
+</footer>
+<% (typeof scripts !== 'undefined' ? scripts : []).forEach(function (s) { %><script src="/js/<%= s %>.js"></script>
+<% }) %>
+</body>
+</html>

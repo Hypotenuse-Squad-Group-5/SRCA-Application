@@ -1,0 +1,55 @@
+<%- include('../partials/admin-top', { title }) %>
+<div class="page-head"><h1>Users &amp; roles</h1>
+<p class="muted"><strong>Admin</strong> does everything · <strong>Editor</strong> edits and publishes content, works inquiries and entries · <strong>Viewer</strong> reads only · <strong>Field</strong> uses the field app only.</p></div>
+
+<% if (reveal) { %>
+  <div class="alert alert-info" role="alert">
+    <p><strong>Give these to <%= reveal.username %> in person or by phone. They are shown only once.</strong></p>
+    <p>Temporary password: <code class="big-code"><%= reveal.password %></code></p>
+    <% if (reveal.secret) { %><p>Authenticator key (add as “SRCA” in Google/Microsoft Authenticator → “Enter a setup key”): <code class="big-code"><%= reveal.secret %></code></p><% } %>
+  </div>
+<% } %>
+
+<div class="table-wrap card flush"><table>
+  <thead><tr><th>Name</th><th>Username</th><th>Role &amp; access</th><th>Last login</th><th>Reset</th></tr></thead>
+  <tbody>
+  <% users.forEach(function (u) { %>
+    <tr class="<%= u.is_active ? '' : 'row-muted' %>">
+      <td><strong><%= u.full_name %></strong><br><span class="small muted"><%= [u.job_title, u.base_location].filter(Boolean).join(' · ') %></span></td>
+      <td><%= u.username %><br><span class="small muted"><%= u.email %></span></td>
+      <td>
+        <form method="post" action="/admin/users/<%= u.user_id %>" class="row">
+          <%- include('../partials/csrf') %>
+          <label class="visually-hidden" for="role-<%= u.user_id %>">Role for <%= u.full_name %></label>
+          <select id="role-<%= u.user_id %>" name="role" class="input-sm"><% ROLES.forEach(function (r) { %><option value="<%= r %>" <%= u.role === r ? 'selected' : '' %>><%= label('role', r) %></option><% }) %></select>
+          <label class="check small"><input type="checkbox" name="is_active" <%= u.is_active ? 'checked' : '' %>> Active</label>
+          <button class="btn btn-secondary btn-sm" type="submit">Save</button>
+        </form>
+        <span class="small muted"><%= u.has_mfa ? '✓ MFA set up' : '! No MFA' %></span>
+      </td>
+      <td class="small"><%= u.last_login_at ? fmtDateTime(u.last_login_at) : 'Never' %></td>
+      <td>
+        <form method="post" action="/admin/users/<%= u.user_id %>/reset" class="stack-xs"><%- include('../partials/csrf') %>
+          <button class="btn btn-ghost btn-sm" type="submit" name="mfa" value="no">New password</button>
+          <button class="btn btn-ghost btn-sm" type="submit" name="mfa" value="yes">New password + authenticator</button>
+        </form>
+      </td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table></div>
+
+<section class="card narrow-card section-sm" aria-labelledby="add-h">
+  <h2 id="add-h">Add a staff member</h2>
+  <form method="post" action="/admin/users" class="edit-grid">
+    <%- include('../partials/csrf') %>
+    <div class="field"><label for="n-name">Full name</label><input id="n-name" name="full_name" type="text" required></div>
+    <div class="field"><label for="n-user">Username</label><input id="n-user" name="username" type="text" required autocapitalize="none"></div>
+    <div class="field"><label for="n-email">Email</label><input id="n-email" name="email" type="email" required></div>
+    <div class="field"><label for="n-role">Role</label><select id="n-role" name="role"><% ROLES.forEach(function (r) { %><option value="<%= r %>" <%= r === 'field' ? 'selected' : '' %>><%= label('role', r) %></option><% }) %></select></div>
+    <div class="field"><label for="n-title">Job title</label><input id="n-title" name="job_title" type="text"></div>
+    <div class="field"><label for="n-loc">Based in</label><input id="n-loc" name="base_location" type="text" placeholder="e.g. Auki, Malaita"></div>
+    <div class="span-2"><button class="btn" type="submit">Add user</button> <span class="small muted">A temporary password and authenticator key are shown once.</span></div>
+  </form>
+</section>
+<%- include('../partials/admin-bottom') %>

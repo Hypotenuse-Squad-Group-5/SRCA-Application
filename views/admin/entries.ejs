@@ -1,0 +1,26 @@
+<%- include('../partials/admin-top', { title }) %>
+<div class="row-between page-head"><h1>Field entries</h1>
+  <% if (counts.pending) { %><span class="badge badge-info"><span aria-hidden="true">◷</span> <%= counts.pending %> waiting for review</span><% } %></div>
+<nav class="tabs" aria-label="Filter entries">
+  <% TABS.forEach(function (t) { %>
+    <a href="/admin/entries?status=<%= t %>" <%- tab === t ? 'aria-current="page"' : '' %>><%= t === 'all' ? 'All' : label('review_status', t) %><% if (t !== 'all' && counts[t]) { %> (<%= counts[t] %>)<% } %></a>
+  <% }) %>
+</nav>
+<div class="table-wrap card flush"><table>
+  <thead><tr><th>ID</th><th>Project</th><th>Type</th><th>Date</th><th>Recorded by</th><th>Photos</th><th>Status</th></tr></thead>
+  <tbody>
+  <% entries.forEach(function (e) { var waiting = e.photos_received < e.photos_expected; %>
+    <tr>
+      <td><a href="/admin/entries/<%= e.entry_id %>">E-<%= e.entry_id %></a></td>
+      <td><a href="/admin/entries/<%= e.entry_id %>"><strong><%= e.project_name %></strong></a><br><span class="small muted"><%= e.pillar %></span></td>
+      <td><%= label('entry_type', e.entry_type) %><% if (e.source === 'import') { %> <span class="badge">Imported</span><% } %></td>
+      <td><%= fmtDate(e.entry_date) %></td>
+      <td><%= e.recorded_by_name %></td>
+      <td><% if (waiting) { %><span class="badge badge-warn"><span aria-hidden="true">↑</span> <%= e.photos_received %> of <%= e.photos_expected %> uploaded</span><% } else { %><%= e.photos_received || '—' %><% } %></td>
+      <td><%- include('../partials/review-badge', { s: e.review_status }) %></td>
+    </tr>
+  <% }) %>
+  <% if (!entries.length) { %><tr><td colspan="7" class="center muted"><%= tab === 'pending' ? 'All caught up — nothing waiting for review.' : 'No entries here.' %></td></tr><% } %>
+  </tbody>
+</table></div>
+<%- include('../partials/admin-bottom') %>

@@ -1,0 +1,51 @@
+<%- include('../partials/public-top', { title }) %>
+<!-- A3 Impact Map. Loads as a light static SVG (~5 KB, no map tiles).
+     Pins work without JavaScript (they jump to their card); with JS a tap
+     opens the card next to the map. A list view serves accessibility & low data. -->
+<section class="page-hero"><div class="container">
+  <h1>Impact Map</h1>
+  <p class="lead">Every pin is a project or business. Details come from field reports our office has approved.</p>
+</div></section>
+
+<section class="section-sm"><div class="container">
+  <form method="get" action="/impact-map" class="map-controls" id="map-filter">
+    <div class="field"><label for="pillar">Show</label>
+      <select id="pillar" name="pillar"><option value="">All pillars</option>
+        <% pillars.forEach(function (p) { %><option value="<%= p.slug %>" <%= filter === p.slug ? 'selected' : '' %>><%= p.name %></option><% }) %></select></div>
+    <input type="hidden" name="view" value="<%= view %>">
+    <button class="btn btn-secondary" type="submit" id="filter-btn">Apply</button>
+    <div class="view-toggle" role="group" aria-label="View">
+      <a class="btn <%= view === 'map' ? '' : 'btn-secondary' %>" href="?view=map<%= filter ? '&pillar=' + filter : '' %>" <%- view === 'map' ? 'aria-current="page"' : '' %>>Map</a>
+      <a class="btn <%= view === 'list' ? '' : 'btn-secondary' %>" href="?view=list<%= filter ? '&pillar=' + filter : '' %>" <%- view === 'list' ? 'aria-current="page"' : '' %>>List</a>
+    </div>
+  </form>
+  <ul class="legend small" aria-label="Legend">
+    <% pillars.forEach(function (p) { %><li><span class="legend-pin pin-<%= p.slug %>" aria-hidden="true"></span><%= p.name %></li><% }) %>
+  </ul>
+
+  <% if (view === 'map') { %>
+    <div class="map-wrap">
+      <%- include('../partials/map-svg', { map, pins, linkPins: true, mapId: 'impact' }) %>
+      <div id="pin-popup" class="pin-popup card" hidden role="dialog" aria-modal="false" aria-labelledby="popup-title" tabindex="-1"></div>
+    </div>
+    <p class="small muted">Simplified map outlines. Temotu Province is not shown yet.</p>
+  <% } %>
+
+  <h2 class="<%= view === 'map' ? 'visually-hidden' : '' %>">Projects and businesses (<%= pins.length %>)</h2>
+  <ul class="pin-cards <%= view === 'map' ? 'pin-cards-map' : '' %>">
+  <% pins.forEach(function (p) { %>
+    <li id="pin-<%= p.id %>" class="card pin-card" data-pin-card="<%= p.id %>">
+      <% if (p.photo_id && !lowData) { %><img src="/media/photo/<%= p.photo_id %>" alt="Latest photo from <%= p.label %>, shared with consent" loading="lazy" class="pin-photo"><% } %>
+      <p class="eyebrow"><span class="legend-pin pin-<%= p.pillar_slug %>" aria-hidden="true"></span><%= p.pillar_name %><%= p.kind === 'business' ? ' · SRCA business' : '' %></p>
+      <h3 id="title-<%= p.id %>"><%= p.label %></h3>
+      <p class="small muted"><%= p.place_name %></p>
+      <p><%= p.summary %></p>
+      <% if (p.latest_date) { %>
+        <p class="latest small"><strong>Latest approved report (<%= fmtDate(p.latest_date) %>):</strong>
+          <%= label('entry_type', p.latest_type) %><%= p.latest_people != null ? ' · ' + fmtNum(p.latest_people) + ' people' : '' %><%= p.latest_employees != null ? ' · ' + p.latest_employees + ' employed' : '' %><%= p.latest_note ? ' — ' + p.latest_note : '' %></p>
+      <% } else { %><p class="latest small muted">No approved reports yet.</p><% } %>
+    </li>
+  <% }) %>
+  </ul>
+</div></section>
+<%- include('../partials/public-bottom', { scripts: ['impact-map'] }) %>

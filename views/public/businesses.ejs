@@ -1,0 +1,34 @@
+<%- include('../partials/public-top', { title }) %>
+<!-- A4 Our Businesses — "a job first, then a business." -->
+<section class="page-hero"><div class="container">
+  <h1>Our Businesses</h1>
+  <p class="lead">After 600+ microloans, we learned most borrowers had never held a job. Now SRCA starts and runs businesses itself, so people learn to hold a job first.</p>
+  <% if (jobs) { %><p><strong class="result-num inline"><%= fmtNum(jobs.value) %></strong> <%= jobs.result_label %> <span class="small muted">(as of <%= fmtDate(jobs.as_of) %>)</span></p><% } %>
+</div></section>
+<section class="section"><div class="container stack">
+  <% businesses.forEach(function (b) { var pct = Math.max(0, Math.min(100, Number(b.profile.progress_pct) || 0)); %>
+  <article class="card business" id="b-<%= b.project_id %>" aria-labelledby="bh-<%= b.project_id %>">
+    <div class="business-grid">
+      <%- include('../partials/ph-img', { text: b.name + ' — photo coming from SRCA' }) %>
+      <div>
+        <p class="eyebrow"><%= b.profile.stage %></p>
+        <h2 id="bh-<%= b.project_id %>"><%= b.name %></h2>
+        <p><%= b.profile.what_it_does %></p>
+        <dl class="facts">
+          <div><dt>People employed</dt><dd><%= b.employees != null ? b.employees : 'Not reported yet' %><% if (b.as_of && b.employees != null) { %> <span class="small muted">(as of <%= fmtDate(b.as_of) %>)</span><% } %></dd></div>
+          <div><dt>Started</dt><dd><%= fmtDate(b.start_date) %></dd></div>
+          <div><dt>Where</dt><dd><%= b.place_name %></dd></div>
+        </dl>
+        <p class="label">Progress toward paying its own way: <%= pct %>%</p>
+        <progress class="progress" max="100" value="<%= pct %>" aria-label="Progress toward self-sustaining"><%= pct %>%</progress>
+        <p class="small muted">Goal: <%= b.profile.self_sustain_goal %></p>
+      </div>
+    </div>
+  </article>
+  <% }) %>
+  <div class="card center">
+    <h2 class="h3">Want to supply, buy from or mentor one of our businesses?</h2>
+    <a class="btn btn-accent" href="/contact?type=business&from=/our-businesses">Talk to us</a>
+  </div>
+</div></section>
+<%- include('../partials/public-bottom') %>

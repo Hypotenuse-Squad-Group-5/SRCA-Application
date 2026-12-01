@@ -1,0 +1,46 @@
+<%- include('../partials/admin-top', { title }) %>
+<div class="page-head"><h1>Stories &amp; consent</h1>
+<p class="muted">Who agreed, and when. Withdrawing takes an item off the public site straight away. Photos of children always carry a guardian's name.</p></div>
+
+<section aria-labelledby="st-h">
+  <h2 id="st-h">Stories</h2>
+  <div class="table-wrap card flush"><table>
+    <thead><tr><th>Story</th><th>Consent</th><th>Public?</th><th></th></tr></thead>
+    <tbody>
+    <% stories.forEach(function (s) { var live = s.review_status === 'approved' && !s.story_withdrawn_at; %>
+      <tr>
+        <td><a href="/admin/entries/<%= s.entry_id %>">E-<%= s.entry_id %></a> · <%= s.project_name %> · <%= fmtDate(s.entry_date) %><br><span class="small">“<%= (s.story_text || '').slice(0, 140) %><%= (s.story_text || '').length > 140 ? '…' : '' %>”</span></td>
+        <td><% s.people.forEach(function (p) { %><div class="small"><strong><%= p.name %></strong><%= p.child ? ' (child — guardian: ' + p.guardian + ')' : '' %><br><span class="muted"><%= fmtDate(p.on) %>, recorded by <%= p.by %></span></div><% }) %></td>
+        <td><% if (s.story_withdrawn_at) { %><span class="badge badge-bad"><span aria-hidden="true">✕</span> Withdrawn</span><% } else if (live) { %><span class="badge badge-ok"><span aria-hidden="true">✓</span> On public site</span><% } else { %><span class="badge"><%= label('review_status', s.review_status) %></span><% } %></td>
+        <td><% if (!s.story_withdrawn_at && can.edit(user)) { %>
+          <form method="post" action="/admin/stories/story/<%= s.entry_id %>/withdraw"><%- include('../partials/csrf') %>
+            <label class="visually-hidden" for="sr-<%= s.entry_id %>">Reason</label><input id="sr-<%= s.entry_id %>" type="text" name="reason" placeholder="Reason (optional)" class="input-sm">
+            <button class="btn btn-danger btn-sm" type="submit">Withdraw</button></form><% } %></td>
+      </tr>
+    <% }) %>
+    <% if (!stories.length) { %><tr><td colspan="4" class="muted center">No stories yet.</td></tr><% } %>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="ph-h" class="section-sm">
+  <h2 id="ph-h">Photos</h2>
+  <div class="table-wrap card flush"><table>
+    <thead><tr><th>Photo</th><th>Entry</th><th>Consent</th><th>Public?</th><th></th></tr></thead>
+    <tbody>
+    <% photos.forEach(function (p) { var live = p.review_status === 'approved' && !p.withdrawn_at; %>
+      <tr>
+        <td><img src="/media/photo/<%= p.photo_id %>" alt="Photo <%= p.photo_id %>" width="72" height="72" class="thumb" loading="lazy"></td>
+        <td><a href="/admin/entries/<%= p.entry_id %>">E-<%= p.entry_id %></a><br><span class="small"><%= p.project_name %></span></td>
+        <td><span class="badge badge-ok"><span aria-hidden="true">✓</span> <%= label('consent_status', p.consent_status) %></span>
+          <% p.people.forEach(function (x) { %><div class="small"><strong><%= x.name %></strong><%= x.child ? ' (child — guardian: ' + x.guardian + ')' : '' %>, <%= fmtDate(x.on) %></div><% }) %></td>
+        <td><% if (p.withdrawn_at) { %><span class="badge badge-bad"><span aria-hidden="true">✕</span> Withdrawn</span><br><span class="small muted"><%= fmtDate(p.withdrawn_at) %> by <%= p.withdrawn_by_name %></span><% } else if (live) { %><span class="badge badge-ok"><span aria-hidden="true">✓</span> On public site</span><% } else { %><span class="badge"><%= label('review_status', p.review_status) %></span><% } %></td>
+        <td><% if (!p.withdrawn_at && can.edit(user)) { %>
+          <form method="post" action="/admin/stories/photo/<%= p.photo_id %>/withdraw"><%- include('../partials/csrf') %><button class="btn btn-danger btn-sm" type="submit">Withdraw</button></form><% } %></td>
+      </tr>
+    <% }) %>
+    <% if (!photos.length) { %><tr><td colspan="5" class="muted center">No photos uploaded yet. They appear here once a field entry syncs.</td></tr><% } %>
+    </tbody>
+  </table></div>
+</section>
+<%- include('../partials/admin-bottom') %>

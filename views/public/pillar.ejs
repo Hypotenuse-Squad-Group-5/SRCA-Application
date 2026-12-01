@@ -1,0 +1,60 @@
+<%- include('../partials/public-top', { title }) %>
+<!-- A2 Our Work — one template for every pillar (pillars are data, decision 3) -->
+<section class="page-hero pillar-hero pillar-<%= pillar.slug %>"><div class="container">
+  <p class="eyebrow"><a href="/our-work">Our Work</a> / <%= pillar.short_name %></p>
+  <h1><%= pillar.name %></h1>
+  <p class="lead"><%= page.intro %></p>
+</div></section>
+
+<section class="section"><div class="container two-col-public">
+  <div>
+    <h2>Our goals</h2>
+    <ul class="check-list"><% contentHelpers.lines(page.goals).forEach(function (g) { %><li><%= g %></li><% }) %></ul>
+    <h2>Program areas</h2>
+    <ul class="check-list"><% contentHelpers.lines(pillar.program_areas).forEach(function (a) { %><li><%= a %></li><% }) %></ul>
+  </div>
+  <aside class="card result-card" aria-labelledby="res-h">
+    <h2 id="res-h" class="h3">Results so far</h2>
+    <% if (result) { %>
+      <p class="result-num big"><%= fmtNum(result.value) %></p>
+      <p class="result-label"><%= result.result_label %></p>
+      <p class="small muted">As of <%= fmtDate(result.as_of) %> · from <%= result.entry_count %> approved field report<%= result.entry_count === 1 ? '' : 's' %></p>
+    <% } %>
+    <a class="btn btn-accent btn-block" href="/contact?type=donor&from=/our-work/<%= pillar.slug %>">Support this work</a>
+  </aside>
+</div></section>
+
+<section class="section band-light" aria-labelledby="proj-h"><div class="container">
+  <h2 id="proj-h">Projects</h2>
+  <div class="grid">
+    <% projects.forEach(function (p) { %>
+      <article class="card">
+        <h3><%= p.name %></h3>
+        <p class="small muted"><%= p.place_name %><%= p.kind === 'business' ? ' · SRCA business' : '' %></p>
+        <p><%= p.summary %></p>
+        <% if (p.served) { %><p class="small"><strong><%= fmtNum(p.served) %></strong> people served (approved reports)</p><% } %>
+      </article>
+    <% }) %>
+  </div>
+  <p><a href="/impact-map?pillar=<%= pillar.slug %>">See these projects on the map →</a></p>
+</div></section>
+
+<% if (story || photos.length) { %>
+<section class="section" aria-labelledby="stories-h"><div class="container">
+  <h2 id="stories-h">Stories and photos</h2>
+  <% if (story) { %>
+    <figure class="story card"><blockquote><p>“<%= story.story_text %>”</p></blockquote>
+    <figcaption class="small muted"><%= story.project_name %> · <%= fmtDate(story.entry_date) %> · shared with consent</figcaption></figure>
+  <% } %>
+  <% if (photos.length && !lowData) { %>
+    <div class="photo-strip"><% photos.forEach(function (ph) { %><img src="/media/photo/<%= ph.photo_id %>" alt="Field photo from <%= ph.project_name %>, shared with consent" loading="lazy"><% }) %></div>
+  <% } else if (!photos.length) { %>
+    <%- include('../partials/ph-img', { text: pillar.name + ' photos appear here once field photos are approved' }) %>
+  <% } %>
+</div></section>
+<% } %>
+
+<nav class="container pillar-nav section-sm" aria-label="Other pillars">
+  <% pillars.filter(function (p) { return p.slug !== pillar.slug; }).forEach(function (p) { %><a class="btn btn-secondary" href="/our-work/<%= p.slug %>"><%= p.name %> →</a> <% }) %>
+</nav>
+<%- include('../partials/public-bottom') %>

@@ -1,0 +1,18 @@
+<%- include('../partials/public-top', { title }) %>
+<section class="page-hero"><div class="container">
+  <h1>Our Work</h1>
+  <p class="lead">Three pillars, one goal: families who can stand on their own.</p>
+</div></section>
+<section class="section"><div class="container">
+  <div class="grid pillar-cards">
+    <% pillars.forEach(function (p) { var r = results.find(function (x) { return x.pillar_id === p.pillar_id; }); %>
+    <article class="card pillar-card pillar-<%= p.slug %>">
+      <h2 class="h3"><a href="/our-work/<%= p.slug %>"><%= p.name %></a></h2>
+      <p><%= p.summary %></p>
+      <ul class="small"><% contentHelpers.lines(p.program_areas).forEach(function (a) { %><li><%= a %></li><% }) %></ul>
+      <% if (r) { %><p class="pillar-stat"><strong><%= fmtNum(r.value) %></strong> <%= r.result_label %> <span class="small muted">(as of <%= fmtDate(r.as_of) %>)</span></p><% } %>
+    </article>
+    <% }) %>
+  </div>
+</div></section>
+<%- include('../partials/public-bottom') %>

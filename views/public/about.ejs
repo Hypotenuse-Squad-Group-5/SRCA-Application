@@ -1,0 +1,34 @@
+<%- include('../partials/public-top', { title }) %>
+<!-- A5 About -->
+<section class="page-hero"><div class="container">
+  <h1>About Solomon Rise &amp; Care</h1>
+  <p class="lead">To uplift families in the Solomon Islands by bridging the gap between need and opportunity, empowering lives of dignity, faith and self-reliance.</p>
+</div></section>
+<section class="section"><div class="container two-col-public">
+  <div class="prose">
+    <h2>Our history</h2>
+    <% contentHelpers.paragraphs(page.history).forEach(function (p) { %><p><%= p %></p><% }) %>
+    <h2>Our founders</h2>
+    <% contentHelpers.paragraphs(page.founders).forEach(function (p) { %><p><%= p %></p><% }) %>
+    <h2>Board and leadership</h2>
+    <% contentHelpers.paragraphs(page.leadership).forEach(function (p) { %><p><%= p %></p><% }) %>
+  </div>
+  <aside class="stack">
+    <%- include('../partials/ph-img', { text: 'Corey and Janis Lindley (photo from SRCA)' }) %>
+    <div class="card">
+      <h2 class="h3">Legal status</h2>
+      <p><%= page.legal_status %></p>
+    </div>
+    <div class="card">
+      <h2 class="h3">Current partners</h2>
+      <ul><% contentHelpers.lines(page.partners).forEach(function (p) { %><li><%= p %></li><% }) %></ul>
+    </div>
+    <div class="card">
+      <h2 class="h3">Our values</h2>
+      <ul class="small"><li><strong>Faith in action</strong> — gospel-centred service</li><li><strong>Compassion</strong> — we listen and act with respect</li>
+        <li><strong>Integrity</strong> — honesty and accountability</li><li><strong>Self-reliance</strong> — families sustain their own progress</li>
+        <li><strong>Family-centred</strong> — strong families, strong communities</li></ul>
+    </div>
+  </aside>
+</div></section>
+<%- include('../partials/public-bottom') %>
