@@ -1,24 +1,24 @@
 /* =====================================================================
    SRCA design system — shared by public site, field app and admin.
-   Solomon Islands-inspired palette: blue, green and golden yellow.
+   Soft Solomon Islands-inspired palette: ocean blue, natural green and warm gold.
    All text/background pairs listed here pass WCAG AA (4.5:1+).
    ===================================================================== */
 :root {
   /* Color tokens */
-  --c-lagoon: #0051BA;        /* flag blue — primary actions and links */
-  --c-lagoon-dark: #003B82;   /* deeper blue — headings and hover */
-  --c-lagoon-tint: #E8F1FC;   /* light blue backgrounds */
-  --c-sunset: #FCD116;        /* flag gold — accent */
-  --c-sunset-tint: #FFF8D9;   /* light gold backgrounds */
+  --c-lagoon: #356B8C;        /* softened ocean blue — primary actions and links */
+  --c-lagoon-dark: #294F68;   /* deeper muted blue — headings and hover */
+  --c-lagoon-tint: #EAF1F4;   /* soft blue backgrounds */
+  --c-sunset: #E7C96F;        /* warm, muted gold — accent */
+  --c-sunset-tint: #FBF6E8;   /* pale gold backgrounds */
   --c-ink: #1b2629;           /* body text — 15:1 on white */
   --c-muted: #4d5c60;         /* secondary text — 6.9:1 on white */
   --c-line: #cfdadb;          /* borders */
   --c-sand: #f6f3ec;          /* page background */
   --c-surface: #ffffff;
-  --c-ok: #215B33;   --c-ok-tint: #E7F2E9; /* flag green */
+  --c-ok: #3F7050;   --c-ok-tint: #EAF2EC; /* natural flag-inspired green */
   --c-warn: #7a4f00; --c-warn-tint: #fff3d6;
   --c-bad: #a3231b;  --c-bad-tint: #fbe7e5;
-  --c-focus: #FCD116;         /* high-visibility golden-yellow focus ring */
+  --c-focus: #D5AD3F;         /* warm gold focus ring */
 
   /* Type: system fonts by default (zero download). The public site adds
      one web font for headings unless low-data mode is on. */
@@ -73,7 +73,7 @@ a:hover { color: var(--c-lagoon-dark); }
 .btn-secondary { background: var(--c-surface); color: var(--c-lagoon-dark); border-color: var(--c-lagoon); }
 .btn-secondary:hover { background: var(--c-lagoon-tint); color: var(--c-lagoon-dark); }
 .btn-accent { background: var(--c-sunset); color: var(--c-ink); }
-.btn-accent:hover { background: #E6BD0B; color: var(--c-ink); }
+.btn-accent:hover { background: #D8B957; color: var(--c-ink); }
 .btn-danger { background: var(--c-surface); color: var(--c-bad); border-color: var(--c-bad); }
 .btn-danger:hover { background: var(--c-bad-tint); color: var(--c-bad); }
 .btn-ghost { background: transparent; color: var(--c-lagoon); padding-inline: var(--s-3); }
