@@ -1,25 +1,24 @@
 /* =====================================================================
    SRCA design system — shared by public site, field app and admin.
-   BRAND IS A PLACEHOLDER (spec section 3). To rebrand, change the
-   tokens in :root below; every component reads from them.
+   Solomon Islands-inspired palette: blue, green and golden yellow.
    All text/background pairs listed here pass WCAG AA (4.5:1+).
    ===================================================================== */
 :root {
   /* Color tokens */
-  --c-lagoon: #0a6b70;        /* primary — white text on it: 6.3:1 */
-  --c-lagoon-dark: #07494d;   /* hover / headings — 10:1 on white */
-  --c-lagoon-tint: #e3f1f1;   /* light backgrounds */
-  --c-sunset: #b4461f;        /* warm accent — white text: 5.3:1 */
-  --c-sunset-tint: #fbebe4;
+  --c-lagoon: #0051BA;        /* flag blue — primary actions and links */
+  --c-lagoon-dark: #003B82;   /* deeper blue — headings and hover */
+  --c-lagoon-tint: #E8F1FC;   /* light blue backgrounds */
+  --c-sunset: #FCD116;        /* flag gold — accent */
+  --c-sunset-tint: #FFF8D9;   /* light gold backgrounds */
   --c-ink: #1b2629;           /* body text — 15:1 on white */
   --c-muted: #4d5c60;         /* secondary text — 6.9:1 on white */
   --c-line: #cfdadb;          /* borders */
   --c-sand: #f6f3ec;          /* page background */
   --c-surface: #ffffff;
-  --c-ok: #1b6e3a;   --c-ok-tint: #e5f3e9;
+  --c-ok: #215B33;   --c-ok-tint: #E7F2E9; /* flag green */
   --c-warn: #7a4f00; --c-warn-tint: #fff3d6;
   --c-bad: #a3231b;  --c-bad-tint: #fbe7e5;
-  --c-focus: #ffbf47;         /* focus ring: high-visibility yellow */
+  --c-focus: #FCD116;         /* high-visibility golden-yellow focus ring */
 
   /* Type: system fonts by default (zero download). The public site adds
      one web font for headings unless low-data mode is on. */
@@ -73,8 +72,8 @@ a:hover { color: var(--c-lagoon-dark); }
 .btn:hover { background: var(--c-lagoon-dark); color: #fff; }
 .btn-secondary { background: var(--c-surface); color: var(--c-lagoon-dark); border-color: var(--c-lagoon); }
 .btn-secondary:hover { background: var(--c-lagoon-tint); color: var(--c-lagoon-dark); }
-.btn-accent { background: var(--c-sunset); }
-.btn-accent:hover { background: #8f3616; }
+.btn-accent { background: var(--c-sunset); color: var(--c-ink); }
+.btn-accent:hover { background: #E6BD0B; color: var(--c-ink); }
 .btn-danger { background: var(--c-surface); color: var(--c-bad); border-color: var(--c-bad); }
 .btn-danger:hover { background: var(--c-bad-tint); color: var(--c-bad); }
 .btn-ghost { background: transparent; color: var(--c-lagoon); padding-inline: var(--s-3); }
