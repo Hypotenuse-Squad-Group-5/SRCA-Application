@@ -17,9 +17,18 @@ router.get('/', async (req, res) => {
   const entries = await db.many(`
     SELECT e.entry_id, e.entry_type, e.entry_date, e.review_status, e.review_reason, e.people_served, e.employees, e.source,
            e.photos_expected, e.created_at, p.name AS project_name, pl.short_name AS pillar, u.full_name AS recorded_by_name,
-           (SELECT COUNT(*)::int FROM photos ph WHERE ph.entry_id = e.entry_id) AS photos_received
+           (SELECT COUNT(*)::int FROM photos ph WHERE ph.entry_id = e.entry_id) AS photos_received,
+           (conflict.detected_at IS NOT NULL AND
+             (conflict.resolved_at IS NULL OR conflict.detected_at > conflict.resolved_at)) AS conflict_open
     FROM field_entries e JOIN projects p ON p.project_id = e.project_id JOIN pillars pl ON pl.pillar_id = p.pillar_id
     JOIN staff_users u ON u.user_id = e.recorded_by
+    LEFT JOIN LATERAL (
+      SELECT
+        MAX(created_at) FILTER (WHERE action = 'entry.conflict_detected') AS detected_at,
+        MAX(created_at) FILTER (WHERE action = 'entry.conflict_resolved') AS resolved_at
+      FROM audit_log
+      WHERE entity = 'field_entry' AND entity_id = e.entry_id::text
+    ) conflict ON TRUE
     ${tab === 'all' ? '' : 'WHERE e.review_status = $1'}
     ORDER BY ${tab === 'pending' ? 'e.created_at ASC' : 'e.created_at DESC'} LIMIT 300`, tab === 'all' ? [] : [tab]);
   const counts = Object.fromEntries((await db.many('SELECT review_status, COUNT(*)::int n FROM field_entries GROUP BY 1')).map(r => [r.review_status, r.n]));
@@ -29,9 +38,18 @@ router.get('/', async (req, res) => {
 async function loadEntry(id) {
   return db.one(`
     SELECT e.*, e.latitude::float AS lat, e.longitude::float AS lng, p.name AS project_name, p.place_name, pl.name AS pillar_name, pl.slug AS pillar_slug,
-           u.full_name AS recorded_by_name, r.full_name AS reviewed_by_name
+           u.full_name AS recorded_by_name, r.full_name AS reviewed_by_name,
+           (conflict.detected_at IS NOT NULL AND
+             (conflict.resolved_at IS NULL OR conflict.detected_at > conflict.resolved_at)) AS conflict_open
     FROM field_entries e JOIN projects p ON p.project_id = e.project_id JOIN pillars pl ON pl.pillar_id = p.pillar_id
     JOIN staff_users u ON u.user_id = e.recorded_by LEFT JOIN staff_users r ON r.user_id = e.reviewed_by
+    LEFT JOIN LATERAL (
+      SELECT
+        MAX(created_at) FILTER (WHERE action = 'entry.conflict_detected') AS detected_at,
+        MAX(created_at) FILTER (WHERE action = 'entry.conflict_resolved') AS resolved_at
+      FROM audit_log
+      WHERE entity = 'field_entry' AND entity_id = e.entry_id::text
+    ) conflict ON TRUE
     WHERE e.entry_id = $1`, [id]);
 }
 
