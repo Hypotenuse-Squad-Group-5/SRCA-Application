@@ -152,11 +152,30 @@ async function saveStoryConsent(client, entryId, b, user) {
 }
 
 async function serverCopy(client, entryId) {
+  // Return the complete office-side entry snapshot needed by the phone's
+  // conflict screen and by "Keep office version". Photos remain in their
+  // own store; include their server count rather than photo binary data.
   return (await client.query(`
-    SELECT e.client_uuid, e.entry_id, e.project_id, e.entry_type, e.entry_date, e.people_served, e.employees, e.hours_worked,
-           e.monthly_revenue::float AS monthly_revenue, e.story_text, e.note, e.review_status, e.review_reason, e.version,
+    SELECT e.client_uuid, e.entry_id, e.project_id, e.entry_type, e.entry_date,
+           e.latitude::float AS latitude, e.longitude::float AS longitude, e.location_source,
+           e.people_served, e.employees, e.hours_worked, e.monthly_revenue::float AS monthly_revenue,
+           e.story_text, e.note, e.review_status, e.review_reason, e.version,
+           e.photos_expected,
+           (SELECT COUNT(*)::int FROM photos ph WHERE ph.entry_id = e.entry_id) AS photos_received,
+           COALESCE((
+             SELECT json_agg(json_build_object(
+               'name', cp.person_name,
+               'is_child', cp.is_child,
+               'guardian', cp.guardian_name,
+               'date', cp.consented_on
+             ) ORDER BY cp.consent_id)
+             FROM consent_people cp
+             WHERE cp.entry_id = e.entry_id AND cp.photo_id IS NULL
+           ), '[]'::json) AS story_people,
            e.updated_at, u.full_name AS changed_by
-    FROM field_entries e LEFT JOIN staff_users u ON u.user_id = e.reviewed_by WHERE e.entry_id = $1`, [entryId])).rows[0];
+    FROM field_entries e
+    LEFT JOIN staff_users u ON u.user_id = e.reviewed_by
+    WHERE e.entry_id = $1`, [entryId])).rows[0];
 }
 
 // One photo at a time. multer parses the multipart body first, THEN we
