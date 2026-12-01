@@ -5,6 +5,12 @@
   <%- include('../partials/review-badge', { s: e.review_status }) %>
 </div>
 <% var missing = e.photos_expected - photos.length; %>
+<% if (e.conflict_open) { %>
+  <div class="alert alert-warn">
+    <strong>Field worker conflict — action needed.</strong>
+    A phone upload was based on an older version. The server kept the office's version and did not accept that upload. The field worker needs to choose “Keep my version” or “Keep office version” on their phone.
+  </div>
+<% } %>
 <% if (missing > 0) { %><div class="alert alert-warn"><strong>Photos still uploading:</strong> <%= photos.length %> of <%= e.photos_expected %> have arrived. The phone keeps trying when it has signal.</div><% } %>
 <% if (e.review_reason) { %><div class="alert alert-bad"><strong>Reason given to field worker:</strong> <%= e.review_reason %></div><% } %>
 
