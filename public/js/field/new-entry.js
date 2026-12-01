@@ -26,6 +26,7 @@
 
   // ---------------------------------------------------------------- load
   async function load() {
+    const u = await FieldApp.me();
     const meta = await DB.getMeta('bootstrap');
     projects = (meta && meta.projects) || [];
     if (!projects.length) $('no-projects').hidden = false;
@@ -33,6 +34,7 @@
 
     const id = new URLSearchParams(location.search).get('id');
     const existing = id ? await DB.get('entries', id) : null;
+    if (existing && existing.owner_id !== u.user_id) { location.replace('/field'); return; }   // someone else's work
     if (existing) {
       if (existing.status === 'conflict') { location.replace('/field/conflict?id=' + id); return; }
       if (!['draft', 'on_phone', 'needs_changes'].includes(existing.status)) { location.replace('/field/entries#' + id); return; }
@@ -43,7 +45,8 @@
         $('returned-banner').innerHTML = `<div class="alert alert-bad" role="alert"><strong>The office sent this back.</strong> “${esc(entry.review_reason || 'Please check this entry.')}” Fix it and submit again.</div>`;
       }
     } else {
-      entry = { client_uuid: DB.uuid(), status: 'draft', entry_date: today(), created_at: new Date().toISOString(), story_people: [] };
+      // Tagged with its owner from the very first save (shared phones).
+      entry = { client_uuid: DB.uuid(), owner_id: u.user_id, owner_name: u.full_name, status: 'draft', entry_date: today(), created_at: new Date().toISOString(), story_people: [] };
     }
     toForm();
     renderPhotos();
@@ -382,5 +385,5 @@
     window.FieldApp.sync();
   });
 
-  document.addEventListener('DOMContentLoaded', load);
+  FieldApp.ready.then(load);
 })();

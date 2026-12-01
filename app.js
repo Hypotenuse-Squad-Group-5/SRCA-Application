@@ -8,6 +8,7 @@ const express = require('express');
 const session = require('express-session');
 const PgSession = require('connect-pg-simple')(session);
 const helmet = require('helmet');
+const compression = require('compression');
 
 const db = require('./lib/db');
 const csrf = require('./lib/csrf');
@@ -45,6 +46,11 @@ app.use(helmet({
     },
   },
 }));
+
+// gzip: text (HTML/CSS/JS/JSON) gets ~70% smaller on the wire — a big deal
+// on expensive Solomon Islands data. Photos are already compressed, and
+// the middleware skips them automatically.
+app.use(compression());
 
 app.use(express.urlencoded({ extended: false, limit: '200kb' }));
 app.use(express.json({ limit: '1mb' }));

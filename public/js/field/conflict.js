@@ -10,8 +10,9 @@
 
   async function render() {
     const id = new URLSearchParams(location.search).get('id');
+    const u = await FieldApp.me();
     const mine = id && await DB.get('entries', id);
-    if (!mine || mine.status !== 'conflict' || !mine.server_copy) {
+    if (!mine || mine.owner_id !== u.user_id || mine.status !== 'conflict' || !mine.server_copy) {
       $('conflict').innerHTML = '<div class="card"><p>Nothing to choose here.</p><a class="btn" href="/field/entries">My entries</a></div>';
       return;
     }
@@ -54,5 +55,5 @@
     return `<div class="table-wrap"><table class="conflict-table"><thead><tr><th scope="col">Field</th><th scope="col">On your phone</th>
       <th scope="col">In the office${office.changed_by ? ' (' + esc(office.changed_by) + ')' : ''}<br><span class="small muted">${esc(fmtTime(office.updated_at))}</span></th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
-  document.addEventListener('DOMContentLoaded', render);
+  FieldApp.ready.then(render);
 })();

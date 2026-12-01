@@ -16,5 +16,5 @@
 <% (typeof css !== 'undefined' ? css : []).forEach(function (f) { %><link rel="stylesheet" href="/css/<%= f %>.css">
 <% }) %>
 <% if (typeof manifest !== 'undefined' && manifest) { %><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0a6b70"><% } %>
-<% if (typeof csrfToken !== 'undefined') { %><meta name="csrf-token" content="<%= csrfToken %>"><% } %>
+<% if (typeof csrfToken !== 'undefined' && !(typeof noCsrf !== 'undefined' && noCsrf)) { %><meta name="csrf-token" content="<%= csrfToken %>"><% } %>
 </head>

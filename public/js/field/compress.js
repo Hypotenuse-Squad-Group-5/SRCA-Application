@@ -1,9 +1,11 @@
 /* Shrink photos ON THE PHONE before they are stored or uploaded.
-   A 3–5 MB camera photo becomes roughly 100–250 KB (max 1280 px on the
-   long side, JPEG quality 0.7). We also make a tiny thumbnail so the
+   Runs entirely on the phone, so it works with NO signal.
+   A 3–5 MB camera photo becomes roughly 80–150 KB (max 1024 px on the
+   long side, JPEG quality 0.65). Start small; raise MAX/QUALITY if the
+   office finds photos too low quality. We also make a tiny thumbnail so the
    full photo can be dropped from the phone after it uploads. */
 (function () {
-  const MAX = 1280, QUALITY = 0.7, THUMB = 200;
+  const MAX = 1024, QUALITY = 0.65, THUMB = 200;
 
   async function load(file) {
     if (window.createImageBitmap) {

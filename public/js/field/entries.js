@@ -1,5 +1,6 @@
-/* B6 — My entries: the full list, filterable by status. Drafts, on-phone
-   entries and "Needs changes" entries can be edited; the rest are read-only. */
+/* B6 — My entries: the signed-in worker's entries only, filterable by status.
+   Drafts, on-phone entries and "Needs changes" entries can be edited; the rest
+   are read-only. Other accounts' entries on a shared phone never appear here. */
 (function () {
   const DB = window.FieldDB;
   const { esc, statusBadge, fmtDate, fmtTime, TYPE_LABEL } = window.FieldApp;
@@ -10,7 +11,7 @@
     const meta = await DB.getMeta('bootstrap');
     const projects = Object.fromEntries(((meta && meta.projects) || []).map(p => [p.project_id, p]));
     document.getElementById('asof').textContent = 'Office review status as of last sync: ' + fmtTime(await DB.getMeta('lastSync')) + '.';
-    let entries = (await DB.all('entries')).sort((a, b) => String(b.entry_date).localeCompare(String(a.entry_date)) || String(b.updated_at).localeCompare(String(a.updated_at)));
+    let entries = (await FieldApp.myEntries()).sort((a, b) => String(b.entry_date).localeCompare(String(a.entry_date)) || String(b.updated_at).localeCompare(String(a.updated_at)));
     if (filter !== 'all') entries = entries.filter(e => e.status === filter || (filter === 'needs_changes' && e.status === 'conflict'));
 
     const items = await Promise.all(entries.map(async e => {
@@ -31,7 +32,9 @@
     document.getElementById('list').innerHTML = items.join('') || '<li class="card empty"><p>No entries here yet.</p></li>';
     if (location.hash) { const el = document.getElementById(location.hash.slice(1)); if (el) el.classList.add('highlight'); }
   }
-  document.addEventListener('change', e => { if (e.target.name === 'filter') render(); });
-  document.addEventListener('field:changed', render);
-  document.addEventListener('DOMContentLoaded', render);
+  FieldApp.ready.then(() => {
+    render();
+    document.addEventListener('change', e => { if (e.target.name === 'filter') render(); });
+    document.addEventListener('field:changed', render);
+  });
 })();

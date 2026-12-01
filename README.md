@@ -27,6 +27,8 @@ npm run dev                   # starts on http://localhost:3000 and restarts whe
 
 Every password is **`Intex2026!`**. On the code screen, type **`123456`** (local dev bypass, see `.env`).
 
+Two login doors, same accounts: **`/login`** for office staff on a computer, **`/field/login`** inside the installed field app (field workers never load the public site).
+
 | Username | Role | Lands on | Use it to demo |
 |---|---|---|---|
 | `admin` | Admin (Ruth Kabini) | /admin | Everything: review, CRM export, import, users, audit |
@@ -124,7 +126,13 @@ Acceptance test (from the brief): 10 entries with photos in airplane mode → re
 
 **Offline field app.** Every entry saves to the phone first (IndexedDB), then `sync.js` uploads it. That's one path whether online or offline. Each entry and photo gets an ID made on the phone, so re-sending after a dropped connection **updates instead of duplicating**. Photos upload one at a time, so an interrupted upload resumes at the next photo.
 
-**Photo compression.** Photos are resized on the phone (max 1280 px, JPEG 70%) before they're saved: a 4 MB photo becomes ~150–250 KB.
+**Installable app.** `/field` is a Progressive Web App: "Install SRCA Field" (Account screen or home card) adds an icon that opens straight to `/field`. Field screens load from the phone (cache-first), so normal use costs zero data. **Team rule: when you change any field-app file, bump `VERSION` in `public/sw.js`.** Phones pick up the update next time they open with signal, and it switches on the next open (or "Restart now"). While developing, tick DevTools → Application → Service Workers → "Update on reload".
+
+**Shared phones.** Who is signed in comes from the server, and every entry on the phone is tagged with its owner. Workers only see and upload their own entries; other accounts' unfinished work shows on the home screen as counts only. Sign-out works with no signal (the phone locks at once; the server session is cleared when signal returns) and warns about unfinished work, which stays on that phone. Field screens contain nothing personal, so a saved copy never shows one worker's details to the next.
+
+**Battery and data.** No timers or background tasks. Sync runs when a screen opens (only if something is waiting or the last sync is over 10 minutes old), when signal returns, after a submit, or on "Upload now". Workers choose **Automatically / Only on Wi-Fi / Only when I tap Upload now** on the Account screen. Saved work is protected from automatic storage cleanup (`navigator.storage.persist()`). Server responses are gzipped (~70% smaller text).
+
+**Photo compression.** Photos are resized on the phone, with no signal needed (max 1024 px, JPEG 65%): a 4 MB photo becomes ~80–150 KB. Raise `MAX`/`QUALITY` in `public/js/field/compress.js` if the office needs sharper photos.
 
 **Consent (decision 6).** Adding photos is never blocked. Submit is blocked until each photo is *No people*, *Consent recorded* (typed names, plus a guardian for a child), or removed. Unresolved photos never leave the phone; the server refuses them too.
 
@@ -155,6 +163,8 @@ HTTPS redirect, Helmet security headers with a strict Content-Security-Policy (n
 - **Sessions are stored in Postgres**, so multiple instances across AZs work. Don't change this to memory.
 - **Before launch:** move photo storage from local disk (`/uploads`) to **S3**. Beanstalk instances are replaced over time and don't share disks. It's one function in `routes/fieldApi.js` and one in `routes/public.js`.
 - Bump `VERSION` in `public/sw.js` whenever field-app files change, so phones pick up the update.
+- MFA uses an authenticator app (Google/Microsoft Authenticator, Authy). Ideally each worker keeps it on their own phone; if every worker's codes live on one shared field phone, MFA protects less.
+- Field data waiting on a phone is not encrypted. The app hides it from other accounts, but someone with the phone and technical skill could read it. Train workers to upload when they can.
 
 ---
 
