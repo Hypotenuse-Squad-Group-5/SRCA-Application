@@ -135,9 +135,48 @@ router.put('/entries/:uuid', async (req, res) => {
   });
 
   if (result.created) await audit(req, 'entry.create', 'field_entry', result.body.entry_id, { via: 'field_sync' });
-  if (result.resubmitted) await audit(req, 'entry.resubmit', 'field_entry', result.body.entry_id, { via: 'field_sync' });
+  if (result.resubmitted) {
+    await audit(req, 'entry.resubmit', 'field_entry', result.body.entry_id, { via: 'field_sync' });
+    await resolveOpenConflict(req, result.body.entry_id, 'keep_mine');
+  }
+  if (result.status === 409 && result.body.error === 'conflict') {
+    await audit(req, 'entry.conflict_detected', 'field_entry', result.body.server.entry_id, {
+      via: 'field_sync',
+      base_version: b.base_version,
+      server_version: result.body.server.version,
+    });
+  }
   res.status(result.status).json(result.body);
 });
+
+// The phone calls this when the worker chooses the office's version.
+// "Keep my version" is resolved only after its retry is accepted above.
+router.post('/entries/:uuid/conflict/resolve', csrf.check, async (req, res) => {
+  const uuid = req.params.uuid;
+  if (!UUID.test(uuid)) return res.status(400).json({ error: 'bad_id' });
+  const entry = await db.one('SELECT entry_id, recorded_by FROM field_entries WHERE client_uuid = $1', [uuid]);
+  if (!entry) return res.status(404).json({ error: 'not_found' });
+  if (entry.recorded_by !== req.session.user.user_id && req.session.user.role !== 'admin') {
+    return res.status(403).json({ error: 'not_yours' });
+  }
+  const resolved = await resolveOpenConflict(req, entry.entry_id, 'keep_office');
+  if (!resolved) return res.status(409).json({ error: 'no_open_conflict' });
+  res.json({ ok: true });
+});
+
+async function resolveOpenConflict(req, entryId, via) {
+  const state = await db.one(`
+    SELECT
+      MAX(created_at) FILTER (WHERE action = 'entry.conflict_detected') AS detected_at,
+      MAX(created_at) FILTER (WHERE action = 'entry.conflict_resolved') AS resolved_at
+    FROM audit_log
+    WHERE entity = 'field_entry' AND entity_id = $1
+  `, [String(entryId)]);
+  if (!state?.detected_at ||
+      (state.resolved_at && new Date(state.resolved_at) >= new Date(state.detected_at))) return false;
+  await audit(req, 'entry.conflict_resolved', 'field_entry', entryId, { via });
+  return true;
+}
 
 async function saveStoryConsent(client, entryId, b, user) {
   if (b.entry_type !== 'story') return;
