@@ -11,19 +11,19 @@
 .main-nav { display: none; align-items: center; gap: var(--s-4); }
 .main-nav ul { display: flex; gap: var(--s-1); list-style: none; margin: 0; padding: 0; }
 .main-nav a:not(.btn) { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--s-3); text-decoration: none; color: var(--c-ink); font-weight: 600; border-radius: 8px; }
-.main-nav a:not(.btn):hover { background: var(--c-lagoon-tint); }
+.main-nav a:not(.btn):hover { background: var(--c-ok-tint); }
 .main-nav a[aria-current="page"]:not(.btn) { color: var(--c-lagoon-dark); box-shadow: inset 0 -3px 0 var(--c-sunset); border-radius: 0; }
 .mobile-nav { position: relative; }
 .mobile-nav summary { list-style: none; }
 .mobile-nav summary::-webkit-details-marker { display: none; }
 .mobile-nav ul { position: absolute; right: 0; top: calc(100% + 8px); width: min(280px, 90vw); background: #fff; border: 1px solid var(--c-line); border-radius: var(--radius); box-shadow: var(--shadow); list-style: none; margin: 0; padding: var(--s-2); }
 .mobile-nav li a:not(.btn) { display: flex; align-items: center; min-height: var(--tap); padding: 0 var(--s-3); text-decoration: none; color: var(--c-ink); font-weight: 600; }
-.mobile-nav li a[aria-current="page"] { color: var(--c-lagoon-dark); background: var(--c-lagoon-tint); border-radius: 8px; }
+.mobile-nav li a[aria-current="page"] { color: var(--c-lagoon-dark); background: var(--c-ok-tint); border-radius: 8px; }
 @media (min-width: 1060px) { .main-nav { display: flex; } .mobile-nav { display: none; } }
 .preview-bar { background: var(--c-warn-tint); color: var(--c-warn); border-bottom: 2px solid var(--c-warn); padding: var(--s-2) var(--s-4); text-align: center; }
 
 /* Hero & page heroes */
-.hero { background: linear-gradient(180deg, var(--c-lagoon-tint), var(--c-sand)); padding: var(--s-6) 0; }
+.hero { background: linear-gradient(120deg, var(--c-ok-tint) 0%, var(--c-sunset-tint) 100%); padding: var(--s-6) 0; }
 .hero-grid { display: grid; gap: var(--s-5); align-items: center; }
 .hero h1 { font-size: clamp(2rem, 6vw, 3.4rem); }
 .lead { font-size: 1.15rem; max-width: 62ch; }
@@ -31,9 +31,9 @@
 .eyebrow a { color: inherit; }
 .hero-img { aspect-ratio: 4/3; }
 @media (min-width: 860px) { .hero-grid { grid-template-columns: 1.1fr 1fr; } .hero { padding: var(--s-7) 0; } }
-.page-hero { background: var(--c-lagoon-tint); padding: var(--s-6) 0 var(--s-5); border-bottom: 1px solid var(--c-line); }
+.page-hero { background: var(--c-ok-tint); padding: var(--s-6) 0 var(--s-5); border-bottom: 1px solid var(--c-line); }
 .page-hero .lead { margin-bottom: 0; }
-.low-data .hero { background: var(--c-lagoon-tint); }
+.low-data .hero { background: var(--c-ok-tint); }
 
 /* Results (decision 4: every figure carries an as-of date) */
 .results-band { background: var(--c-ok); color: #fff; }
@@ -54,10 +54,10 @@
 .pillar-card h3 a, .pillar-card h2 a { text-decoration: none; color: var(--c-lagoon-dark); }
 .pillar-card .more { margin-top: auto; font-weight: 700; }
 .pillar-education { border-top-color: var(--c-ok); }
-.pillar-water-shelter { border-top-color: #2f6fa5; }
+.pillar-water-shelter { border-top-color: var(--c-lagoon); }
 .pillar-jobs { border-top-color: var(--c-sunset); }
 .pillar-stat strong { font: 700 1.6rem var(--f-head); color: var(--c-lagoon-dark); }
-.band-light { background: #fbfaf7; border-block: 1px solid var(--c-line); }
+.band-light { background: var(--c-ok-tint); border-block: 1px solid var(--c-line); }
 .two-col-public { display: grid; gap: var(--s-6); }
 @media (min-width: 860px) { .two-col-public { grid-template-columns: 1.5fr 1fr; align-items: start; } }
 .check-list { list-style: none; padding: 0; }
@@ -78,12 +78,12 @@
 .cta-band { background: var(--c-sunset-tint); }
 
 /* Map */
-.map-band { background: #fbfaf7; border-block: 1px solid var(--c-line); }
+.map-band { background: var(--c-ok-tint); border-block: 1px solid var(--c-line); }
 .map-preview-grid { display: grid; gap: var(--s-5); align-items: center; }
 @media (min-width: 860px) { .map-preview-grid { grid-template-columns: 1fr 1.5fr; } }
 .map-preview { display: block; border-radius: var(--radius); box-shadow: var(--shadow); }
 .si-map { width: 100%; height: auto; display: block; border-radius: var(--radius); }
-.si-map .sea { fill: #d9ecee; }
+.si-map .sea { fill: #e5eee9; }
 .si-map .land { fill: #f4efe2; stroke: #8fa9a6; stroke-width: 1.2; }
 .si-map .island-label { font: 600 13px var(--f-body); fill: #4d5c60; }
 .si-map .pin path { stroke: #fff; stroke-width: 1.5; fill: var(--c-lagoon); }
