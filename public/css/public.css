@@ -1060,3 +1060,17 @@ a.feature-photo:hover img { transform: scale(1.03); }
 @media (max-width: 560px) {
   .home-leaflet-map { height: 320px; }
 }
+
+
+/* Keep the interactive Impact Map cards and panels square-cornered. */
+.impact-map-layout .map-panel,
+.impact-map-layout .project-detail,
+.impact-map-layout .map-project-card,
+.impact-map-layout .map-project-card .map-card-photo,
+.impact-map-layout .detail-gallery img,
+.impact-map-layout .detail-update,
+.impact-map-layout .detail-no-photo,
+.impact-map-layout .detail-note,
+.map-project-grid .map-project-card {
+  border-radius: 0 !important;
+}
