@@ -1081,9 +1081,18 @@ a.feature-photo:hover img { transform: scale(1.03); }
   display: block;
   border-radius: var(--radius-lg);
   cursor: pointer;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+.home-map-link:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px rgba(20, 55, 70, .16);
 }
 .home-map-link:focus-visible {
   outline: 3px solid var(--gold, #d6ad45);
   outline-offset: 4px;
 }
 .home-map-link .home-leaflet-map { cursor: pointer; }
+@media (prefers-reduced-motion: reduce) {
+  .home-map-link { transition: none; }
+  .home-map-link:hover { transform: none; }
+}
