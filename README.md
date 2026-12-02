@@ -26,6 +26,7 @@ npm run dev                   # starts on http://localhost:3000 and restarts whe
 ### Logins (sample data)
 
 Every password is **`Intex2026!`**. On the code screen, type **`123456`** (local dev bypass, see `.env`).
+These demo sign-ins work **only on your laptop**: the live site refuses them, and the `123456` shortcut only works with a local database. New accounts made in Admin → Users get a temporary password; at first sign-in the person picks their own password and scans a QR code into an authenticator app (see DEPLOYMENT.md step 10).
 
 Two login doors, same accounts: **`/login`** for office staff on a computer, **`/field/login`** inside the installed field app (field workers never load the public site).
 
@@ -145,9 +146,7 @@ Acceptance test (from the brief): 10 entries with photos in airplane mode → re
 
 **Results (decision 4).** The `public_results` view in `01_schema.sql` calculates every public number from approved entries, with an "as of" date. Nothing is typed in.
 
-**AI.** `lib/ai.js` supports `AI_MODE=mock` (the default, no key), `off` (unavailable), and `gemini` (live). To test Gemini, add your own `GEMINI_API_KEY` to your local `.env`, set `AI_MODE=gemini`, and restart the server. `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`. Do not commit your `.env`. Run `node --test tests/ai.test.js` for provider-independent checks.
-
-Live inquiry requests send the message, selected categories, organization, and university program to Gemini for classification and tailored drafts. The message may contain personal information. Contact names, email addresses, phone fields, photos, and field-entry stories are not separately sent, though people may include personal information in free text. `AI_ALLOW_INQUIRY_TEXT=false` disables message sharing and makes suggestions less specific. Donor-update introductions use approved project and area labels; figures and references are assembled locally. Staff must review and edit suggestions. Nothing generated is sent automatically. Existing saved replies may be from a previous mode; use **New AI draft** to regenerate. An AI outage leaves contact submissions saved for manual handling. No database migration is required for these features.
+**AI.** `lib/ai.js` has a built-in **mock** (no API key needed). `AI_MODE=off` simulates the service being down, which shows the "AI unavailable" states. To use a real model later, replace the three functions; the return shapes stay the same. A person approves every AI output, and no beneficiary data or photos are sent to AI.
 
 ### IS 403 checklist
 - Professional public landing page → `/`
@@ -167,7 +166,7 @@ HTTPS redirect, Helmet security headers with a strict Content-Security-Policy (n
 **The full step-by-step guide is [`DEPLOYMENT.md`](DEPLOYMENT.md).** It covers RDS, Secrets Manager, Beanstalk, GitHub auto-deploy, HTTPS + DNS, email, backups with a tested restore, rollback, costs and troubleshooting. The short version:
 
 - **Elastic Beanstalk, Node.js platform.** It runs `npm start` (see `Procfile`). The health check path is `/health`.
-- **Environment properties:** `NODE_ENV=production`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_SSL=true`, `SESSION_SECRET`, `AI_MODE`, `APP_URL`, `UPLOAD_DIR=/var/app/uploads`. DB credentials are pulled from **Secrets Manager**. **Do not** set `MFA_DEV_BYPASS_CODE` (it's ignored in production anyway).
+- **Environment properties:** `NODE_ENV=production`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_SSL=true`, `SESSION_SECRET`, `AI_MODE`, `APP_URL`, `UPLOAD_DIR=/var/app/uploads`, `DB_SSL_CA=/etc/pki/rds/global-bundle.pem`. DB credentials are pulled from **Secrets Manager**. **Do not** set `MFA_DEV_BYPASS_CODE` (it's ignored in production anyway).
 - **RDS PostgreSQL:** run `db/01_schema.sql` and `02_seed.sql` once against RDS (e.g. from pgAdmin connected through a bastion, or `ALLOW_REMOTE_RESET=yes npm run db:reset` from a machine that can reach it). After real data exists, **never** reset RDS again; make schema changes with `ALTER TABLE` scripts.
 - **Sessions are stored in Postgres**, so multiple instances across AZs work. Don't change this to memory.
 - **Field photos:** set `UPLOAD_DIR=/var/app/uploads` on Beanstalk, or **every deploy deletes uploaded photos** (the app folder is replaced). `.ebextensions/uploads.config` creates that folder. See DEPLOYMENT.md §14.
@@ -187,7 +186,7 @@ If SR&C adopts this build, every outside service it depends on must be in **SR&C
 | Domain + DNS (Route 53 or a registrar) | `https://` web address | Registrar account | ~$1–2 (domain ~$12–20/yr) | Transfer the domain to SR&C's registrar account |
 | Email sending (Amazon SES) | Inquiry auto-replies and staff alerts | Inside SR&C's AWS account; needs SR&C's own domain (SPF/DKIM/DMARC) | ~$0 at this volume | Verify the domain in SES |
 | Map images (Esri World Street Map, used by Leaflet) | Street map on the Impact Map and the admin entry page | Free ArcGIS Location Platform account (API key) — or switch to OpenStreetMap-based tiles | $0 at this traffic | Put the key in config; keep the map attribution visible |
-| Gemini API (`AI_MODE=gemini`) | Inquiry triage, reply drafts, donor-update introductions | API account + key | Usage-based; set a budget | Put SR&C's key in Secrets Manager and provide it to the app securely; allow outbound HTTPS to the Gemini API |
+| AI model API (`AI_MODE=live`) | Inquiry triage, reply drafts, donor-update drafts | API account + key | Usage-based, small | Put SR&C's key in Secrets Manager |
 | GitHub | Code and auto-deploy (`.github/workflows/deploy.yml`) | GitHub organization | $0 | Transfer the repo to SR&C's organization |
 | Authenticator apps | Staff MFA codes | None (free apps on staff phones) | $0 | — |
 

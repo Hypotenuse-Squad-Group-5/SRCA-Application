@@ -87,7 +87,10 @@ router.post('/upload', upload.single('file'), csrf.check, async (req, res) => {
     } else if (/\.csv$/i.test(req.file.originalname)) {
       table = parse(req.file.buffer.toString('utf8').replace(/^﻿/, ''), { skip_empty_lines: true, relax_column_count: true });
     } else return fail('Use an Excel (.xlsx) or CSV file.');
-  } catch (err) { return fail('Couldn\'t read that file: ' + err.message); }
+  } catch (err) {
+    console.warn('[import] could not parse upload:', err.message);   // details stay in the server log
+    return fail('Couldn\'t read that file. Check it opens in Excel, is saved as .xlsx or .csv, and has one header row.');
+  }
   if (!table || table.length < 2) return fail('The file needs a header row and at least one record.');
   const token = crypto.randomBytes(16).toString('hex');
   const [headers, ...rows] = table;

@@ -25,6 +25,48 @@
         <button class="btn btn-lg btn-block" type="submit">Next</button>
       </form>
       <p class="small center auth-help"><a href="<%= base %>/help">Forgot username or password?</a></p>
+    <% } else if (step === 'setup') { %>
+      <!-- First sign-in (or after an admin reset): choose your own password and/or
+           connect your authenticator app. Nothing is saved until the code works. -->
+      <h1 class="auth-title">Set up your account</h1>
+      <p>Welcome, <strong><%= username %></strong>. <%= needPassword && needMfa ? 'Two quick steps' : 'One quick step' %>, then you're in. Only you will know these.</p>
+      <% if (error) { %><div class="alert alert-bad" role="alert"><strong>Not saved yet.</strong> <%= error %></div><% } %>
+      <form method="post" action="<%= base %>/setup" novalidate>
+        <% if (needPassword) { %>
+        <fieldset class="setup-step">
+          <legend><%= needMfa ? '1. ' : '' %>Choose your password</legend>
+          <div class="field">
+            <label for="new_password">New password</label>
+            <input id="new_password" name="new_password" type="password" autocomplete="new-password" minlength="<%= minPassword %>" aria-describedby="pw-hint" required>
+            <span class="hint" id="pw-hint">At least <%= minPassword %> characters. A short sentence is easy to remember, like “blue canoe at Auki”.</span>
+          </div>
+          <div class="field">
+            <label for="confirm_password">Type it again</label>
+            <input id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" required>
+          </div>
+        </fieldset>
+        <% } %>
+        <% if (needMfa) { %>
+        <fieldset class="setup-step">
+          <legend><%= needPassword ? '2. ' : '' %>Connect your authenticator app</legend>
+          <p class="small">Install <strong>Google Authenticator</strong> or <strong>Microsoft Authenticator</strong> on your phone. It makes a new 6-digit code every 30 seconds, even with no signal.</p>
+          <% if (inApp) { %>
+            <a class="btn btn-secondary btn-block" href="<%= otpUrl %>">Add SR&amp;C to the authenticator app on this phone</a>
+            <p class="small muted">Or scan this code with another phone:</p>
+          <% } else { %>
+            <p class="small">In the app, tap <strong>+</strong> then <strong>Scan a QR code</strong>:</p>
+          <% } %>
+          <div class="qr" role="img" aria-label="QR code for adding SR&amp;C to an authenticator app. The same key is written below."><%- qr %></div>
+          <p class="small">Can't scan? Choose <strong>Enter a setup key</strong>, name it <strong>SR&amp;C</strong>, and type:<br><code class="big-code setup-key"><%= key %></code></p>
+          <div class="field">
+            <label for="code">The 6-digit code the app shows now</label>
+            <input id="code" name="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="7" autocomplete="one-time-code" class="code-input" required>
+          </div>
+        </fieldset>
+        <% } %>
+        <button class="btn btn-lg btn-block" type="submit">Save and sign in</button>
+      </form>
+      <p class="small center auth-help"><a href="<%= base %>">Cancel</a> · <a href="<%= base %>/help">Need help?</a></p>
     <% } else { %>
       <!-- Step 2 replaces the form: a ROLLING 6-digit code from an authenticator app
            (new code every 30 seconds, works with no signal). -->
@@ -43,6 +85,6 @@
     <% } %>
   </div>
 </main>
-<% if (inApp) { %><script src="/js/field/login.js"></script><% } %>
+<% if (inApp) { %><script src="/js/field/db.js"></script><script src="/js/field/login.js"></script><% } %>
 </body>
 </html>

@@ -212,6 +212,8 @@ router.get('/:id', async (req, res) => {
 router.post('/:id/edit', editorOnly, async (req, res) => {
   const id = Number(req.params.id);
   const before = await loadEntry(id);
+  if (!before) return res.status(404).render('public/error', { title: 'Not found', message: 'No such entry.' });
+  if (changedSinceOpened(req, before)) return staleBack(req, res, id);
   const n = v => (v === '' || v == null ? null : Number(v));
   const after = {
     project_id: Number(req.body.project_id) || before.project_id,
@@ -231,12 +233,22 @@ router.post('/:id/edit', editorOnly, async (req, res) => {
   res.redirect(`/admin/entries/${id}`);
 });
 
+// Did a new upload change this entry after the reviewer opened it? The review
+// and edit forms send the version they showed (security review L12), so nobody
+// approves or edits something they haven't seen.
+const changedSinceOpened = (req, e) => req.body.version != null && req.body.version !== '' && Number(req.body.version) !== Number(e.version);
+function staleBack(req, res, id) {
+  flash(req, 'This entry changed after you opened it (a newer copy arrived from the phone). Look at it again, then decide.', 'warn');
+  return res.redirect(`/admin/entries/${id}`);
+}
+
 router.post('/:id/review', editorOnly, async (req, res) => {
   const id = Number(req.params.id);
   const decision = req.body.decision;
   const e = await loadEntry(id);
   if (!e) return res.status(404).render('public/error', { title: 'Not found', message: 'No such entry.' });
   if (!['approved', 'needs_changes', 'rejected'].includes(decision)) return res.redirect(`/admin/entries/${id}`);
+  if (changedSinceOpened(req, e)) return staleBack(req, res, id);
   let reason = String(req.body.reason || '').trim().slice(0, 1000);
   let detail = reason ? { reason } : {};
   if (decision === 'needs_changes' && !reason) {
@@ -273,8 +285,12 @@ router.post('/:id/review', editorOnly, async (req, res) => {
       detail = { location_checked: true, distance_km: Math.round(km) };
     }
   }
-  await db.query(`UPDATE field_entries SET review_status=$2, review_reason=$3, reviewed_by=$4, reviewed_at=now(), updated_at=now() WHERE entry_id=$1`,
-    [id, decision, decision === 'approved' ? null : reason || null, req.session.user.user_id]);
+  // "AND version = ..." makes the decision apply only to the version that was on
+  // screen: if the phone re-sent the entry a moment ago, nothing changes.
+  const done = await db.one(`UPDATE field_entries SET review_status=$2, review_reason=$3, reviewed_by=$4, reviewed_at=now(), updated_at=now()
+    WHERE entry_id=$1 AND version=$5 RETURNING entry_id`,
+    [id, decision, decision === 'approved' ? null : reason || null, req.session.user.user_id, e.version]);
+  if (!done) return staleBack(req, res, id);
   await audit(req, `entry.${decision === 'approved' ? 'approve' : decision}`, 'field_entry', id, detail);
   const msg = {
     approved: 'Approved. It now counts in the public results and map.',

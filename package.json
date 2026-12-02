@@ -1,12 +1,13 @@
 {
   "name": "srandc-intex",
   "version": "0.1.0",
-  "description": "Solomon Rise & Care — public site, field app and admin (INTEX Fall 2026)",
+  "description": "Solomon Rise & Care \u2014 public site, field app and admin (INTEX Fall 2026)",
   "main": "app.js",
   "scripts": {
     "start": "node app.js",
     "dev": "node --watch app.js",
-    "db:reset": "node db/reset.js"
+    "db:reset": "node db/reset.js",
+    "reset-login": "node db/reset-login.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -21,6 +22,7 @@
     "helmet": "^8.3.0",
     "multer": "^2.5.0",
     "pg": "^8.23.1",
+    "qrcode": "^1.5.4",
     "read-excel-file": "^9.3.20"
   },
   "private": true,

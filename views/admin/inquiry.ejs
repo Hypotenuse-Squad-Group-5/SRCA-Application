@@ -39,7 +39,7 @@
       <% } else if (inq.triage_is_spam) { %>
         <p class="muted">No draft for messages marked as spam.</p>
       <% } else { %>
-        <p class="small muted">Review and edit this saved draft, send it from your own email, then mark it responded. Nothing is sent from here. Older drafts may have been created with different AI settings; use New AI draft to regenerate.</p>
+        <p class="small muted">AI wrote this first draft. Edit it, send it from your own email, then mark it responded. Nothing is sent from here.</p>
       <% } %>
       <form method="post" action="/admin/inquiries/<%= inq.inquiry_id %>/responded">
         <%- include('../partials/csrf') %>
@@ -82,6 +82,12 @@
         <div><dt>Organization</dt><dd><%= inq.organization || 'Individual' %></dd></div>
         <div><dt>Where</dt><dd><%= inq.country_region %></dd></div>
       </dl>
+      <% var sd = inq.submitted_details || {}; var diff = ['full_name', 'phone', 'organization', 'country_region'].filter(function (k) { return sd[k] && sd[k] !== inq[k]; });
+         if (diff.length) { %>
+        <div class="alert alert-warn small" role="note"><strong>Sent with different details.</strong> This message used the same email as a saved contact but gave:
+          <% diff.forEach(function (k, i) { %><%= i ? ' · ' : ' ' %><%= { full_name: 'name', phone: 'phone', organization: 'organization', country_region: 'place' }[k] %> “<%= sd[k] %>”<% }) %>.
+          The saved contact was not changed. Check with the person before updating it.</div>
+      <% } %>
     </section>
 
     <section class="card" aria-labelledby="work-h">

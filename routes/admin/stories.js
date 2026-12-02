@@ -149,7 +149,7 @@ router.get('/export.csv', async (req, res) => {
   // Quote every cell; prefix formula-looking cells so Excel won't run them (CSV injection).
   const cell = v => {
     let s = v == null ? '' : v === true ? 'Yes' : v === false ? 'No' : v instanceof Date ? v.toISOString() : String(v);
-    if (/^[=+\-@]/.test(s)) s = "'" + s;
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;   // also tab / CR (review L9)
     return '"' + s.replace(/"/g, '""') + '"';
   };
   const csv = [cols.map(c => cell(c[1])).join(','), ...rows.map(r => cols.map(c => cell(r[c[0]])).join(','))].join('\r\n');

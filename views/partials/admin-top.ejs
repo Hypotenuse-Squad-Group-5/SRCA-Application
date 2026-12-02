@@ -34,6 +34,7 @@
       <p class="small"><a href="/" target="_blank" rel="noopener">View public site</a></p>
       <p class="small"><a href="/privacy">Privacy Policy</a></p>
       <% if (user.role === 'admin') { %><p class="small"><a href="/field/login">Field login</a></p><% } %>
+      <p class="small"><a href="/account/password">Change password</a></p>
       <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit">Log out</button></form>
     </div>
   </aside>

@@ -9,8 +9,8 @@
     <div>
       <h2 class="footer-h">Talk to a person</h2>
       <% footer.people.slice(0, 1).forEach(function (p) { %>
-        <p class="small"><strong><%= p[0] %></strong><br><%= p[1] %><br>
-          <a href="tel:<%= (p[2] || '').replace(/\s/g, '') %>"><%= p[2] %></a><br><a href="mailto:<%= p[3] %>"><%= p[3] %></a></p>
+        <p class="small"><strong><%= p.name || p.role %></strong><% if (p.name && p.role) { %><br><%= p.role %><% } %>
+          <% if (p.phone) { %><br><a href="tel:<%= p.tel %>"><%= p.phone %></a><% } %><% if (p.email) { %><br><a href="mailto:<%= p.email %>"><%= p.email %></a><% } %></p>
       <% }) %>
       <p class="small"><a href="/contact">All contact options</a></p>
     </div>

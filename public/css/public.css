@@ -799,3 +799,42 @@ a.feature-photo:hover img { transform: scale(1.03); }
 .donor-account-details summary::-webkit-details-marker { display: none; }
 .donor-account-details summary::before { content: "+"; display: inline-block; width: 1.1em; font-weight: 700; color: #8a6400; }
 .donor-account-details[open] summary::before { content: "–"; }
+
+/* Get Involved: line up the three paths' buttons on desktop. Each column
+   shares the same rows (photo, heading, text, list, buttons, extra), so the
+   yellow buttons sit on one line however long each column's text is. */
+@supports (grid-template-rows: subgrid) {
+  @media (min-width: 900px) {
+    .paths { grid-template-columns: repeat(3, 1fr); row-gap: 0; }
+    .paths .path { display: grid; grid-row: span 6; grid-template-rows: subgrid; align-content: start; }
+    .paths .path > * { margin-top: 0; margin-bottom: 0; }
+    .paths .path > h2 { margin-top: var(--s-4); margin-bottom: var(--s-2); }
+    .paths .path > p { margin-bottom: var(--s-3); }
+    .paths .path > ul { margin-bottom: var(--s-4); }
+    .paths .path > .stack-sm, .paths .path > .btn, .paths .path > :last-child { align-self: start; margin-top: 0; }
+    .paths .path > .donor-account-details.donor-account-details { margin-top: var(--s-4); }
+  }
+}
+
+/* Contact page (update 8): people as a clean list, quick facts, next steps */
+.contact-side > h2 { margin-top: var(--s-4); }
+.contact-people { list-style: none; margin: 0 0 var(--s-4); padding: 0; border-top: 3px solid var(--c-navy-ink); }
+.contact-person { padding: var(--s-3) 0 var(--s-4); border-bottom: 1px solid var(--c-line); }
+.contact-role { font-size: 1.15rem; margin: 0 0 2px; }
+.contact-phone { margin: var(--s-1) 0 var(--s-2); font: 600 1.35rem/1.2 var(--f-head); }
+.contact-phone a { color: var(--c-navy-ink); text-decoration: none; }
+.contact-phone a:hover { text-decoration: underline; }
+.contact-person .contact-actions { grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 480px) and (max-width: 899px) { .contact-person .contact-actions { grid-template-columns: repeat(4, 1fr); } }
+.contact-facts { margin: 0 0 var(--s-3); }
+.contact-facts > div { display: grid; grid-template-columns: 6.5rem 1fr; gap: var(--s-2); padding: var(--s-2) 0; border-bottom: 1px solid var(--c-line); font-size: .95rem; }
+.contact-facts dt { font-weight: 700; color: var(--c-navy-ink); }
+.contact-facts dd { margin: 0; overflow-wrap: anywhere; }
+.next-steps { counter-reset: step; list-style: none; padding: 0; margin: var(--s-3) 0 var(--s-3); display: grid; gap: var(--s-2); }
+@media (min-width: 700px) { .next-steps { grid-template-columns: repeat(3, 1fr); gap: var(--s-4); } }
+.next-steps li { counter-increment: step; padding-top: var(--s-2); border-top: 2px solid var(--c-sunset); font-size: .92rem; }
+.next-steps li::before { content: counter(step); display: block; font: 600 1.4rem/1 var(--f-head); color: #8a6400; margin-bottom: 4px; }
+@media (max-width: 699px) {
+  .next-steps li { display: grid; grid-template-columns: 1.6rem 1fr; border-top-width: 1px; }
+  .next-steps li::before { margin: 0; font-size: 1.1rem; }
+}

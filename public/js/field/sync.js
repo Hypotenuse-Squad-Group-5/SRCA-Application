@@ -51,8 +51,21 @@
     const u = await me();
     return u ? (await DB.all('entries')).filter(e => e.owner_id === u.user_id) : [];
   }
+  // Shared phones (security review M5): when someone signs out, or a different
+  // person signs in, delete the work that's already safely on the server
+  // (pending, approved, sent back, not counted) — it comes back from the
+  // server when its owner signs in again. Unfinished work (drafts, waiting to
+  // upload, conflicts) is NEVER deleted: it exists only on this phone.
+  async function purgeFinished(keepOwnerId) {
+    for (const e of await DB.all('entries')) {
+      if (e.owner_id === keepOwnerId || UNFINISHED.includes(e.status)) continue;
+      for (const ph of await DB.photosFor(e.client_uuid)) await DB.del('photos', ph.client_uuid);
+      await DB.del('entries', e.client_uuid);
+    }
+  }
   async function setIdentity(user) {
     const u = { user_id: user.user_id, full_name: user.full_name, base_location: user.base_location };
+    await purgeFinished(u.user_id);               // another person's finished work leaves the phone
     await DB.setMeta('currentUser', u);
     await DB.setMeta('locked', false);
     // Entries saved before owner-tagging existed belong to whoever signs in first after the update.
@@ -168,11 +181,14 @@
   }
 
   // ---------- pull (also confirms who is signed in) ---------------------
-  async function pull() {
-    const res = await fetch('/api/field/bootstrap', { credentials: 'same-origin' });
+  // fresh: the one-time code from a sign-in that just happened. The server
+  // confirms it (fresh_ok) before this phone switches to that person.
+  async function pull(fresh) {
+    const res = await fetch('/api/field/bootstrap' + (fresh ? '?fresh=' + encodeURIComponent(fresh) : ''), { credentials: 'same-origin' });
     if (res.status === 401) throw signedOutError();
     if (!res.ok) throw new Error('Refresh failed');
     const data = await res.json();
+    if (fresh && !data.fresh_ok) throw Object.assign(new Error('not_a_fresh_sign_in'), { notFresh: true });
     let u = await me();
     if (!u || u.user_id !== data.user.user_id) {
       // The server session belongs to someone else now (new sign-in): switch.
@@ -248,6 +264,7 @@
     await DB.setMeta('pendingServerLogout', u ? u.user_id : null);
     await DB.setMeta('currentUser', null);
     await DB.setMeta('bootstrap', null);             // project list & token belong to the session
+    await purgeFinished(null);                       // finished work is on the server; only unfinished stays
     if (navigator.onLine) await serverLogout();
     location.replace('/field/login?signedout=1');
   }
@@ -307,18 +324,23 @@
     registerWorker();
     protectStorage();
     const params = new URLSearchParams(location.search);
-    // A fresh sign-in already replaced any older session on this phone, so a
-    // pending sign-out has nothing left to do (and must NOT touch the new one).
-    if (params.has('fresh')) await DB.setMeta('pendingServerLogout', null);
-    else if (navigator.onLine) await serverLogout();
-
-    if (params.has('fresh')) {
-      // Just signed in: ask the server who this is (this is always online).
+    const fresh = params.get('fresh');
+    if (fresh) {
+      // "Someone just signed in" — but only believe it if the server confirms
+      // the one-time code (security review H2). Typing /field?fresh=... by hand,
+      // or reloading this address, does NOT unlock the phone.
       params.delete('fresh');
       history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : ''));
-      try { await pull(); } catch (err) { if (err.signedOut) { goLogin(); return new Promise(() => {}); } }
-    } else if (await DB.getMeta('locked')) {
-      goLogin(); return new Promise(() => {});        // signed out on this phone: never show anyone's work
+      try {
+        await pull(fresh);
+        await DB.setMeta('pendingServerLogout', null);   // that new sign-in replaced any older session
+      } catch (err) {
+        if (err.notFresh && navigator.onLine) await serverLogout();   // finish any sign-out still waiting
+        goLogin(); return new Promise(() => {});
+      }
+    } else {
+      if (navigator.onLine) await serverLogout();
+      if (await DB.getMeta('locked')) { goLogin(); return new Promise(() => {}); }   // signed out on this phone: never show anyone's work
     }
     let u = await me();
     if (!u) {

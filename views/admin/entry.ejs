@@ -38,6 +38,7 @@
       </dl>
       <form method="post" action="/admin/entries/<%= e.entry_id %>/edit" class="edit-grid">
         <%- include('../partials/csrf') %>
+        <input type="hidden" name="version" value="<%= e.version %>">
         <% var ro = can.edit(user) ? '' : 'disabled'; %>
         <div class="field"><label for="project_id">Project</label><select id="project_id" name="project_id" <%= ro %>>
           <% projects.forEach(function (p) { %><option value="<%= p.project_id %>" <%= p.project_id === e.project_id ? 'selected' : '' %>><%= p.name %></option><% }) %></select></div>
@@ -107,6 +108,7 @@
       <% if (st !== 'approved') { %>
       <form method="post" action="/admin/entries/<%= e.entry_id %>/review" id="approve">
         <%- include('../partials/csrf') %>
+        <input type="hidden" name="version" value="<%= e.version %>">
         <input type="hidden" name="go_next" value="1">
         <% if (far) { %>
           <label class="check-row check-row-warn<%= fe('approve') ? ' has-error' : '' %>"><input type="checkbox" name="location_checked" value="yes" required <%- fe('approve') ? 'aria-invalid="true" aria-describedby="approve-err" autofocus' : '' %>>
@@ -123,6 +125,7 @@
         <summary class="btn btn-secondary btn-block"><span aria-hidden="true">!</span> Needs changes <span class="chev" aria-hidden="true"></span></summary>
         <form method="post" action="/admin/entries/<%= e.entry_id %>/review">
           <%- include('../partials/csrf') %>
+        <input type="hidden" name="version" value="<%= e.version %>">
           <input type="hidden" name="go_next" value="1">
           <div class="field"><label for="reason">What should they fix? <span class="req">*</span></label>
             <textarea id="reason" name="reason" rows="3" required maxlength="1000" placeholder="The field worker sees this on their phone." <%- fe('changes') ? 'aria-invalid="true" aria-describedby="changes-err" autofocus' : '' %>></textarea>
@@ -137,6 +140,7 @@
         <summary class="btn btn-danger btn-block"><span aria-hidden="true">✕</span> Reject <span class="chev" aria-hidden="true"></span></summary>
         <form method="post" action="/admin/entries/<%= e.entry_id %>/review" data-reject-form>
           <%- include('../partials/csrf') %>
+        <input type="hidden" name="version" value="<%= e.version %>">
           <input type="hidden" name="decision" value="rejected">
           <p class="small">Rejected entries never count. <strong>Wrong project or wrong numbers?</strong> Use “Save corrections” instead, so the work still counts.</p>
           <fieldset class="field<%= re.field === 'reason' ? ' has-error' : '' %>" <%- re.field === 'reason' ? 'aria-describedby="reject-reason-err"' : '' %>>

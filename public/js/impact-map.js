@@ -114,8 +114,7 @@
       if (project.employees !== null && project.employees !== undefined) metrics.push(project.employees + ' people employed');
       if (metrics.length) update.append(make('p', 'detail-metrics', metrics.join(' · ')));
       if (project.story_text) update.append(make('p', 'detail-story', '“' + project.story_text + '”'));
-      if (project.note) update.append(make('p', 'detail-note', project.note));
-      if (!project.story_text && !project.note && !metrics.length) update.append(make('p', 'small muted', 'A field report has been approved for this location.'));
+      if (!project.story_text && !metrics.length) update.append(make('p', 'small muted', 'A field report has been approved for this location.'));
     } else {
       update.append(make('p', 'small muted', 'There are no approved field reports for this location yet.'));
     }

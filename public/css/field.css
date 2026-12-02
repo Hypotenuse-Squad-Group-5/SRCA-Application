@@ -134,3 +134,10 @@
    web fonts, no images: still light on data. */
 .lang-toggle, .chip span, .reason, .consent-thumb, .photo-item img { border-radius: 2px; }
 .field-nav a[aria-current="page"] { box-shadow: inset 0 4px 0 var(--c-sunset); }
+
+/* First-sign-in setup (update 8): password + authenticator QR code */
+.setup-step { border: 0; border-top: 1px solid var(--c-line); margin: var(--s-4) 0 0; padding: var(--s-3) 0 0; }
+.setup-step legend { font: 600 1.1rem/1.3 var(--f-head); color: var(--c-navy-ink); padding: 0 var(--s-2) 0 0; }
+.qr { width: 220px; max-width: 100%; margin: var(--s-3) auto; background: #fff; padding: 6px; border: 1px solid var(--c-line); }
+.qr svg { display: block; width: 100%; height: auto; }
+.setup-key { display: inline-block; margin-top: var(--s-1); letter-spacing: .04em; font-size: .95rem; word-break: normal; overflow-wrap: normal; white-space: normal; }

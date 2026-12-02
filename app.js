@@ -13,7 +13,8 @@ const compression = require('compression');
 const db = require('./lib/db');
 const csrf = require('./lib/csrf');
 const fmt = require('./lib/format');
-const { can } = require('./lib/auth');
+const { can, refreshUser } = require('./lib/auth');
+const { warnAboutDemoAccounts } = require('./lib/accounts');
 const { startOverdueReminderSchedule } = require('./lib/overdueInquiryReminders');
 
 const app = express();
@@ -21,9 +22,16 @@ const isProd = process.env.NODE_ENV === 'production';
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
-// Beanstalk puts a load balancer in front of the app; trust its
-// X-Forwarded-* headers so req.ip, req.secure and secure cookies work.
-app.set('trust proxy', 1);
+// Who is the visitor? On AWS each request passes through the load balancer
+// and nginx before reaching Node, and each adds the address it saw to the
+// X-Forwarded-For header. We trust ONLY those private/internal hops, so
+// req.ip is the real visitor (used for sign-in rate limits and the audit log)
+// whether or not there's a load balancer, and a visitor can't fake it by
+// sending their own X-Forwarded-For. On a laptop nothing is in front, so we
+// trust nothing (set TRUST_PROXY to override, e.g. "2").
+app.set('trust proxy', process.env.TRUST_PROXY
+  ? (/^\d+$/.test(process.env.TRUST_PROXY) ? Number(process.env.TRUST_PROXY) : process.env.TRUST_PROXY)
+  : (isProd ? 'loopback, linklocal, uniquelocal' : false));
 
 // HTTP -> HTTPS (the load balancer also does this; belt and braces).
 app.use((req, res, next) => {
@@ -37,8 +45,10 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", 'https://unpkg.com'],
-      styleSrc: ["'self'", 'https://fonts.googleapis.com', 'https://unpkg.com'],
+      // Only the exact Leaflet version we load (not all of unpkg.com, which
+      // would allow any npm package's JavaScript).
+      scriptSrc: ["'self'", 'https://unpkg.com/leaflet@1.9.4/'],
+      styleSrc: ["'self'", 'https://fonts.googleapis.com', 'https://unpkg.com/leaflet@1.9.4/'],
       styleSrcAttr: ["'unsafe-inline'"],
       fontSrc: ["'self'", 'https://fonts.gstatic.com'],
       imgSrc: ["'self'", 'data:', 'blob:', 'https://server.arcgisonline.com'],
@@ -62,11 +72,23 @@ app.use((req, res, next) => { if (req.body === undefined) req.body = {}; next();
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: isProd ? '7d' : 0 }));
 app.get('/health', (req, res) => res.send('ok'));   // Beanstalk health check
 
+// The key that signs session cookies. On the live site it MUST come from
+// SESSION_SECRET (Secrets Manager). If it's missing we don't fall back to a
+// guessable value: we make a random one and say so loudly. (Sign-ins then end
+// whenever the server restarts, which makes the missing setting obvious.)
+let sessionSecret = process.env.SESSION_SECRET;
+if (!sessionSecret) {
+  if (isProd) {
+    console.error('SECURITY: SESSION_SECRET is not set. Using a random key until it is (everyone is signed out on each restart). See DEPLOYMENT.md step 4.');
+    sessionSecret = require('crypto').randomBytes(32).toString('hex');
+  } else sessionSecret = 'dev-only-change-me';
+}
+
 // Sessions are stored in Postgres so every Beanstalk instance shares them.
 app.use(session({
   store: new PgSession({ pool: db.pool, tableName: 'session' }),
   name: 'srandc.sid',
-  secret: process.env.SESSION_SECRET || 'dev-only-change-me',
+  secret: sessionSecret,
   resave: false,
   saveUninitialized: false,
   rolling: true,   // each request extends the session (field phones stay signed in)
@@ -77,6 +99,9 @@ app.use(session({
 function readCookies(req) {
   return Object.fromEntries((req.headers.cookie || '').split(';').map(c => c.trim().split('=')).filter(p => p[0]));
 }
+
+// Re-read the signed-in person's role and active status (lib/auth.js).
+app.use(refreshUser);
 
 // Things every view can use.
 app.use((req, res, next) => {
@@ -110,3 +135,4 @@ app.use((err, req, res, next) => {
 const port = Number(process.env.PORT || 3000);
 app.listen(port, () => console.log(`SR&C running on http://localhost:${port}`));
 startOverdueReminderSchedule();
+warnAboutDemoAccounts();

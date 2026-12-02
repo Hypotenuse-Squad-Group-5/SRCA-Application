@@ -1,23 +1,30 @@
 // C9 — Users & roles, and the audit log. Admins only.
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const crypto = require('crypto');
 const db = require('../../lib/db');
 const audit = require('../../lib/audit');
 const flash = require('../../lib/flash');
-const totp = require('../../lib/totp');
+const accounts = require('../../lib/accounts');
 const { requireRole } = require('../../lib/auth');
 
 const router = express.Router();
 router.use(['/users', '/audit'], requireRole('admin'));
 const ROLES = ['admin', 'editor', 'viewer', 'field'];
-// Temporary passwords are random and shown ONCE; the admin passes them on.
-const tempPassword = () => 'SRandC-' + crypto.randomBytes(4).toString('hex');
+// Temporary passwords are random, shown ONCE (for 10 minutes at most) and
+// expire after 72 hours. At first sign-in the person chooses their own
+// password and sets up their authenticator app with a QR code, so the admin
+// never knows either (update 8, security review C1/L5).
+const REVEAL_MS = 10 * 60 * 1000;
+const tempExpiry = () => new Date(Date.now() + accounts.TEMP_PASSWORD_HOURS * 3600 * 1000);
 
 router.get('/users', async (req, res) => {
-  const users = await db.many('SELECT user_id, username, full_name, email, job_title, base_location, role, is_active, last_login_at, (mfa_secret IS NOT NULL) AS has_mfa FROM staff_users ORDER BY is_active DESC, role, full_name');
-  res.render('admin/users', { title: 'Users & roles', users, ROLES, reveal: req.session.reveal || null });
-  delete req.session.reveal;
+  const users = await db.many(`SELECT user_id, username, full_name, email, job_title, base_location, role, is_active, last_login_at,
+      (mfa_secret IS NOT NULL) AS has_mfa, (mfa_secret = $1) AS demo_mfa, must_change_password, temp_password_expires_at
+    FROM staff_users ORDER BY is_active DESC, role, full_name`, [accounts.DEMO_MFA_SECRET]);
+  const r = req.session.reveal;
+  const reveal = r && Date.now() - (r.at || 0) < REVEAL_MS ? r : null;
+  delete req.session.reveal;       // shown once, then gone from the session
+  res.render('admin/users', { title: 'Users & roles', users, ROLES, reveal, tempHours: accounts.TEMP_PASSWORD_HOURS });
 });
 
 router.post('/users', async (req, res) => {
@@ -27,14 +34,14 @@ router.post('/users', async (req, res) => {
     flash(req, 'Fill in username (3+ letters/numbers), name, email and role.', 'bad');
     return res.redirect('/admin/users');
   }
-  const pw = tempPassword();
-  const secret = totp.generateSecret();
+  const pw = accounts.tempPassword();
   try {
-    const u = await db.one(`INSERT INTO staff_users (username, full_name, email, job_title, base_location, password_hash, role, mfa_secret)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING user_id`,
-      [username, b.full_name.slice(0, 100), b.email.toLowerCase().slice(0, 255), b.job_title || null, b.base_location || null, await bcrypt.hash(pw, 10), b.role, secret]);
+    // mfa_secret NULL + must_change_password: they set both up at first sign-in.
+    const u = await db.one(`INSERT INTO staff_users (username, full_name, email, job_title, base_location, password_hash, role, mfa_secret, must_change_password, temp_password_expires_at)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,NULL,TRUE,$8) RETURNING user_id`,
+      [username, String(b.full_name).slice(0, 100), String(b.email).toLowerCase().slice(0, 255), b.job_title || null, b.base_location || null, await bcrypt.hash(pw, 10), b.role, tempExpiry()]);
     await audit(req, 'user.create', 'staff_user', u.user_id, { username, role: b.role });
-    req.session.reveal = { username, password: pw, secret };
+    req.session.reveal = { username, password: pw, newApp: true, at: Date.now() };
   } catch (err) {
     flash(req, err.code === '23505' ? 'That username or email is already used.' : 'Could not add user.', 'bad');
   }
@@ -43,6 +50,7 @@ router.post('/users', async (req, res) => {
 
 router.post('/users/:id', async (req, res) => {
   const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return res.redirect('/admin/users');
   const before = await db.one('SELECT role, is_active FROM staff_users WHERE user_id = $1', [id]);
   if (!before) return res.redirect('/admin/users');
   if (id === req.session.user.user_id && (req.body.role !== 'admin' || req.body.is_active !== 'on')) {
@@ -52,20 +60,33 @@ router.post('/users/:id', async (req, res) => {
   const role = ROLES.includes(req.body.role) ? req.body.role : before.role;
   const active = req.body.is_active === 'on';
   await db.query('UPDATE staff_users SET role = $2, is_active = $3 WHERE user_id = $1', [id, role, active]);
-  if (!active) await db.query(`DELETE FROM "session" WHERE sess->'user'->>'user_id' = $1`, [String(id)]);   // sign them out everywhere
+  // Deactivated or role changed: sign them out everywhere, so the change
+  // can't be dodged by an already-open session.
+  if (!active || role !== before.role) await accounts.endSessions(id);
   await audit(req, 'user.update', 'staff_user', id, { before, after: { role, is_active: active } });
   flash(req, 'User updated.');
   res.redirect('/admin/users');
 });
 
+// Two kinds of reset (both give a temporary password and sign them out everywhere):
+//   "Reset password"                   keeps their authenticator app
+//   "Reset password + authenticator"   for a lost phone: they scan a new QR code at sign-in
 router.post('/users/:id/reset', async (req, res) => {
   const id = Number(req.params.id);
-  const u = await db.one('SELECT username FROM staff_users WHERE user_id = $1', [id]);
-  const pw = tempPassword();
-  const secret = req.body.mfa === 'yes' ? totp.generateSecret() : null;
-  await db.query(`UPDATE staff_users SET password_hash = $2 ${secret ? ', mfa_secret = $3, mfa_last_step = NULL' : ''} WHERE user_id = $1`, secret ? [id, await bcrypt.hash(pw, 10), secret] : [id, await bcrypt.hash(pw, 10)]);
-  await audit(req, secret ? 'user.reset_password_mfa' : 'user.reset_password', 'staff_user', id);
-  req.session.reveal = { username: u.username, password: pw, secret };
+  const u = Number.isInteger(id) ? await db.one('SELECT username FROM staff_users WHERE user_id = $1', [id]) : null;
+  if (!u) { flash(req, 'That user no longer exists.', 'bad'); return res.redirect('/admin/users'); }
+  if (id === req.session.user.user_id) {
+    flash(req, 'To change your own password, use “Change password” in the menu. Lost your own authenticator? Ask another admin to reset you.', 'bad');
+    return res.redirect('/admin/users');
+  }
+  const pw = accounts.tempPassword();
+  const newApp = req.body.mfa === 'yes';
+  await db.query(`UPDATE staff_users SET password_hash = $2, must_change_password = TRUE, temp_password_expires_at = $3
+      ${newApp ? ', mfa_secret = NULL, mfa_last_step = NULL' : ''} WHERE user_id = $1`,
+    [id, await bcrypt.hash(pw, 10), tempExpiry()]);
+  await accounts.endSessions(id);
+  await audit(req, newApp ? 'user.reset_password_mfa' : 'user.reset_password', 'staff_user', id);
+  req.session.reveal = { username: u.username, password: pw, newApp, at: Date.now() };
   res.redirect('/admin/users');
 });
 

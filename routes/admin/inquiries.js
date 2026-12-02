@@ -135,7 +135,7 @@ router.get('/export.csv', async (req, res) => {
   // Quote every cell; prefix formula-looking cells so Excel won't execute them (CSV injection).
   const cell = v => {
     let s = v == null ? '' : v instanceof Date ? v.toISOString() : String(v);
-    if (/^[=+\-@]/.test(s)) s = "'" + s;
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;   // also tab / CR (review L9)
     return '"' + s.replace(/"/g, '""') + '"';
   };
   const csv = [cols.join(','), ...rows.map(r => cols.map(c => cell(r[c])).join(','))].join('\r\n');
@@ -164,7 +164,7 @@ router.get('/:id', async (req, res) => {
   let draft = inq.ai_draft_reply;
   try {
     if (!draft && !inq.triage_is_spam) {
-      draft = await ai.draftReply({ ...inq, pillars: pillarsChosen.map(p => p.short_name), support_types: supports.map(s => s.support_type) }, inq.owner_name || req.session.user.full_name);
+      draft = ai.draftReply(inq, inq.owner_name || req.session.user.full_name);
       await db.query('UPDATE inquiries SET ai_draft_reply = $2 WHERE inquiry_id = $1', [inq.inquiry_id, draft]);
     }
     if ((process.env.AI_MODE || 'mock') === 'off') throw new ai.AiUnavailable();
@@ -240,22 +240,7 @@ router.post('/:id/responded', editorOnly, async (req, res) => {
 });
 
 router.post('/:id/regenerate', editorOnly, async (req, res) => {
-  const id = Number(req.params.id);
-  const [inq] = await listInquiries({ spam: 'show' }, req.session.user.user_id).then(list => list.filter(i => i.inquiry_id === id));
-  if (!inq) return res.status(404).render('public/error', { title: 'Not found', message: 'No such inquiry.' });
-  if (inq.triage_is_spam) { flash(req, 'Drafts are unavailable for inquiries marked as spam.', 'warn'); return back(req, res); }
-  try {
-    const [supports, pillarsChosen] = await Promise.all([
-      db.many('SELECT support_type FROM inquiry_support_types WHERE inquiry_id = $1', [id]),
-      db.many('SELECT p.short_name FROM inquiry_pillars ip JOIN pillars p USING (pillar_id) WHERE ip.inquiry_id = $1 ORDER BY p.sort_order', [id]),
-    ]);
-    const draft = await ai.draftReply({ ...inq, pillars: pillarsChosen.map(p => p.short_name), support_types: supports.map(s => s.support_type) }, inq.owner_name || req.session.user.full_name);
-    await db.query('UPDATE inquiries SET ai_draft_reply = $2 WHERE inquiry_id = $1', [id, draft]);
-    flash(req, 'New draft generated. Review it before sending.');
-  } catch (err) {
-    if (!(err instanceof ai.AiUnavailable)) throw err;
-    flash(req, 'Could not generate a new draft. Your previous saved draft is still available.', 'warn');
-  }
+  await db.query('UPDATE inquiries SET ai_draft_reply = NULL WHERE inquiry_id = $1', [Number(req.params.id)]);
   back(req, res);
 });
 
