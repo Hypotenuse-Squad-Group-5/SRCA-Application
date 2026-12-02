@@ -122,8 +122,10 @@ router.get('/our-work/:slug', async (req, res, next) => {
   const [page, result, projects, story, photos, pillars] = await Promise.all([
     getPublished(`pillar:${pillar.slug}`, res.locals.previewId),
     db.one('SELECT * FROM public_results WHERE pillar_id = $1', [pillar.pillar_id]),
-    db.many(`SELECT p.*, (SELECT SUM(people_served) FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved')::int AS served
-             FROM projects p WHERE p.pillar_id = $1 AND p.is_active ORDER BY p.name`, [pillar.pillar_id]),
+    db.many(`SELECT p.*, (SELECT SUM(people_served) FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved' AND e.entry_type = 'people_served')::int AS served
+             FROM projects p WHERE p.pillar_id = $1 AND p.is_active
+               AND EXISTS (SELECT 1 FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved')
+             ORDER BY p.name`, [pillar.pillar_id]),
     featuredStory(pillar.pillar_id),
     db.many(`SELECT ph.photo_id, p.name AS project_name FROM photos ph JOIN field_entries e ON e.entry_id = ph.entry_id JOIN projects p ON p.project_id = e.project_id
              WHERE p.pillar_id = $1 AND ${PUBLIC_PHOTO} ORDER BY ph.created_at DESC LIMIT 6`, [pillar.pillar_id]),
