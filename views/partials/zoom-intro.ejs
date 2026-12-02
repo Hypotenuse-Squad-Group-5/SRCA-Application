@@ -65,11 +65,12 @@
         <span class="zw-big">T<svg class="zw-o" viewBox="0 0 56 52"><path fill-rule="evenodd" d="M28,0.5 C43,0.5 55,11.8 55,26 C55,40.2 43,51.5 28,51.5 C13,51.5 1,40.2 1,26 C1,11.8 13,0.5 28,0.5 Z M28.5,7 C20.2,7 13.5,15.5 13.5,26 C13.5,36.5 20.2,45 28.5,45 C36.8,45 43.5,36.5 43.5,26 C43.5,15.5 36.8,7 28.5,7 Z"/></svg>gether</span>
         <span class="zw-small zw-after">Caring Forever</span>
       </p>
-      <p class="zoom-cue" aria-hidden="true">Scroll</p>
     </div></div>
+    <%# Shown only when the animation runs: glides down to the introduction. %>
+    <button type="button" class="zoom-cue" aria-label="Scroll to the introduction">Scroll</button>
     <div class="zoom-text">
       <p class="kicker">Solomon Islands · Registered charitable trust</p>
-      <h2>A local team, helping their own neighbours</h2>
+      <h2 tabindex="-1">A local team, helping their own neighbours</h2>
       <p class="lead"><%= home.hero_text %></p>
       <div class="row">
         <a class="btn btn-accent btn-lg" href="/get-involved">Get involved</a>

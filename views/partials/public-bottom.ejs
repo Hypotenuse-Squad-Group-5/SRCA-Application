@@ -23,6 +23,7 @@
         <li><a href="/get-involved">Get Involved</a></li>
       </ul>
       <form method="post" action="/preferences/low-data" class="lowdata-form">
+        <%- include('csrf') %>
         <input type="hidden" name="back" value="<%= path %>">
         <input type="hidden" name="lowdata" value="<%= lowData ? '0' : '1' %>">
         <button type="submit" class="btn btn-secondary btn-sm" aria-pressed="<%= lowData ? 'true' : 'false' %>">
