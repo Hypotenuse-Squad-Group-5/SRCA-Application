@@ -8,6 +8,10 @@ const router = express.Router();
 router.use(requireRole(...STAFF_ROLES));
 
 // C1 — Dashboard: the "meaningful metrics" for logged-in staff (IS 403).
+router.get('/help', (req, res) => {
+  res.render('admin/help', { title: 'Help & Admin Guide' });
+});
+
 router.get('/', async (req, res) => {
   const me = req.session.user.user_id;
   const open = await db.many(`SELECT inquiry_id, status, created_at, first_response_at, triage_is_spam, owner_id FROM inquiries WHERE status <> 'closed'`);
