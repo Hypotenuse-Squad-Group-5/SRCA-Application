@@ -1,4 +1,4 @@
-<%- include('head', { title, css: ['public'], webFont: true }) %>
+<%- include('head', { title, css: ['public'], webFont: true, leaflet: typeof leaflet !== 'undefined' && leaflet }) %>
 <body class="public<%= lowData ? ' low-data' : '' %>">
 <a class="skip-link" href="#main">Skip to content</a>
 <% if (typeof previewId !== 'undefined' && previewId) { %>
