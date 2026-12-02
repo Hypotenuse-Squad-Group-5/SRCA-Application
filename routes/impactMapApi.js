@@ -1,0 +1,66 @@
+// Public Impact Map API.
+// The browser requests approved project data from this route; it never
+// queries the database directly. Coordinates are stored on each project,
+// so no external geocoding service is needed.
+const express = require('express');
+const db = require('../lib/db');
+
+const router = express.Router();
+
+router.get('/', async (req, res) => {
+  const projects = await db.many(`
+    SELECT
+      p.project_id AS id,
+      p.name AS label,
+      p.kind,
+      p.summary,
+      p.place_name,
+      p.latitude::float AS lat,
+      p.longitude::float AS lng,
+      pl.slug AS pillar_slug,
+      pl.name AS pillar_name,
+      latest.entry_date,
+      latest.entry_type,
+      latest.people_served,
+      latest.employees,
+      latest.note,
+      latest.story_text,
+      latest.photos
+    FROM projects p
+    JOIN pillars pl ON pl.pillar_id = p.pillar_id
+    LEFT JOIN LATERAL (
+      SELECT
+        e.entry_date,
+        e.entry_type,
+        e.people_served,
+        e.employees,
+        CASE WHEN e.source = 'field' THEN e.note END AS note,
+        CASE
+          WHEN e.entry_type = 'story'
+            AND e.story_withdrawn_at IS NULL
+            AND EXISTS (SELECT 1 FROM consent_people cp WHERE cp.entry_id = e.entry_id)
+          THEN e.story_text
+          ELSE NULL
+        END AS story_text,
+        COALESCE((
+          SELECT json_agg(json_build_object('photo_id', ph.photo_id) ORDER BY ph.photo_id)
+          FROM photos ph
+          WHERE ph.entry_id = e.entry_id
+            AND ph.withdrawn_at IS NULL
+            AND ph.consent_status IN ('no_people', 'consent_recorded')
+        ), '[]'::json) AS photos
+      FROM field_entries e
+      WHERE e.project_id = p.project_id
+        AND e.review_status = 'approved'
+      ORDER BY e.entry_date DESC, e.entry_id DESC
+      LIMIT 1
+    ) latest ON TRUE
+    WHERE p.is_active AND pl.is_active
+    ORDER BY pl.sort_order, p.name
+  `);
+
+  res.set('Cache-Control', 'public, max-age=60');
+  res.json({ projects });
+});
+
+module.exports = router;
