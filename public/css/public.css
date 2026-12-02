@@ -1074,3 +1074,16 @@ a.feature-photo:hover img { transform: scale(1.03); }
 .map-project-grid .map-project-card {
   border-radius: 0 !important;
 }
+
+
+/* Make the home map preview an obvious, keyboard-accessible link. */
+.home-map-link {
+  display: block;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+}
+.home-map-link:focus-visible {
+  outline: 3px solid var(--gold, #d6ad45);
+  outline-offset: 4px;
+}
+.home-map-link .home-leaflet-map { cursor: pointer; }
