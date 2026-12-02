@@ -15,6 +15,7 @@ const map = require('../lib/map');
 const mailer = require('../lib/mailer');
 const { getPublished, lines, rows, paragraphs } = require('../lib/content');
 const { GIVING_RANGES, COUNTRIES, LABELS } = require('../lib/format');
+const { PHOTOS, PILLAR_PHOTO, HOME_OPENING_PHOTO } = require('../lib/photos');
 
 const router = express.Router();
 
@@ -25,6 +26,9 @@ router.use(async (req, res, next) => {
   if (req.path.startsWith('/media/')) return next();
   res.locals.webFont = true;
   res.locals.contentHelpers = { lines, rows, paragraphs };
+  res.locals.PHOTOS = PHOTOS;
+  res.locals.PILLAR_PHOTO = PILLAR_PHOTO;
+  res.locals.HOME_OPENING_PHOTO = HOME_OPENING_PHOTO;
   // Staff can preview an unpublished draft through the real page.
   res.locals.previewId = isStaff(req) && /^\d+$/.test(req.query.preview || '') ? Number(req.query.preview) : null;
   const contact = await getPublished('contact');
@@ -67,11 +71,46 @@ async function mapPins() {
 }
 
 // ---- A1 Home ---------------------------------------------------------
-router.get('/', async (req, res) => {
-  const [home, pillars, results, story, pins] = await Promise.all([
-    getPublished('home', res.locals.previewId), pillarsQ(), resultsQ(), featuredStory(), mapPins(),
+// "Our impact" is live: every figure is recounted from approved field
+// reports on each visit, with what changed in the last 30 days and the most
+// recent approved reports underneath. Nothing here is typed into a page.
+async function impactQ() {
+  const [recent, totals, latest] = await Promise.all([
+    // Per pillar: how much the headline figure grew in the last 30 days.
+    db.many(`
+      SELECT pl.pillar_id,
+        COUNT(e.entry_id)::int AS reports_30d,
+        COUNT(DISTINCT e.project_id)::int AS projects_30d,
+        CASE pl.result_metric WHEN 'people_served' THEN COALESCE(SUM(e.people_served), 0)::int ELSE NULL END AS added_30d
+      FROM pillars pl
+      JOIN projects p ON p.pillar_id = pl.pillar_id
+      LEFT JOIN field_entries e ON e.project_id = p.project_id AND e.review_status = 'approved'
+        AND e.entry_date >= CURRENT_DATE - 30
+      WHERE pl.is_active GROUP BY pl.pillar_id`),
+    db.one(`
+      SELECT COUNT(*)::int AS reports,
+        COUNT(DISTINCT e.project_id)::int AS projects,
+        COUNT(DISTINCT p.place_name)::int AS places,
+        MAX(COALESCE(e.reviewed_at::date, e.entry_date)) AS last_approved
+      FROM field_entries e JOIN projects p ON p.project_id = e.project_id
+      WHERE e.review_status = 'approved'`),
+    // Latest approved reports: project, place and the numbers only — never
+    // names or free-text notes (those can hold personal details).
+    db.many(`
+      SELECT e.entry_id, e.entry_date, e.entry_type, e.people_served, e.employees,
+             p.name AS project_name, p.place_name, pl.slug AS pillar_slug, pl.short_name AS pillar_name
+      FROM field_entries e JOIN projects p ON p.project_id = e.project_id JOIN pillars pl ON pl.pillar_id = p.pillar_id
+      WHERE e.review_status = 'approved' AND pl.is_active
+      ORDER BY e.entry_date DESC, e.entry_id DESC LIMIT 4`),
   ]);
-  res.render('public/home', { title: null, home, pillars, results, story, map, pins });
+  return { recent: Object.fromEntries(recent.map(r => [r.pillar_id, r])), totals, latest };
+}
+
+router.get('/', async (req, res) => {
+  const [home, pillars, results, story, pins, impact] = await Promise.all([
+    getPublished('home', res.locals.previewId), pillarsQ(), resultsQ(), featuredStory(), mapPins(), impactQ(),
+  ]);
+  res.render('public/home', { title: null, home, pillars, results, story, map, pins, impact });
 });
 
 // ---- A2 Our Work (one template per pillar) ---------------------------

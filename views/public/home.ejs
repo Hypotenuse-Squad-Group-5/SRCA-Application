@@ -1,41 +1,71 @@
 <%- include('../partials/public-top', { title }) %>
-<!-- A1 Home -->
-<section class="hero home-hero">
-  <div class="container hero-grid">
-    <div class="hero-text">
-      <p class="eyebrow">Solomon Islands · Charitable trust since 2025</p>
-      <h1><%= home.hero_title %></h1>
-      <p class="lead"><%= home.hero_text %></p>
-      <div class="row">
-        <a class="btn btn-accent btn-lg" href="/get-involved">Get Involved</a>
-        <a class="btn btn-secondary btn-lg" href="/our-work">See our work</a>
-      </div>
+<%# A1 Home. Order: "Rising Together" opening (h1 + introduction + buttons) → live impact →
+    the three pillars → where → a story → get involved.
+    Every number comes from approved field reports (routes/public.js impactQ). %>
+
+<%- include('../partials/zoom-intro') %>
+
+<section class="section impact" aria-labelledby="impact-h">
+  <div class="container impact-grid">
+    <div class="impact-intro">
+      <h2 id="impact-h">Our impact</h2>
+      <p><%= home.results_intro %></p>
+      <p class="impact-meta">
+        <strong><%= fmtNum(impact.totals.reports) %></strong> approved reports from
+        <strong><%= fmtNum(impact.totals.places) %></strong> places.
+        <% if (impact.totals.last_approved) { %>Last updated <%= fmtDate(impact.totals.last_approved) %>.<% } %>
+      </p>
+      <a class="btn" href="/impact-map">See it on the map</a>
     </div>
-    <% if (!lowData) { %><img class="hero-img hero-photo" src="/img/wash-community.jpg" alt="Families and community members gathered beside a water tank" width="1536" height="2048"><% } %>
-  </div>
-</section>
-
-<section class="section results-band" aria-labelledby="results-h">
-  <div class="container">
-    <h2 id="results-h">What we've done together</h2>
-    <p class="muted"><%= home.results_intro %></p>
-    <%- include('../partials/results', { results }) %>
-  </div>
-</section>
-
-<section class="section" aria-labelledby="pillars-h">
-  <div class="container">
-    <h2 id="pillars-h">Three ways we help families rise</h2>
-    <div class="grid pillar-cards">
-      <% pillars.forEach(function (p) { var r = results.find(function (x) { return x.pillar_id === p.pillar_id; }); %>
-      <article class="card pillar-card pillar-<%= p.slug %>">
-        <h3><a href="/our-work/<%= p.slug %>"><%= p.name %></a></h3>
-        <p><%= p.summary %></p>
-        <% if (r) { %><p class="pillar-stat"><strong><%= fmtNum(r.value) %></strong> <%= r.result_label %></p><% } %>
-        <a class="more" href="/our-work/<%= p.slug %>" aria-label="More about <%= p.name %>">Learn more →</a>
-      </article>
+    <ul class="impact-figures">
+      <% results.forEach(function (r) { var rec = impact.recent[r.pillar_id] || {}; %>
+      <li class="impact-figure figure-<%= r.slug %>">
+        <span class="impact-num"><span class="visually-hidden"><%= fmtNum(r.value) %></span><span aria-hidden="true" data-count="<%= r.value %>"><%= fmtNum(r.value) %></span></span>
+        <span class="impact-label"><%= r.result_label %></span>
+        <span class="impact-change">
+          <% if (rec.added_30d && rec.added_30d < r.value) { %>+<%= fmtNum(rec.added_30d) %> in the last 30 days
+          <% } else if (rec.reports_30d) { %><%= rec.reports_30d %> new report<%= rec.reports_30d === 1 ? '' : 's' %> in the last 30 days
+          <% } else { %>As of <%= fmtDate(r.as_of) %><% } %>
+        </span>
+        <a class="impact-more" href="/our-work/<%= r.slug %>"><%= r.short_name || r.name %> →</a>
+      </li>
       <% }) %>
-    </div>
+    </ul>
+  </div>
+
+  <% if (impact.latest.length) { %>
+  <div class="container">
+    <h3 class="latest-h">Latest from the field</h3>
+    <ol class="field-feed">
+      <% impact.latest.forEach(function (l) { %>
+      <li>
+        <time datetime="<%= isoDate(l.entry_date) %>"><%= fmtDate(l.entry_date) %></time>
+        <span class="feed-what"><strong><%= l.project_name %></strong>
+          <% if (l.people_served) { %>· <%= fmtNum(l.people_served) %> people helped<% } else if (l.employees) { %>· <%= fmtNum(l.employees) %> people employed<% } %></span>
+        <span class="feed-where"><%= l.place_name %> · <%= l.pillar_name %></span>
+      </li>
+      <% }) %>
+    </ol>
+  </div>
+  <% } %>
+</section>
+
+<section class="section ways" aria-labelledby="ways-h">
+  <div class="container">
+    <h2 id="ways-h">Three ways we help families rise</h2>
+    <ul class="way-tiles">
+      <% pillars.forEach(function (p) { var photo = PILLAR_PHOTO[p.slug]; %>
+      <li class="way-tile<%= !photo || lowData ? ' no-photo' : '' %>">
+        <a href="/our-work/<%= p.slug %>">
+          <% if (photo && !lowData) { %><%- include('../partials/photo', { name: photo, sizes: '(min-width: 860px) 33vw, 100vw' }) %><% } %>
+          <span class="way-text">
+            <span class="way-name"><%= p.name %></span>
+            <span class="way-summary"><%= p.summary %></span>
+          </span>
+        </a>
+      </li>
+      <% }) %>
+    </ul>
   </div>
 </section>
 
@@ -43,7 +73,7 @@
   <div class="container map-preview-grid">
     <div>
       <h2 id="map-h">Where we work</h2>
-      <p>From Honiara to Auki, Kirakira and Gizo, every pin is a project or business our field staff report on.</p>
+      <p>From Honiara to Auki, Kirakira and Gizo. Every pin is a project or business our field staff report on.</p>
       <a class="btn" href="/impact-map">Open the impact map</a>
     </div>
     <!-- Static preview: a picture of the map that opens the live map. -->
@@ -54,12 +84,12 @@
 </section>
 
 <% if (story) { %>
-<section class="section" aria-labelledby="story-h">
-  <div class="container story-grid">
-    <% if (story.photo_id && !lowData) { %><img class="story-img" src="/media/photo/<%= story.photo_id %>" alt="Photo from <%= story.project_name %>, shared with consent" loading="lazy">
-    <% } else if (!lowData) { %><img class="story-img" src="/img/wash-team.jpg" alt="Community members standing beside a water tank" width="640" height="480" loading="lazy"><% } %>
+<section class="section story-band" aria-labelledby="story-h">
+  <% var storyPhoto = story.photo_id && !lowData; %>
+  <div class="container <%= storyPhoto ? 'story-grid' : 'narrow' %>">
+    <% if (storyPhoto) { %><img class="story-img" src="/media/photo/<%= story.photo_id %>" alt="Photo from <%= story.project_name %>, shared with consent" loading="lazy"><% } %>
     <figure class="story">
-      <h2 id="story-h" class="eyebrow">A story from <%= story.place_name %></h2>
+      <h2 id="story-h" class="kicker">A story from <%= story.place_name %></h2>
       <blockquote><p>“<%= story.story_text %>”</p></blockquote>
       <figcaption class="small muted"><%= story.pillar_name %> · <%= story.project_name %> · recorded <%= fmtDate(story.entry_date) %>, shared with consent</figcaption>
       <p class="small"><a href="/privacy/remove?from=/&amp;kind=story">Is this you? Ask us to remove it</a></p>
@@ -68,11 +98,12 @@
 </section>
 <% } %>
 
-<section class="section cta-band" aria-labelledby="cta-h">
+<section class="cta-band" aria-labelledby="cta-h">
   <div class="container narrow center">
     <h2 id="cta-h"><%= home.cta_title %></h2>
     <p><%= home.cta_text %></p>
-    <a class="btn btn-accent btn-lg" href="/get-involved">Get Involved</a>
+    <a class="btn btn-accent btn-lg" href="/get-involved">Get involved</a>
+    <%- include('../partials/who-we-help', { variant: 'line' }) %>
   </div>
 </section>
-<%- include('../partials/public-bottom') %>
+<%- include('../partials/public-bottom', { scripts: ['home', 'zoom-intro'] }) %>

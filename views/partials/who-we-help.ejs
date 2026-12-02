@@ -1,0 +1,18 @@
+<%# Who SR&C's help goes to — shown to donors BEFORE they give (home, About,
+    Get involved, inquiry form). One file, so the wording stays the same
+    everywhere; change it here only with SR&C's approval.
+    Param: variant = 'line' (one sentence + link), 'note' (short box) or 'full' (About). %>
+<% var v = typeof variant !== 'undefined' ? variant : 'note'; %>
+<% if (v === 'line') { %>
+  <p class="who-line">Most of our help goes to members of The Church of Jesus Christ of Latter-day Saints and their families. <a href="/about#who-we-help">Who we help</a></p>
+<% } else if (v === 'full') { %>
+  <section id="who-we-help" class="who-full" aria-labelledby="who-h">
+    <h2 id="who-h">Who we help</h2>
+    <p>SR&amp;C is a small charity, so we keep our focus narrow. Most of the help we give goes to <strong>members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands and their families</strong>: school fees, safe water and homes, and local jobs. When local Church leaders ask us to, we also help others in the wider community.</p>
+    <p>Local Church leaders, Relief Society sisters and ministering visits tell us which families need help most. You don't need to be a Church member to give. We just want you to know where your gift goes before you do.</p>
+  </section>
+<% } else { %>
+  <div class="who-note" role="note">
+    <p><strong>Before you give:</strong> most of SR&amp;C's help goes to members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands and their families, and to others when local Church leaders ask us to. <a href="/about#who-we-help">Who we help</a></p>
+  </div>
+<% } %>
