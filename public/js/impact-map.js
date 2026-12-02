@@ -24,9 +24,10 @@
   const countryBounds = [[-12.6, 154.4], [-4.7, 170.2]];
   const map = L.map(mapElement, {
     center: [-8.8, 161.3],
-    zoom: 5,
-    minZoom: 5,
-    maxZoom: preview ? 5 : 16,
+    zoom: preview ? 5.5 : 5,
+    zoomSnap: preview ? 0.25 : 1,
+    minZoom: preview ? 5.5 : 5,
+    maxZoom: preview ? 5.5 : 16,
     dragging: !preview,
     scrollWheelZoom: !preview,
     doubleClickZoom: !preview,
@@ -248,7 +249,7 @@
       }
       // Keep the complete island chain in view. The home-page preview is fixed;
       // the full Impact Map can be explored with normal pan and zoom controls.
-      map.fitBounds(countryBounds, { padding: [18, 18], maxZoom: 5, animate: false });
+      map.fitBounds(countryBounds, { padding: [10, 10], maxZoom: preview ? 5.5 : 5, animate: false });
       map.invalidateSize();
     })
     .catch(error => {
