@@ -65,7 +65,7 @@ async function mapPins() {
         (SELECT ph.photo_id FROM photos ph WHERE ph.entry_id = e.entry_id AND ph.withdrawn_at IS NULL LIMIT 1) AS photo_id
       FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved'
       ORDER BY e.entry_date DESC, e.entry_id DESC LIMIT 1) le ON TRUE
-    WHERE p.is_active AND pl.is_active ORDER BY pl.sort_order, p.name`);
+    WHERE p.is_active AND pl.is_active AND le.entry_date IS NOT NULL ORDER BY pl.sort_order, p.name`);
   return map.pinsFrom(projects);
 }
 
