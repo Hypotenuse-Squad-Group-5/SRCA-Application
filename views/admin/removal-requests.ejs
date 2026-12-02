@@ -1,0 +1,26 @@
+<%- include('../partials/admin-top', { title }) %>
+<p><a href="/admin/stories">← Stories &amp; consent</a></p>
+<div class="page-head"><h1>Removal requests</h1>
+<p class="muted">People asking us to take a photo or story off the public site. We promise a reply within <%= REMOVAL_DAYS %> business days.</p></div>
+<nav class="tabs" aria-label="Show">
+  <a href="/admin/stories/requests" <%- show === 'open' ? 'aria-current="page"' : '' %>>Open</a>
+  <a href="/admin/stories/requests?show=all" <%- show === 'all' ? 'aria-current="page"' : '' %>>All</a>
+</nav>
+<div class="table-wrap card flush"><table>
+  <thead><tr><th>#</th><th>Received</th><th>From</th><th>About</th><th>Status</th><th>Handled by</th></tr></thead>
+  <tbody>
+  <% rows.forEach(function (r) { %>
+    <tr class="<%= r.overdue ? 'row-overdue' : '' %>">
+      <td><a href="/admin/stories/requests/<%= r.request_id %>">#<%= r.request_id %></a></td>
+      <td><%= fmtDate(r.created_at) %><br><span class="small muted"><%= r.age %> business day<%= r.age === 1 ? '' : 's' %></span></td>
+      <td><a href="/admin/stories/requests/<%= r.request_id %>"><strong><%= r.requester_name %></strong></a><br><span class="small muted"><%= RELATIONSHIP[r.relationship] %></span></td>
+      <td><%= KIND[r.item_kind] %><br><span class="small muted"><%= (r.description || '').slice(0, 80) %><%= (r.description || '').length > 80 ? '…' : '' %></span></td>
+      <td><span class="badge <%= r.status === 'done' ? 'badge-ok' : r.status === 'not_found' ? '' : 'badge-warn' %>"><%= REQ_STATUSES[r.status] %></span>
+        <% if (r.overdue) { %><br><span class="badge badge-bad"><span aria-hidden="true">!</span> Overdue</span><% } %></td>
+      <td><%= r.handled_by_name || '—' %></td>
+    </tr>
+  <% }) %>
+  <% if (!rows.length) { %><tr><td colspan="6" class="center muted"><%= show === 'open' ? 'No open requests.' : 'No requests yet.' %></td></tr><% } %>
+  </tbody>
+</table></div>
+<%- include('../partials/admin-bottom') %>

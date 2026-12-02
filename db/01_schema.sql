@@ -10,7 +10,8 @@
 -- NEVER run it against the production RDS database once real data exists.
 -- =====================================================================
 
-DROP TABLE IF EXISTS audit_log, ai_overrides, content_versions, content_items,
+-- removal_requests comes from 03_removal_requests.sql; dropped here so a reset starts clean.
+DROP TABLE IF EXISTS removal_requests, audit_log, ai_overrides, content_versions, content_items,
   import_batches, consent_people, photos, field_entries, inquiry_notes,
   inquiry_extra_contacts, inquiry_support_types, inquiry_pillars, inquiries,
   contacts, projects, pillars, staff_users, "session" CASCADE;
