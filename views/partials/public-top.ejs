@@ -6,13 +6,19 @@
 <% } %>
 <header class="site-header">
   <div class="container header-row">
-    <a class="brand" href="/"><img src="/img/icon.svg" alt="" width="40" height="40"><span class="brand-name">Solomon Rise<br>&amp; Care</span></a>
+    <a class="brand" href="/" aria-label="Solomon Rise & Care home"><img class="public-logo" src="/img/srca-logo.png" alt="Solomon Rise & Care Association" width="2172" height="724"></a>
     <%
-      var links = [['/', 'Home'], ['/our-work', 'Our Work'], ['/impact-map', 'Impact Map'], ['/our-businesses', 'Our Businesses'], ['/about', 'About'], ['/accountability', 'Accountability']];
+      var links = [['/impact-map', 'Impact Map'], ['/accountability', 'Accountability'], ['/contact', 'Contact us']];
+      var aboutLinks = [['/about', 'Our Story'], ['/our-work', 'Our Work'], ['/our-businesses', 'Our Businesses']];
       var isHere = function (href) { return href === '/' ? path === '/' : path.indexOf(href) === 0; };
     %>
     <nav class="main-nav" aria-label="Main">
       <ul>
+        <li><a href="/" <%- isHere('/') ? 'aria-current="page"' : '' %>>Home</a></li>
+        <li class="nav-dropdown"><details>
+          <summary>About us</summary>
+          <ul><% aboutLinks.forEach(function (l) { %><li><a href="<%= l[0] %>" <%- isHere(l[0]) ? 'aria-current="page"' : '' %>><%= l[1] %></a></li><% }) %></ul>
+        </details></li>
         <% links.forEach(function (l) { %><li><a href="<%= l[0] %>" <%- isHere(l[0]) ? 'aria-current="page"' : '' %>><%= l[1] %></a></li><% }) %>
       </ul>
       <a class="btn btn-accent nav-cta" href="/get-involved" <%- isHere('/get-involved') ? 'aria-current="page"' : '' %>>Get Involved</a>
@@ -21,6 +27,11 @@
     <details class="mobile-nav">
       <summary class="btn btn-secondary">Menu</summary>
       <ul>
+        <li><a href="/" <%- isHere('/') ? 'aria-current="page"' : '' %>>Home</a></li>
+        <li class="mobile-about"><details>
+          <summary>About us</summary>
+          <ul><% aboutLinks.forEach(function (l) { %><li><a href="<%= l[0] %>" <%- isHere(l[0]) ? 'aria-current="page"' : '' %>><%= l[1] %></a></li><% }) %></ul>
+        </details></li>
         <% links.forEach(function (l) { %><li><a href="<%= l[0] %>" <%- isHere(l[0]) ? 'aria-current="page"' : '' %>><%= l[1] %></a></li><% }) %>
         <li><a class="btn btn-accent btn-block" href="/get-involved">Get Involved</a></li>
       </ul>
