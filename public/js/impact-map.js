@@ -74,6 +74,7 @@
     update.append(make('p', 'eyebrow', 'Latest approved field update'));
     if (project.entry_date) {
       update.append(make('p', 'detail-date small muted', dateLabel(project.entry_date)));
+      if (project.entry_type) update.append(make('p', 'detail-report-type small', project.entry_type.replace(/_/g, ' ')));
       const metrics = [];
       if (project.people_served !== null && project.people_served !== undefined) metrics.push(project.people_served + ' people served');
       if (project.employees !== null && project.employees !== undefined) metrics.push(project.employees + ' people employed');
