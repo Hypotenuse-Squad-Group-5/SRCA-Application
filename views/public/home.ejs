@@ -11,9 +11,13 @@
       <h2 id="impact-h">Our impact</h2>
       <p><%= home.results_intro %></p>
       <p class="impact-meta">
-        <strong><%= fmtNum(impact.totals.reports) %></strong> approved reports from
-        <strong><%= fmtNum(impact.totals.places) %></strong> places.
-        <% if (impact.totals.last_approved) { %>Last updated <%= fmtDate(impact.totals.last_approved) %>.<% } %>
+        <% if (impact.totals.reports) { %>
+          <strong><%= fmtNum(impact.totals.reports) %></strong> approved reports from
+          <strong><%= fmtNum(impact.totals.places) %></strong> places.
+          <% if (impact.totals.last_approved) { %>Last updated <%= fmtDate(impact.totals.last_approved) %>.<% } %>
+        <% } else { %>
+          Starting figures from SR&C program data, November 2026. New field reports appear after admin approval.
+        <% } %>
       </p>
       <a class="btn" href="/impact-map">See it on the map</a>
     </div>
