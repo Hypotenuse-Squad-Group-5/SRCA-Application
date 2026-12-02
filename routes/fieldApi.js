@@ -208,7 +208,7 @@ async function serverCopy(client, entryId) {
     SELECT e.client_uuid, e.entry_id, e.project_id, e.entry_type, e.entry_date,
            e.latitude::float AS latitude, e.longitude::float AS longitude, e.location_source,
            e.people_served, e.employees, e.hours_worked, e.monthly_revenue::float AS monthly_revenue,
-           e.story_text, e.note, e.review_status, e.review_reason, e.version,
+           e.story_text, e.story_consent_confirmed, e.note, e.review_status, e.review_reason, e.version,
            e.photos_expected,
            (SELECT COUNT(*)::int FROM photos ph WHERE ph.entry_id = e.entry_id) AS photos_received,
            COALESCE((
