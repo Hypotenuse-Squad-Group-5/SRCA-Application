@@ -304,6 +304,8 @@ router.post('/contact', inquiryLimiter, async (req, res) => {
 });
 
 router.get('/privacy', (req, res) => res.render('public/privacy', { title: 'Privacy policy' }));
+router.get('/accessibility', (req, res) => res.render('public/accessibility', { title: 'Accessibility statement' }));
+router.get('/report-issue', (req, res) => res.render('public/report-issue', { title: 'Report an issue' }));
 
 // ---- Photo / story removal request ------------------------------------------
 // The privacy policy promises anyone can ask us to take down a photo or story
