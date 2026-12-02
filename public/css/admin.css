@@ -170,3 +170,25 @@ fieldset.has-error, .check-row.has-error { outline: 2px solid var(--c-bad); outl
 .check-row-warn { background: var(--c-warn-tint); border: 2px solid var(--c-warn); }
 .far-note { background: var(--c-bad-tint); border-left: 4px solid var(--c-bad); padding: var(--s-2) var(--s-3); margin: var(--s-2) 0 0; font-size: .9rem; }
 .far-alert strong { font-size: 1.05rem; }
+
+/* Public metrics page */
+.lead-sm { max-width: 75ch; }
+.metric-card { margin-bottom: var(--s-5); }
+.metric-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-4); }
+.metric-big { margin: 0 0 var(--s-1); font-size: 1.05rem; }
+.metric-num { font-size: 2.4rem; font-weight: 700; color: var(--c-lagoon-dark); margin-right: .2em; }
+.metric-pending { background: var(--c-sunset-tint); padding: var(--s-3) var(--s-4); max-width: 360px; }
+.metric-pending p { margin: 0 0 var(--s-2); }
+.metric-edit { margin: var(--s-3) 0; }
+.metric-edit summary { cursor: pointer; font-weight: 600; color: var(--c-lagoon); }
+.metric-edit .grow { flex: 1; min-width: 240px; margin: 0; }
+.metric-edit .row { align-items: flex-end; }
+.metric-cols { display: grid; gap: var(--s-5); }
+@media (min-width: 1100px) { .metric-cols { grid-template-columns: 1.6fr 1fr; } }
+td.num, th.num { text-align: right; }
+.month-bars { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.month-bars li { display: grid; grid-template-columns: 4.5rem 1fr 3.5rem; gap: var(--s-2); align-items: center; font-size: .9rem; }
+.mb-bar { background: var(--c-lagoon-tint); height: 14px; }
+.mb-bar span { display: block; height: 100%; background: var(--c-lagoon); }
+.mb-val { text-align: right; font-weight: 600; }
+.h4 { font-size: 1rem; margin-bottom: var(--s-2); }
