@@ -53,12 +53,17 @@ Want a real authenticator code instead of the bypass? Add the key `JBSWY3DPEHPK3
 ### The one database rule
 
 **The SQL files in `/db` are the only source of truth for the schema.**
-- Change a table → edit `db/01_schema.sql` (and `02_seed.sql` if sample data needs it) in your PR.
-- Never change tables by clicking around in pgAdmin; nobody else will get your change.
-- After pulling a PR that touched `/db`, run `npm run db:reset`. (Post "schema changed" in the group chat.)
-- `db:reset` refuses to run against anything except localhost, so it can't wipe RDS by accident.
+- For a **new, empty local database**, use `db/01_schema.sql`, `db/02_seed.sql`, and all numbered SQL files in order (the `npm run db:reset` script does this).
+- For a database that already contains data, **never run `npm run db:reset` just to receive a schema change**. Use the new numbered migration file(s) in `db/` instead.
+- Every database change must be committed as SQL in this repository and merged through a PR. Never make a pgAdmin-only change.
+- When a PR adds a migration, tell the group which migration to apply. Each teammate applies that numbered migration once in pgAdmin's Query Tool, connected to their own local database, unless the migration explicitly says it is safe to rerun.
+- Keep demo records if you need them for the presentation. A migration must not delete or overwrite existing demo/application records unless the PR explicitly documents that behavior and the team agrees.
 
-pgAdmin is still great for **looking** at data and testing queries.
+**For the current accountability/results update:** after pulling this branch, teammates with an existing database should run `db/04_public_result_baselines.sql` once in pgAdmin. It adds the baseline columns if missing, updates the three pillar baselines from the November 2026 slides, and recreates only the `public_results` view. It does not reset tables or remove existing demo data. Fresh databases receive the same changes through the numbered SQL files during initial setup.
+
+`db:reset` is for rebuilding a disposable local database only. It refuses to run against anything except localhost unless explicitly overridden; that safety check does not make resetting a data-containing local database safe.
+
+pgAdmin is still great for **looking** at data, running the documented migrations, and testing queries.
 
 ---
 
