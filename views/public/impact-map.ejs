@@ -47,6 +47,7 @@
     <div id="map-projects" class="map-project-grid">
       <% pins.forEach(function (p) { %>
         <article class="map-project-card" data-project-id="<%= p.id %>" data-pillar="<%= p.pillar_slug %>">
+          <% if (p.photo_id && !lowData) { %><img class="map-card-photo" src="/media/photo/<%= p.photo_id %>" alt="Approved project photo from <%= p.label %>" loading="lazy"><% } %>
           <div class="map-project-card-body">
             <p class="eyebrow"><span class="legend-pin pin-<%= p.pillar_slug %>" aria-hidden="true"></span><%= p.pillar_name %><%= p.kind === 'business' ? ' · Local business' : ' · Project' %></p>
             <h3><%= p.label %></h3>
