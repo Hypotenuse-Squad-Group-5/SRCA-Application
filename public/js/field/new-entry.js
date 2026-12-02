@@ -106,7 +106,7 @@
   function typeChanged() {
     const t = (document.querySelector('input[name=entry_type]:checked') || {}).value;
     document.querySelectorAll('[data-for-type]').forEach(el => { el.hidden = !t || !el.dataset.forType.split(' ').includes(t); });
-    $('people-label').innerHTML = t === 'visit' ? 'People you met (optional)' : 'People served <span class="req">*</span>';
+    $('people-label').innerHTML = t === 'visit' ? 'People you met (optional)' : 'New people served since the previous report <span class="req">*</span>';
   }
   document.querySelectorAll('input[name=entry_type]').forEach(r => r.addEventListener('change', typeChanged));
 
