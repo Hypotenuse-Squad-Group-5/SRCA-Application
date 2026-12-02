@@ -1,8 +1,12 @@
-// B1 — Login. ONE login system, two doors:
-//   /login        office staff on a computer (linked from the public footer)
-//   /field/login  inside the installed field app. Same accounts, same checks;
-//                 it just lives under /field so the installed app never
-//                 opens a browser bar, and it never loads the public site.
+// B1 — Login. ONE set of accounts, two doors (both linked from the public footer):
+//   /login        "Admin login": office staff (admin, editor, viewer) → admin site.
+//                 Field-only accounts are turned away here.
+//   /field/login  "Field login": field staff AND admins → the field app.
+//                 Lives under /field so the installed app never opens a
+//                 browser bar or loads the public site. Editors and viewers
+//                 are turned away here (the field app is for recording work).
+// The admin login links to the field login; the field login does NOT link
+// back (field workers never need the office side).
 // After the password comes an authenticator-app code (works with no signal).
 // Field staff are kept signed in for 90 days so offline work is never blocked.
 const express = require('express');
@@ -19,26 +23,27 @@ const STAFF_SESSION_MS = 8 * 60 * 60 * 1000;
 // Slow down password guessing: 10 attempts per 15 minutes per IP.
 const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false });
 
-// Where to go after signing in. "?fresh=1" tells the field app on the phone
-// "a new sign-in just happened — ask the server who this is".
-// Where to land after signing in. Field staff go to the field app; office
-// staff always go to the admin site, even from the field-app sign-in page
-// (that's where you are right after a field worker signs out on a shared
-// computer). Admins can still open the field app from the admin sidebar.
-function home(user) {
-  return user.role === 'field' ? '/field?fresh=1' : '/admin';
-}
+// Who may use which door, and where each door lands. "?fresh=1" tells the
+// field app on the phone "a new sign-in just happened — ask the server who
+// this is".
+const DOORS = {
+  '/login': { roles: ['admin', 'editor', 'viewer'], home: '/admin',
+    wrongDoor: 'This is the admin login for office staff. Field staff: sign in with the Field login in your field app.' },
+  '/field/login': { roles: ['field', 'admin'], home: '/field?fresh=1',
+    wrongDoor: 'This account can\'t use the field app. Office staff sign in on the admin site.' },
+};
 
 function door(base) {
   const inApp = base === '/field/login';
+  const rules = DOORS[base];
   const view = (res, status, locals) => res.status(status).render('auth/login', {
-    base, inApp, manifest: inApp, signedOut: false, error: null, username: '', step: 'password', title: 'Staff login', ...locals,
+    base, inApp, manifest: inApp, signedOut: false, error: null, username: '', step: 'password', title: inApp ? 'Field login' : 'Admin login', ...locals,
   });
 
   // The field door always shows the form: after a logout on a shared phone the
   // old session may not be cleared yet (no signal), and signing in replaces it anyway.
   router.get(base, (req, res) => {
-    if (!inApp && req.session.user) return res.redirect(home(req.session.user));
+    if (!inApp && req.session.user && rules.roles.includes(req.session.user.role)) return res.redirect(rules.home);
     view(res, 200, { signedOut: req.query.signedout === '1' });
   });
 
@@ -50,6 +55,10 @@ function door(base) {
       // Same message whether the username or password was wrong (don't leak which).
       return view(res, 401, { error: 'That username and password don\'t match. Try again.', username });
     }
+    if (!rules.roles.includes(user.role)) {
+      await audit(req, 'auth.wrong_door', 'staff_user', user.user_id, { door: inApp ? 'field_app' : 'office', role: user.role });
+      return view(res, 403, { error: rules.wrongDoor, username });
+    }
     req.session.pendingUserId = user.user_id;   // halfway in: password OK, code next
     view(res, 200, { step: 'mfa', title: 'Enter your code', username });
   });
@@ -57,7 +66,8 @@ function door(base) {
   router.post(base + '/mfa', loginLimiter, async (req, res) => {
     const userId = req.session.pendingUserId;
     if (!userId) return res.redirect(base);
-    const user = await db.one('SELECT * FROM staff_users WHERE user_id = $1 AND is_active', [userId]);
+    const found = await db.one('SELECT * FROM staff_users WHERE user_id = $1 AND is_active', [userId]);
+    const user = found && rules.roles.includes(found.role) ? found : null;
     const code = String(req.body.code || '').replace(/\s/g, '');
     // MFA_DEV_BYPASS_CODE exists ONLY for local development. Never set it on AWS.
     const devBypass = process.env.NODE_ENV !== 'production' && process.env.MFA_DEV_BYPASS_CODE && code === process.env.MFA_DEV_BYPASS_CODE;
@@ -86,7 +96,7 @@ function door(base) {
       req.session.cookie.maxAge = user.role === 'field' ? FIELD_SESSION_MS : STAFF_SESSION_MS;
       await db.query('UPDATE staff_users SET last_login_at = now() WHERE user_id = $1', [user.user_id]);
       await audit(req, 'auth.login', 'staff_user', user.user_id, { role: user.role, door: inApp ? 'field_app' : 'office' });
-      const next = !inApp && returnTo && !returnTo.startsWith('/api') && !returnTo.startsWith('/field') ? returnTo : home(user);
+      const next = !inApp && returnTo && returnTo.startsWith('/admin') ? returnTo : rules.home;
       req.session.save(() => res.redirect(next));
     });
   });

@@ -596,3 +596,9 @@ progress { width: 100%; height: 14px; accent-color: var(--c-sunset); }
 .zoom-live .zoom-zoomer { transform-origin: var(--zoom-ox, 50%) var(--zoom-oy, 50%); }   /* no will-change: lets the browser redraw the letters sharp as they grow */
 .zoom-live .zoom-text { position: absolute; left: 0; bottom: 0; opacity: 0; pointer-events: none; will-change: transform, opacity; }
 .zoom-live .zp-layer { will-change: transform; }
+
+/* Short pages: the footer sits at the bottom of the window, never halfway up
+   (and still follows the content down on long pages). */
+body.public { min-height: 100vh; display: flex; flex-direction: column; }
+body.public > main { flex: 1 0 auto; }
+body.public > .site-footer { flex-shrink: 0; }
