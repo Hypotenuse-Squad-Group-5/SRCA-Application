@@ -6,6 +6,7 @@
 </div></section>
 <section class="section"><div class="container two-col-public">
   <div class="prose">
+    <%- include('../partials/who-we-help', { variant: 'full' }) %>
     <h2>Our history</h2>
     <% contentHelpers.paragraphs(page.history).forEach(function (p) { %><p><%= p %></p><% }) %>
     <h2>Our founders</h2>

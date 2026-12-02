@@ -1,0 +1,7 @@
+<%# One SR&C site photo (see lib/photos.js). Params: name, cls (optional),
+    sizes (optional: how wide it shows, so phones get the small file), eager (optional: above the fold). %>
+<% var ph = PHOTOS[name]; %>
+<img class="<%= typeof cls !== 'undefined' ? cls : '' %>" src="/img/photos/<%= name %>-480.jpg"
+     srcset="/img/photos/<%= name %>-480.jpg 480w, /img/photos/<%= name %>-960.jpg <%= ph.w %>w"
+     sizes="<%= typeof sizes !== 'undefined' ? sizes : '(min-width: 860px) 50vw, 100vw' %>"
+     width="<%= ph.w %>" height="<%= ph.h %>" alt="<%= ph.alt %>"<%- typeof eager !== 'undefined' && eager ? '' : ' loading="lazy"' %> decoding="async">

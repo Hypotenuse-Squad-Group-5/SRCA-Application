@@ -1,0 +1,81 @@
+<%# Home page opening: "Rising Together, Caring Forever" (Farm Africa-style).
+    First screen: the words inside a lei (a ring of frangipani and leaves,
+    drawn as fine lines). With a mouse, the lei shifts in three depth layers.
+    Scrolling flies into the "o" of "Together" (a window onto a photo) until
+    the photo fills the screen; then the introduction and buttons rise in.
+    Motion: public/js/zoom-intro.js. Without it (no JavaScript, "reduce
+    motion", low-data mode) this is a still picture followed by the photo
+    and the introduction. Shapes are drawn here, so there is nothing extra
+    to download.
+    Params: home (page content), lowData. %>
+<%
+  // The lei, laid out like the hand sketch:
+  //  - 6 frangipani on an oval (left, right and two above / two below),
+  //  - leaves ON the oval between them, lying along the line (2 in the wider
+  //    top and bottom gaps, leaving the very bottom open for "Scroll"),
+  //  - and 2 loose leaves just outside the ring by each flower, at their own angles.
+  // A fixed "random" keeps it identical on every visit.
+  var rnd = function (i, k) { var x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+  var RX = 44, RY = 41, lei = [];
+  var at = function (deg, r) { var a = deg * Math.PI / 180; return { x: 50 + RX * r * Math.cos(a), y: 50 + RY * r * Math.sin(a) }; };
+  var FLOWERS = [0, 55, 125, 180, 235, 305];                  // degrees; 0 = right, 90 = bottom
+  var RING_LEAVES = [27, 75, 105, 152, 207, 252, 288, 332];    // in the gaps between flowers
+  FLOWERS.forEach(function (d, i) {
+    var p = at(d, 1);
+    lei.push({ sym: 'flower', tone: i % 3 === 1 ? 'gold' : 'cream', layer: 2, x: p.x, y: p.y, rot: Math.round(rnd(i, 1) * 72), k: (1.1 + rnd(i, 2) * 0.2).toFixed(2) });
+    [0, 1].forEach(function (j) {                              // the loose leaves
+      // just outside the ring, a little to either side of the flower
+      var n = i * 2 + j, q = at(d + (j ? 1 : -1) * (8 + rnd(n, 3) * 5), j ? 1.12 : 1.18);
+      lei.push({ sym: rnd(n, 5) > 0.5 ? 'leaf' : 'leaf2', tone: 'sage', layer: n % 2, x: Math.min(97, Math.max(3, q.x)), y: Math.min(95, Math.max(5, q.y)), rot: Math.round(rnd(n, 6) * 360), k: (0.85 + rnd(n, 7) * 0.3).toFixed(2) });
+    });
+  });
+  RING_LEAVES.forEach(function (d, i) {
+    var p = at(d, 1);
+    lei.push({ sym: i % 2 ? 'leaf2' : 'leaf', tone: 'sage', layer: 1, x: p.x, y: p.y, rot: Math.round(d + 90 + (rnd(i, 8) - 0.5) * 16), k: (1.1 + rnd(i, 9) * 0.2).toFixed(2) });
+  });
+%><section class="zoom<%= lowData ? ' no-photo' : '' %>" aria-labelledby="zoom-h1">
+  <h1 id="zoom-h1" class="visually-hidden"><%= home.hero_title %></h1>
+  <svg width="0" height="0" class="zoom-defs" aria-hidden="true" focusable="false">
+    <defs>
+      <%# Frangipani: five overlapping petals, turned like a pinwheel. %>
+      <symbol id="zs-flower" viewBox="0 0 100 100">
+        <% [0, 1, 2, 3, 4].forEach(function (p) { %><ellipse class="zs-shape" cx="50" cy="28" rx="12" ry="22" transform="rotate(<%= p * 72 %> 50 50) rotate(16 50 50)"/><% }) %>
+        <circle class="zs-heart" cx="50" cy="50" r="3.2"/>
+      </symbol>
+      <%# Leaves: outline plus a centre vein (the "spine"). %>
+      <symbol id="zs-leaf" viewBox="0 0 100 100"><path class="zs-shape" d="M50,4 C75,27 75,73 50,96 C25,73 25,27 50,4 Z"/><path class="zs-vein" d="M50,90 C51,65 51,35 50,12"/></symbol>
+      <symbol id="zs-leaf2" viewBox="0 0 100 100"><path class="zs-shape" d="M28,95 C14,60 32,20 70,5 C84,42 68,80 28,95 Z"/><path class="zs-vein" d="M31,88 C40,62 52,34 67,13"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="zoom-stage">
+    <% if (!lowData) { %>
+    <div class="zoom-photo"><%- include('photo', { name: HOME_OPENING_PHOTO, sizes: '100vw', eager: true }) %></div>
+    <% } %>
+    <div class="zoom-front"><div class="zoom-zoomer">
+      <div class="zoom-pattern" aria-hidden="true">
+        <% [0, 1, 2].forEach(function (L) { %>
+        <div class="zp-layer zp-layer-<%= L %>" data-depth="<%= L + 1 %>">
+          <% lei.filter(function (c) { return c.layer === L; }).forEach(function (c) { %><svg class="zp-sym zp-<%= c.sym %> zp-<%= c.tone %>" style="left:<%= c.x.toFixed(1) %>%;top:<%= c.y.toFixed(1) %>%;--k:<%= c.k %>;transform:translate(-50%,-50%) rotate(<%= c.rot %>deg)"><use href="#zs-<%= c.sym %>"/></svg><% }) %>
+        </div>
+        <% }) %>
+      </div>
+      <p class="zoom-words" aria-hidden="true">
+        <span class="zw-small">Rising</span>
+        <span class="zw-big">T<svg class="zw-o" viewBox="0 0 56 52"><path fill-rule="evenodd" d="M28,0.5 C43,0.5 55,11.8 55,26 C55,40.2 43,51.5 28,51.5 C13,51.5 1,40.2 1,26 C1,11.8 13,0.5 28,0.5 Z M28.5,7 C20.2,7 13.5,15.5 13.5,26 C13.5,36.5 20.2,45 28.5,45 C36.8,45 43.5,36.5 43.5,26 C43.5,15.5 36.8,7 28.5,7 Z"/></svg>gether</span>
+        <span class="zw-small zw-after">Caring Forever</span>
+      </p>
+      <p class="zoom-cue" aria-hidden="true">Scroll</p>
+    </div></div>
+    <div class="zoom-text">
+      <p class="kicker">Solomon Islands · Registered charitable trust</p>
+      <h2>A local team, helping their own neighbours</h2>
+      <p class="lead"><%= home.hero_text %></p>
+      <div class="row">
+        <a class="btn btn-accent btn-lg" href="/get-involved">Get involved</a>
+        <a class="btn btn-on-dark btn-lg" href="/our-work">See our work</a>
+      </div>
+      <%- include('who-we-help', { variant: 'line' }) %>
+    </div>
+  </div>
+</section>

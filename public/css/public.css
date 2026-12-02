@@ -1,6 +1,27 @@
 /* Public site: donors, funders, partners. Mobile-first, then desktop.
    Uses the one heading web font (Source Serif 4) unless low-data mode. */
 .public { --f-head: "Source Serif 4", Georgia, "Times New Roman", serif; }
+
+/* ---- Design refresh (Dec 2026) ---------------------------------------
+   Goal: a calm, editorial charity site that looks made by people, not
+   generated. Rules: square corners, no drop shadows, thin rules instead of
+   boxes, real photos, serif headings, and the logo's own colours
+   (navy, blue, green, gold) on the cream from SR&C's deck. */
+.public {
+  --c-navy-ink: #14294b;      /* headings — 13:1 on cream */
+  --c-lagoon: #1d4f91;        /* links & primary buttons (logo blue, deepened) — 8:1 on white */
+  --c-lagoon-dark: #14294b;
+  --c-lagoon-tint: #e9eef6;
+  --c-ok: #1f6b3a;            /* logo green, deepened — 6.6:1 on white */
+  --c-ok-tint: #e8f0e6;
+  --c-sunset: #f2b705;        /* logo gold — fills only, with navy text (9:1) */
+  --c-sunset-tint: #fbf3dc;
+  --c-sand: #f6f1e7;          /* page cream (from SR&C's own deck) */
+  --c-line: #d9d1c0;
+  --c-muted: #4f5866;
+  --radius: 2px;
+  --shadow: none;
+}
 .public.low-data { --f-head: Georgia, "Times New Roman", serif; }
 .h3 { font-size: 1.15rem; }
 
@@ -32,16 +53,14 @@
 .preview-bar { background: var(--c-warn-tint); color: var(--c-warn); border-bottom: 2px solid var(--c-warn); padding: var(--s-2) var(--s-4); text-align: center; }
 
 /* Hero & page heroes */
-.hero { background: linear-gradient(120deg, var(--c-ok-tint) 0%, var(--c-sunset-tint) 100%); }
-.hero-grid { display: grid; width: 100%; gap: 0; align-items: stretch; }
-.hero-text { align-self: center; padding: var(--s-7) max(1rem, calc((100vw - 1120px) / 2)); }
+.hero { background: linear-gradient(120deg, var(--c-ok-tint) 0%, var(--c-sunset-tint) 100%); padding: var(--s-6) 0; }
+.hero-grid { display: grid; gap: var(--s-5); align-items: center; }
 .hero h1 { font-size: clamp(2rem, 6vw, 3.4rem); }
 .lead { font-size: 1.15rem; max-width: 62ch; }
 .eyebrow { text-transform: uppercase; letter-spacing: .08em; font-size: .8rem; font-weight: 700; color: var(--c-sunset-text); margin-bottom: var(--s-2); font-family: var(--f-body); }
 .eyebrow a { color: inherit; }
 .hero-img { aspect-ratio: 4/3; }
-.hero-photo { display: block; width: 100%; height: auto; aspect-ratio: auto; border-radius: 0; }
-@media (min-width: 860px) { .hero-grid { grid-template-columns: minmax(0, 1fr) min(42vw, 510px); } .hero-text { padding: 5rem 3rem 5rem max(1rem, calc((100vw - 1120px) / 2)); } .hero-photo { height: 100%; max-height: 620px; object-fit: cover; object-position: center bottom; } }
+@media (min-width: 860px) { .hero-grid { grid-template-columns: 1.1fr 1fr; } .hero { padding: var(--s-7) 0; } }
 .page-hero { background: var(--c-ok-tint); padding: var(--s-6) 0 var(--s-5); border-bottom: 1px solid var(--c-line); }
 .page-hero .lead { margin-bottom: 0; }
 .low-data .hero { background: var(--c-ok-tint); }
@@ -78,7 +97,7 @@
 .pillar-nav { display: flex; gap: var(--s-3); flex-wrap: wrap; padding-bottom: var(--s-6); }
 .section-sm { padding-top: var(--s-5); }
 .photo-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--s-3); margin-top: var(--s-4); }
-.photo-strip img { width: 100%; height: auto; aspect-ratio: 4/3; object-fit: cover; border-radius: 8px; }
+.photo-strip img { aspect-ratio: 4/3; object-fit: cover; border-radius: 8px; }
 
 /* Story */
 .story-grid { display: grid; gap: var(--s-5); align-items: center; }
@@ -120,7 +139,7 @@
 .latest { background: var(--c-sand); padding: var(--s-2) var(--s-3); border-radius: 8px; }
 
 /* Businesses */
-.business-grid { display: grid; gap: var(--s-5); }
+.business-grid { display: grid; gap: var(--s-5); align-items: start; }   /* start: a 16:9 photo box was stretching the row and the text spilled into the next card */
 @media (min-width: 860px) { .business-grid { grid-template-columns: 1fr 1.4fr; } }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s-3); margin: var(--s-4) 0; }
 .facts dt { font-size: .85rem; color: var(--c-muted); font-weight: 600; }
@@ -167,41 +186,6 @@ progress { width: 100%; height: 14px; accent-color: var(--c-sunset); }
 .footer-base { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--s-3); border-top: 1px solid #3a4a4e; margin-top: var(--s-5); padding-top: var(--s-4); color: #c4cfd1; }
 .staff-link { color: #c4cfd1 !important; }
 
-
-/* A little more character on the home page without changing its layout. */
-.home-hero {
-  position: relative;
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse at 8% 12%, rgba(205, 220, 160, .30), transparent 34%),
-    radial-gradient(ellipse at 92% 88%, rgba(224, 190, 116, .22), transparent 32%),
-    linear-gradient(120deg, var(--c-ok-tint) 0%, var(--c-sunset-tint) 100%);
-}
-.home-hero::after {
-  content: "";
-  position: absolute;
-  width: 230px;
-  height: 230px;
-  right: -88px;
-  top: -105px;
-  border: 1px solid rgba(10, 107, 112, .18);
-  border-radius: 48% 52% 62% 38%;
-  transform: rotate(28deg);
-  pointer-events: none;
-}
-.home-hero .hero-grid { position: relative; z-index: 1; }
-.home-hero .hero-img {
-  border-radius: 34% 10px 34% 10px;
-  border: 7px solid rgba(255,255,255,.72);
-  box-shadow: 0 16px 38px rgba(24, 62, 58, .14);
-}
-.home-hero .hero-text h1 { text-wrap: balance; }
-.pillar-cards .pillar-card {
-  border-radius: 14px 14px 14px 4px;
-  box-shadow: 0 8px 22px rgba(25, 54, 48, .06);
-}
-.pillar-cards .pillar-card:nth-child(2) { border-radius: 4px 14px 4px 14px; }
-.pillar-cards .pillar-card:nth-child(3) { border-radius: 14px 4px 14px 14px; }
 
 /* Interactive Leaflet impact map. */
 .impact-map-hero {
@@ -440,3 +424,167 @@ progress { width: 100%; height: 14px; accent-color: var(--c-sunset); }
 @media (min-width: 700px) {
   .island-label { font-size: 11px; padding: 3px 6px; }
 }
+
+
+/* =====================================================================
+   Design refresh — shared pieces (all public pages)
+   ===================================================================== */
+.public h1, .public h2, .public h3 { color: var(--c-navy-ink); font-weight: 600; letter-spacing: -.005em; }
+.public .btn { border-radius: 2px; font-weight: 650; }
+.public .btn-accent { color: var(--c-navy-ink); }
+.public .btn-accent:hover { background: #dba500; }
+.public .card { border-radius: 2px; box-shadow: none; }
+.public .eyebrow, .kicker { text-transform: uppercase; letter-spacing: .1em; font-size: .78rem; font-weight: 700; color: var(--c-ok); margin: 0 0 var(--s-3); font-family: var(--f-body); }
+.text-link { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.main-nav a:not(.btn), .nav-dropdown summary { border-radius: 0; }
+.main-nav a:not(.btn):hover, .nav-dropdown summary:hover { background: transparent; text-decoration: underline; text-underline-offset: 6px; }
+.main-nav a[aria-current="page"]:not(.btn) { color: var(--c-navy-ink); box-shadow: inset 0 -3px 0 var(--c-sunset); }
+.hero, .page-hero, .impact-map-hero { background: var(--c-sand); }
+.page-hero { border-bottom: 1px solid var(--c-line); }
+.ph-img { border-radius: 0; }
+.photo-strip img, .pin-photo, .story-img, .detail-gallery img { border-radius: 0; }
+.map-panel, .project-detail, .map-project-card { border-radius: 2px; box-shadow: none; }
+.map-project-card.is-selected { transform: none; box-shadow: inset 0 0 0 2px var(--c-lagoon); }
+.map-filter-tab { border-radius: 2px; }
+.map-filter-tab:hover { transform: none; }
+.leaflet-map { border-radius: 0; }
+.map-preview { box-shadow: none; border: 1px solid var(--c-line); border-radius: 0; }
+.si-map { border-radius: 0; }
+.pillar-card { border-top-width: 4px; }
+.site-footer { background: var(--c-navy-ink); }
+.site-footer .footer-brand { border-radius: 2px; }
+.footer-base { border-top-color: #33466b; }
+
+/* =====================================================================
+   Home page
+   ===================================================================== */
+/* Our impact (Eden-style): one set of numbers, alive, not repeated. */
+.impact { background: var(--c-surface); border-bottom: 1px solid var(--c-line); }
+.impact-grid { display: grid; gap: var(--s-6); }
+@media (min-width: 900px) { .impact-grid { grid-template-columns: 1fr 2fr; align-items: start; } }
+.impact-intro h2 { font-size: clamp(2rem, 4vw, 2.8rem); }
+.impact-meta { color: var(--c-muted); }
+.impact-figures { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); border-top: 1px solid var(--c-line); }
+.impact-figure { display: flex; flex-direction: column; gap: 4px; padding: var(--s-5) var(--s-4) var(--s-4) 0; border-bottom: 1px solid var(--c-line); }
+.impact-num { font: 600 clamp(2.8rem, 6vw, 4rem)/1 var(--f-head); color: var(--c-lagoon); font-variant-numeric: tabular-nums; }
+.figure-education .impact-num { color: var(--c-ok); }
+.figure-jobs .impact-num { color: #8a6400; }          /* gold, darkened for text: 5.3:1 */
+.impact-label { font-weight: 650; color: var(--c-ink); max-width: 22ch; }
+.impact-change { font-size: .9rem; color: var(--c-muted); }
+.impact-more { margin-top: auto; padding-top: var(--s-2); font-weight: 650; font-size: .95rem; }
+.latest-h { font-size: 1.2rem; margin: var(--s-6) 0 var(--s-3); }
+.field-feed { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0 var(--s-5); }
+.field-feed li { display: grid; gap: 2px; padding: var(--s-3) 0; border-top: 3px solid var(--c-navy-ink); }
+.field-feed time { font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--c-ok); }
+.feed-where { font-size: .88rem; color: var(--c-muted); }
+
+/* Three ways we help: square photo tiles with the words on the photo (GlobalGiving-style). */
+.way-tiles { list-style: none; margin: var(--s-5) 0 0; padding: 0; display: grid; gap: 4px; }
+@media (min-width: 760px) { .way-tiles { grid-template-columns: repeat(3, 1fr); } }
+.way-tile a { position: relative; display: block; aspect-ratio: 4 / 5; overflow: hidden; color: #fff; text-decoration: none; background: var(--c-navy-ink); }
+.way-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
+.way-tile a::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(10, 22, 44, .92) 0%, rgba(10, 22, 44, .55) 40%, transparent 70%); }
+.way-text { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; padding: var(--s-5); display: grid; gap: var(--s-2); }
+.way-name { font: 600 1.6rem/1.15 var(--f-head); }
+.way-name::after { content: " →"; color: var(--c-sunset); }
+.way-summary { font-size: .95rem; line-height: 1.45; }
+.way-tile a:hover img, .way-tile a:focus-visible img { transform: scale(1.04); }
+.way-tile a:focus-visible { outline: 4px solid var(--c-sunset); outline-offset: -4px; }
+.way-tile.no-photo a { aspect-ratio: auto; min-height: 220px; }
+.way-tile.no-photo a::after { display: none; }
+@media (prefers-reduced-motion: reduce) { .way-tile img { transition: none; } }
+
+/* Where we work / story / call to action */
+.map-band { background: var(--c-sand); border: 0; }
+.story-band { background: var(--c-surface); border-block: 1px solid var(--c-line); }
+.story blockquote { border-left-color: var(--c-sunset); font-weight: 500; color: var(--c-navy-ink); }
+.cta-band { background: var(--c-navy-ink); color: #fff; padding: var(--s-7) 0; }
+.cta-band h2 { color: #fff; font-size: clamp(1.8rem, 4vw, 2.6rem); }
+.public .site-footer { margin-top: 0; }
+@media (max-width: 759px) {
+  .way-tile a { aspect-ratio: 4 / 3; }
+}
+
+/* Who we help (shown to donors before they give) */
+.who-line { font-size: .92rem; color: var(--c-muted); margin: var(--s-4) 0 0; max-width: 52ch; }
+.cta-band .who-line { color: #d8deea; margin-inline: auto; }
+.cta-band .who-line a { color: #fff; }
+.who-note { background: var(--c-sunset-tint); border-left: 4px solid var(--c-sunset); padding: var(--s-3) var(--s-4); margin: 0 0 var(--s-5); }
+.who-note p { margin: 0; }
+.who-full { background: var(--c-surface); border-top: 4px solid var(--c-navy-ink); padding: var(--s-4) var(--s-5); margin-bottom: var(--s-6); }
+.who-full h2 { margin-top: 0; }
+
+/* =====================================================================
+   "Rising Together" zoom intro (views/partials/zoom-intro.ejs,
+   public/js/zoom-intro.js). Still by default; the script adds .zoom-live
+   to turn on the pinned, scroll-driven version.
+   ===================================================================== */
+.zoom { --zbg: #14294b; background: var(--zbg); color: #fff; position: relative; }
+.zoom-defs { position: absolute; }
+/* Fine line drawing, like the hand sketch: navy fill (so overlapping petals
+   hide the lines behind them), coloured outline. */
+/* (Plain class selectors: the drawn shapes are copied in by <use>, where
+   ancestor selectors like ".zoom-defs .x" no longer match.) */
+.zs-shape { fill: #14294b; stroke: currentColor; stroke-width: 2.6; stroke-linejoin: round; }
+.zs-heart { fill: #f2b705; }
+.zs-vein { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+
+/* The front: the lei around the words. */
+.zoom-front { position: relative; height: calc(100vh - 72px); min-height: 460px; max-height: 900px; overflow: hidden; background: var(--zbg); }
+.zoom-pattern, .zp-layer { position: absolute; inset: 0; }
+.zp-sym { position: absolute; width: calc(var(--k) * clamp(3rem, 9vmin, 6.5rem)); height: calc(var(--k) * clamp(3rem, 9vmin, 6.5rem)); overflow: visible; }
+.zp-leaf, .zp-leaf2 { width: calc(var(--k) * clamp(2.6rem, 8vmin, 5.6rem)); height: calc(var(--k) * clamp(2.6rem, 8vmin, 5.6rem)); }
+.zp-cream { color: #efe6d2; }
+.zp-gold { color: #f2b705; }
+.zp-sage { color: #8fbf98; }
+.zp-layer-0 { opacity: .55; }
+.zp-layer-1 { opacity: .8; }
+.zoom-words { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; margin: 0; z-index: 1; font-family: var(--f-head); line-height: .95; }
+.zw-small { font-size: clamp(1.4rem, 3.4vw, 2.6rem); font-weight: 600; color: #fff; letter-spacing: .02em; }
+.zw-after { font-style: italic; font-weight: 500; color: #efe6d2; margin-top: .25em; }
+.zw-big { font-size: clamp(4rem, 18vw, 10rem); font-weight: 600; color: var(--c-sunset); letter-spacing: -.02em; white-space: nowrap; }
+.zw-o { display: inline-block; width: .56em; height: .52em; fill: currentColor; margin: 0 .01em; vertical-align: baseline; }
+.zoom-cue { display: none; }
+/* A slow drift for phones (no mouse to follow). */
+@media (prefers-reduced-motion: no-preference) and (pointer: coarse) {
+  .zp-layer-1 { animation: zp-drift 16s ease-in-out infinite alternate; }
+  .zp-layer-2 { animation: zp-drift 12s ease-in-out infinite alternate-reverse; }
+}
+@keyframes zp-drift { to { transform: translate(1.2%, -1.5%) rotate(.6deg); } }
+.btn-on-dark { background: transparent; color: #fff; border-color: #fff; }
+.btn-on-dark:hover { background: rgba(255,255,255,.12); color: #fff; }
+.zoom-text .kicker { color: #f2d47a; }
+.zoom-text .lead { color: #fff; }
+.zoom-text .who-line { color: #d8deea; }
+.zoom-text .who-line a { color: #fff; }
+
+/* Still version: the photo and words come after the pattern. */
+.zoom-photo { position: relative; height: 60vh; min-height: 320px; }
+.zoom-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; display: block; }
+.zoom-text { position: relative; z-index: 3; max-width: 640px; padding: var(--s-6) var(--s-4) var(--s-7); margin-left: max(0px, calc((100vw - 1140px) / 2)); }
+.zoom-text h2 { color: #fff; font-size: clamp(1.7rem, 4vw, 2.6rem); }
+.zoom-text p { font-size: 1.1rem; }
+.zoom-text .text-link { color: var(--c-sunset); }
+.zoom-stage { display: flex; flex-direction: column; }
+.zoom-stage > .zoom-photo { order: 2; }
+.zoom-stage > .zoom-front { order: 1; }
+.zoom-stage > .zoom-text { order: 3; }
+
+/* Live version: pinned for ~2 screens of scrolling while the camera flies
+   into the "o". The script sets --zoom-mask (the hole), the scale and fades. */
+.zoom.zoom-live { height: 240vh; }
+.zoom-live .zoom-front { max-height: none; }
+.zoom-live .zoom-cue { display: block; position: absolute; left: 50%; bottom: 3vh; transform: translateX(-50%); margin: 0; font-size: .8rem; letter-spacing: .16em; text-transform: uppercase; color: #c8d1e0; z-index: 1; }
+.zoom-live .zoom-cue::after { content: ""; display: block; width: 10px; height: 10px; margin: 8px auto 0; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); animation: cue-bob 1.6s ease-in-out infinite; }
+@keyframes cue-bob { 50% { transform: translateY(5px) rotate(45deg); } }
+.zoom-live .zoom-stage { display: block; position: sticky; top: 72px; height: calc(100vh - 72px); overflow: hidden; }
+.zoom-live .zoom-photo { position: absolute; inset: 0; height: auto; min-height: 0; }
+.zoom-live .zoom-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(10, 22, 44, .94) 0%, rgba(10, 22, 44, .78) 45%, rgba(10, 22, 44, .2) 85%, transparent 100%); opacity: var(--zoom-shade, 0); }
+.zoom-zoomer { position: absolute; inset: 0; }
+.zoom-live .zoom-front {
+  position: absolute; inset: 0; height: auto; min-height: 0; z-index: 2;
+  -webkit-mask: var(--zoom-mask); mask: var(--zoom-mask);   /* the hole, redrawn crisp at every size */
+}
+.zoom-live .zoom-zoomer { transform-origin: var(--zoom-ox, 50%) var(--zoom-oy, 50%); }   /* no will-change: lets the browser redraw the letters sharp as they grow */
+.zoom-live .zoom-text { position: absolute; left: 0; bottom: 0; opacity: 0; will-change: transform, opacity; }
+.zoom-live .zp-layer { will-change: transform; }
