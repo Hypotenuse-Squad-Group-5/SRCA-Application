@@ -1,70 +1,64 @@
 <%- include('../partials/public-top', { title }) %>
-<!-- A6 Accountability -->
-<%- include('../partials/page-hero', { title: 'Accountability', lead: page.intro, bg: true, photo: PAGE_PHOTO.accountability }) %>
-<section class="section"><div class="container two-col-public">
-  <div>
-    <h2>Where the money goes</h2>
-    <p>SR&amp;C's work is organized around three program areas. The presentation describes its current funding model as primarily supported by Orchard Charities to date, with plans to expand its donor base and generate revenue over time.</p>
-    <div class="point-grid">
-      <article><h3 class="h3">Education</h3><p>School fees, education funds, uniforms, books, supplies and mentoring.</p></article>
-      <article><h3 class="h3">Clean water &amp; shelter</h3><p>WASH stations, home repairs, cyclone reinforcement and food support.</p></article>
-      <article><h3 class="h3">Job creation</h3><p>Local employment and SR&amp;C-owned business pilots.</p></article>
-    </div>
-    <p class="small muted"><%= page.breakdown_note %></p>
+<%- include('../partials/page-hero', { title: 'Accountability', lead: 'Clear information about our work, the figures we share and the documents still being prepared.', bg: true, photo: PAGE_PHOTO.accountability }) %>
+
+<section class="section"><div class="container">
+  <p class="eyebrow">Funding &amp; priorities</p><h2>How our work is supported</h2>
+  <p>SR&amp;C's work is organized around three program areas. Its presentation describes the current funding model as primarily supported by Orchard Charities to date, with plans to expand its donor base and generate revenue over time.</p>
+  <div class="point-grid accountability-pillars">
+    <article><h3 class="h3">Education</h3><p>School fees, education funds, uniforms, books, supplies and mentoring.</p></article>
+    <article><h3 class="h3">Clean water &amp; shelter</h3><p>WASH stations, home repairs, cyclone reinforcement and food support.</p></article>
+    <article><h3 class="h3">Job creation</h3><p>Local employment and SR&amp;C-owned business pilots.</p></article>
   </div>
-  <aside class="side-panel" aria-labelledby="fin-h">
-    <h2 id="fin-h" class="h3">Financial transparency</h2>
-    <p>We do not currently have approved financial statements or verified spending allocations to publish. We will add financial reports and supporting documents when they are provided and cleared for public release.</p>
-    <% if (typeof rate !== 'undefined' && rate) { %>
-    <h3 class="h3">US dollars and Solomon dollars</h3>
-    <p>Work in the Solomon Islands is paid for in Solomon Islands dollars (SBD).</p>
-    <p class="feature-num small-num">US$1 ≈ SBD <%= rate.usdToSbd.toFixed(2) %></p>
-    <p class="small muted"><%= rate.source === 'live' ? 'Live rate from open.er-api.com, updated ' + rate.asOf : 'Live rate unavailable — showing a recent typical rate.' %></p>
-    <% } %>
+  <p class="small muted"><%= page.breakdown_note %></p>
+</div></section>
+
+<section class="section band-white"><div class="container two-col-public">
+  <div><p class="eyebrow">Financial transparency</p><h2>What we can publish today</h2>
+    <p>We do not currently have approved financial statements or verified spending allocations to publish.</p>
+    <p>Financial reports and supporting documents will be added when provided and cleared for public release. We will not estimate or invent percentages.</p>
+  </div>
+  <aside class="side-panel"><h3 class="h3">Currency in the Solomon Islands</h3><p>Work in the Solomon Islands is paid for in Solomon Islands dollars (SBD).</p>
+    <% if (typeof rate !== 'undefined' && rate) { %><p class="feature-num small-num">US$1 ≈ SBD <%= rate.usdToSbd.toFixed(2) %></p>
+    <p class="small muted"><%= rate.source === 'live' ? 'Live rate from open.er-api.com, updated ' + rate.asOf : 'Live rate unavailable — showing a recent typical rate.' %></p><% } %>
   </aside>
 </div></section>
 
-<section class="section band-white" aria-labelledby="glance-h"><div class="container">
-  <h2 id="glance-h">Program results at a glance</h2>
+<section class="section"><div class="container">
+  <p class="eyebrow">Program results</p><h2>Starting figures at a glance</h2>
   <p class="muted">Historical starting figures attributed to SR&amp;C program data shared in November 2026. These are program figures, not audited financial statements.</p>
-  <ul class="fact-strip">
+  <ul class="fact-strip accountability-facts">
     <li><span class="fact-num">977</span><span class="fact-label">children and youth in school this year</span><span class="small muted">Education</span></li>
     <li><span class="fact-num">105</span><span class="fact-label">WASH stations built</span><span class="small muted">Clean water</span></li>
-    <li><span class="fact-num">450+</span><span class="fact-label">people served with safe water and sanitation</span><span class="small muted">Clean water</span></li>
+    <li><span class="fact-num">450+</span><span class="fact-label">people served by WASH stations</span><span class="small muted">Clean water</span></li>
     <li><span class="fact-num">65</span><span class="fact-label">widows and single mothers receiving food support</span><span class="small muted">Food support</span></li>
     <li><span class="fact-num">110</span><span class="fact-label">local employees</span><span class="small muted">Job creation</span></li>
-    <li><span class="fact-num">600+</span><span class="fact-label">historical microloans provided</span><span class="small muted">Historical program context</span></li>
+    <li><span class="fact-num">600+</span><span class="fact-label">historical microloans provided</span><span class="small muted">Earlier program approach</span></li>
   </ul>
-  <p class="small muted">The presentation notes that most businesses started through the earlier microloan approach did not succeed. The 600+ figure should not be interpreted as 600 successful businesses.</p>
+  <details class="accountability-note"><summary>Important context about the microloan figure</summary>
+    <p>The presentation notes that most businesses started through the earlier microloan approach did not succeed. The 600+ figure should not be interpreted as 600 successful businesses. SR&amp;C has since shifted toward helping people gain employment before starting a business.</p>
+  </details>
 </div></section>
 
-<section class="section" aria-labelledby="results-h"><div class="container">
-  <h2 id="results-h">Results that will continue to update</h2>
-  <p class="muted">The public results below combine the attributed starting figures with new field reports after office approval. Pending reports are not included.</p>
+<section class="section band-white"><div class="container">
+  <p class="eyebrow">Ongoing reporting</p><h2>Results that continue to update</h2>
+  <p class="muted">New field reports are included only after office review and approval. Pending reports are not counted in public results.</p>
   <div class="results-ruled"><%- include('../partials/results', { results }) %></div>
 </div></section>
 
-<section class="section band-white" aria-labelledby="docs-h"><div class="container">
-  <h2 id="docs-h" class="visually-hidden">Documents</h2>
-  <div class="doc-cols">
-    <div>
-      <h3>Annual reports</h3>
-      <p>Annual reports are an intended part of this accountability page. The documents have not yet been provided to SR&amp;C's website team, so download links will be added when approved files are available.</p>
-      <ul class="ruled-list doc-list">
-        <li><strong>Annual report</strong> <span class="small muted">— publication slot reserved; document pending</span></li>
-        <li><strong>Program and impact report</strong> <span class="small muted">— publication slot reserved; document pending</span></li>
-      </ul>
-    </div>
-    <div>
-      <h3>Governance documents</h3>
-      <p>Governance documents are also planned for publication here. They have not yet been supplied in digital form.</p>
-      <ul class="ruled-list doc-list">
-        <li><strong>Constitution / governing document</strong> <span class="small muted">— publication slot reserved; document pending</span></li>
-        <li><strong>Board and leadership information</strong> <span class="small muted">— publication slot reserved; approved details pending</span></li>
-        <li><strong>Registration and legal status documents</strong> <span class="small muted">— publication slot reserved; document pending</span></li>
-      </ul>
-      <p class="small">For questions, <a href="/contact?type=funder&from=/accountability">contact our team</a>.</p>
-    </div>
+<section class="section"><div class="container">
+  <p class="eyebrow">Public documents</p><h2>Reports &amp; governance</h2>
+  <p>We plan to make key reports and governance information available here as approved digital documents are provided.</p>
+  <div class="doc-cols accountability-docs">
+    <div><h3>Annual reports</h3><ul class="ruled-list doc-list">
+      <li><strong>Annual report</strong><span class="small muted">Publication slot reserved · document pending</span></li>
+      <li><strong>Program and impact report</strong><span class="small muted">Publication slot reserved · document pending</span></li>
+    </ul></div>
+    <div><h3>Governance documents</h3><ul class="ruled-list doc-list">
+      <li><strong>Constitution / governing document</strong><span class="small muted">Publication slot reserved · document pending</span></li>
+      <li><strong>Board and leadership information</strong><span class="small muted">Approved details pending</span></li>
+      <li><strong>Registration and legal status documents</strong><span class="small muted">Publication slot reserved · document pending</span></li>
+    </ul></div>
   </div>
+  <p class="small">Have a question? <a href="/contact?type=funder&amp;from=/accountability">Contact our team</a>.</p>
 </div></section>
 <%- include('../partials/public-bottom') %>
