@@ -412,3 +412,29 @@ progress { width: 100%; height: 14px; accent-color: var(--c-sunset); }
 .si-map .pin-education path { fill: #6f9b70; }
 
 .detail-report-type { color: var(--c-muted); text-transform: capitalize; margin-bottom: 8px; }
+
+
+/* Geographic labels on the interactive Solomon Islands map. */
+.island-label-wrap {
+  background: transparent;
+  border: 0;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.island-label {
+  display: inline-block;
+  transform: translate(-50%, -50%);
+  padding: 2px 5px;
+  border-radius: 4px;
+  color: #334e52;
+  background: rgba(255, 255, 255, .68);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .015em;
+  line-height: 1.25;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .9);
+  box-shadow: 0 1px 3px rgba(25, 54, 48, .12);
+}
+@media (min-width: 700px) {
+  .island-label { font-size: 11px; padding: 3px 6px; }
+}
