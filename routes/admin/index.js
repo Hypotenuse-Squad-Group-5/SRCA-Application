@@ -8,6 +8,10 @@ const router = express.Router();
 router.use(requireRole(...STAFF_ROLES));
 
 // C1 — Dashboard: the "meaningful metrics" for logged-in staff (IS 403).
+router.get('/help', (req, res) => {
+  res.render('admin/help', { title: 'Help & Admin Guide' });
+});
+
 router.get('/', async (req, res) => {
   const me = req.session.user.user_id;
   const open = await db.many(`SELECT inquiry_id, status, created_at, first_response_at, triage_is_spam, owner_id FROM inquiries WHERE status <> 'closed'`);
@@ -24,7 +28,8 @@ router.get('/', async (req, res) => {
     FROM field_entries e JOIN projects p ON p.project_id = e.project_id JOIN staff_users u ON u.user_id = e.recorded_by
     WHERE e.source = 'field' ORDER BY e.created_at DESC LIMIT 5`);
   const sinceWeek = await db.one(`SELECT COUNT(*)::int AS n FROM field_entries WHERE created_at > now() - interval '7 days' AND source = 'field'`);
-  res.render('admin/dashboard', { title: 'Dashboard', newCount, overdue, pending, results, mine, recentEntries, sinceWeek, isOverdue });
+  const removals = await db.one(`SELECT COUNT(*)::int AS n FROM removal_requests WHERE status IN ('new','in_progress')`);
+  res.render('admin/dashboard', { title: 'Dashboard', newCount, overdue, pending, results, mine, recentEntries, sinceWeek, removals, isOverdue });
 });
 
 router.use('/inquiries', require('./inquiries'));

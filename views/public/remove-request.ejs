@@ -1,0 +1,54 @@
+<%- include('../partials/public-top', { title }) %>
+<!-- Photo / story removal request (privacy promise). Same error pattern as the contact form. -->
+<%
+  var err = function (k) { return errors[k] ? '<p class="field-error" id="err-' + k + '">' + errors[k] + '</p>' : ''; };
+  var inv = function (k) { return errors[k] ? 'aria-invalid="true" aria-describedby="err-' + k + '"' : ''; };
+%>
+<section class="page-hero"><div class="container narrow">
+  <h1>Ask us to remove a photo or story</h1>
+  <p class="lead">If a photo or story on our site shows you or your child and you'd like it taken down, tell us here. You don't need to give a reason.</p>
+</div></section>
+
+<section class="section"><div class="container narrow">
+  <div class="card form-card">
+    <% if (Object.keys(errors).length) { %>
+      <div class="alert alert-bad" role="alert" tabindex="-1" id="error-summary">
+        <p><strong>Please fix <%= Object.keys(errors).length %> thing<%= Object.keys(errors).length > 1 ? 's' : '' %>:</strong></p>
+        <ul><% Object.keys(errors).forEach(function (k) { %><li><a href="#f-<%= k %>"><%= errors[k] %></a></li><% }) %></ul>
+      </div>
+    <% } %>
+    <p class="small muted">Fields marked <span class="req">*</span> are required. We'll reply within 2 business days.</p>
+    <form method="post" action="/privacy/remove" novalidate>
+      <div class="hp-field" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+
+      <div class="field"><label for="f-requester_name">Your name <span class="req">*</span></label>
+        <input id="f-requester_name" name="requester_name" type="text" autocomplete="name" value="<%= values.requester_name || '' %>" required <%- inv('requester_name') %>><%- err('requester_name') %></div>
+      <div class="form-2">
+        <div class="field"><label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email" value="<%= values.email || '' %>" <%- inv('email') %>><%- err('email') %></div>
+        <div class="field"><label for="f-phone">Phone or WhatsApp</label><input id="f-phone" name="phone" type="tel" autocomplete="tel" value="<%= values.phone || '' %>"></div>
+      </div>
+      <p class="hint">Give us an email <strong>or</strong> a phone number so we can reply.</p>
+
+      <fieldset class="field" id="f-relationship" <%- inv('relationship') %>><legend>Who is in the photo or story? <span class="req">*</span></legend>
+        <% Object.keys(RELATIONSHIPS).forEach(function (k) { %><label class="check"><input type="radio" name="relationship" value="<%= k %>" <%= values.relationship === k ? 'checked' : '' %>> <span><%= RELATIONSHIPS[k] %></span></label><% }) %>
+        <%- err('relationship') %></fieldset>
+
+      <fieldset class="field" id="f-item_kind" <%- inv('item_kind') %>><legend>What should we remove? <span class="req">*</span></legend>
+        <% Object.keys(KINDS).forEach(function (k) { %><label class="check"><input type="radio" name="item_kind" value="<%= k %>" <%= values.item_kind === k ? 'checked' : '' %>> <span><%= KINDS[k] %></span></label><% }) %>
+        <%- err('item_kind') %></fieldset>
+
+      <div class="field"><label for="f-where_seen">Where did you see it?</label>
+        <input id="f-where_seen" name="where_seen" type="text" value="<%= values.where_seen || '' %>" placeholder="e.g. the home page, or the Clean water page">
+        <span class="hint">Filled in for you if you came from a link on that page.</span></div>
+
+      <div class="field"><label for="f-description">Describe it so we can find it <span class="req">*</span></label>
+        <textarea id="f-description" name="description" rows="4" required <%- inv('description') %> placeholder="e.g. a photo of a woman and two girls next to a water tank in Auki"><%= values.description || '' %></textarea><%- err('description') %></div>
+
+      <label class="check" id="f-consent"><input type="checkbox" name="consent" value="yes" <%= values.consent ? 'checked' : '' %> <%- inv('consent') %>> <span>SR&amp;C may contact me about this request. <span class="req">*</span></span></label>
+      <%- err('consent') %>
+      <button class="btn btn-accent btn-lg" type="submit">Send request</button>
+    </form>
+  </div>
+  <p class="small center section-sm">Prefer to talk? Call the Honiara office: <a href="tel:+6777150132">+677 715 0132</a>.</p>
+</div></section>
+<%- include('../partials/public-bottom') %>

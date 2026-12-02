@@ -1,9 +1,9 @@
-<%- include('head', { title, css: ['admin'] }) %>
+<%- include('head', { title, css: ['admin'], leaflet: typeof leaflet !== 'undefined' && leaflet }) %>
 <body class="admin">
 <a class="skip-link" href="#main">Skip to content</a>
 <div class="admin-shell">
   <aside class="admin-side" aria-label="Admin">
-    <a class="brand" href="/admin"><img src="/img/icon.svg" alt="" width="32" height="32"><span class="brand-name">SRCA Admin</span></a>
+    <a class="brand" href="/admin"><span class="mark-tile"><img class="brand-mark" src="/img/mark-96.png" alt="" width="32" height="32"></span><span class="brand-name">SR&amp;C Admin</span></a>
     <%
       // Sidebar items show/hide by role (spec §7): viewers read only,
       // editors edit + publish content, admins do everything.
@@ -35,4 +35,5 @@
     </div>
   </aside>
   <main id="main" class="admin-main">
+  <div class="admin-help-bar"><a class="btn btn-secondary btn-sm" href="/admin/help"><span aria-hidden="true">?</span> Help &amp; Admin Guide</a></div>
   <% if (flash) { %><div class="alert alert-<%= flash.type || 'ok' %>" role="status"><%= flash.text %></div><% } %>

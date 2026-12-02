@@ -30,7 +30,7 @@
     <% projects.forEach(function (p) { %>
       <article class="card">
         <h3><%= p.name %></h3>
-        <p class="small muted"><%= p.place_name %><%= p.kind === 'business' ? ' · SRCA business' : '' %></p>
+        <p class="small muted"><%= p.place_name %><%= p.kind === 'business' ? ' · SR&C business' : '' %></p>
         <p><%= p.summary %></p>
         <% if (p.served) { %><p class="small"><strong><%= fmtNum(p.served) %></strong> people served (approved reports)</p><% } %>
       </article>
@@ -44,12 +44,15 @@
   <h2 id="stories-h">Stories and photos</h2>
   <% if (story) { %>
     <figure class="story card"><blockquote><p>“<%= story.story_text %>”</p></blockquote>
-    <figcaption class="small muted"><%= story.project_name %> · <%= fmtDate(story.entry_date) %> · shared with consent</figcaption></figure>
+    <figcaption class="small muted"><%= story.project_name %> · <%= fmtDate(story.entry_date) %> · shared with consent</figcaption>
+    <p class="small"><a href="/privacy/remove?from=/our-work/<%= pillar.slug %>&amp;kind=story">Is this you? Ask us to remove it</a></p></figure>
   <% } %>
   <% if (photos.length && !lowData) { %>
     <div class="photo-strip"><% photos.forEach(function (ph) { %><img src="/media/photo/<%= ph.photo_id %>" alt="Field photo from <%= ph.project_name %>, shared with consent" loading="lazy"><% }) %></div>
+    <p class="small"><a href="/privacy/remove?from=/our-work/<%= pillar.slug %>&amp;kind=photo">Are you in one of these photos? Ask us to remove it</a></p>
   <% } else if (!photos.length && pillar.slug === 'water-shelter' && !lowData) { %>
     <div class="photo-strip"><img src="/img/wash-team.jpg" alt="Community members standing beside a water tank" width="640" height="480" loading="lazy"></div>
+    <p class="small"><a href="/privacy/remove?from=/our-work/<%= pillar.slug %>&amp;kind=photo">Are you in this photo? Ask us to remove it</a></p>
   <% } else if (!photos.length && pillar.slug !== 'water-shelter') { %>
     <%- include('../partials/ph-img', { text: pillar.name + ' photos appear here once field photos are approved' }) %>
   <% } %>

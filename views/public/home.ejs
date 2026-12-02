@@ -1,6 +1,6 @@
 <%- include('../partials/public-top', { title }) %>
 <!-- A1 Home -->
-<section class="hero">
+<section class="hero home-hero">
   <div class="container hero-grid">
     <div class="hero-text">
       <p class="eyebrow">Solomon Islands · Charitable trust since 2025</p>
@@ -62,6 +62,7 @@
       <h2 id="story-h" class="eyebrow">A story from <%= story.place_name %></h2>
       <blockquote><p>“<%= story.story_text %>”</p></blockquote>
       <figcaption class="small muted"><%= story.pillar_name %> · <%= story.project_name %> · recorded <%= fmtDate(story.entry_date) %>, shared with consent</figcaption>
+      <p class="small"><a href="/privacy/remove?from=/&amp;kind=story">Is this you? Ask us to remove it</a></p>
     </figure>
   </div>
 </section>

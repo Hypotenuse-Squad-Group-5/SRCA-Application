@@ -6,12 +6,15 @@
 //     "Consent recorded". Every edit goes in the audit log with before/after.
 //   - Consent register CSV (admins only): one row per person, withdrawn
 //     items included and marked. Exports are logged (they contain names).
+//   - Removal requests from the public form (/privacy/remove): staff match
+//     the request to a public photo/story and withdraw it in one step.
 const express = require('express');
 const db = require('../../lib/db');
 const audit = require('../../lib/audit');
 const flash = require('../../lib/flash');
 const { can } = require('../../lib/auth');
 const { fmtDate, honiaraToday, latestToday } = require('../../lib/format');
+const { businessDaysSince } = require('../../lib/businessDays');
 
 const router = express.Router();
 const editorOnly = (req, res, next) => (can.edit(req.session.user) ? next() : res.status(403).render('admin/forbidden', { title: 'Not allowed' }));
@@ -30,7 +33,90 @@ router.get('/', async (req, res) => {
       ${PEOPLE_JSON.replace('%WHERE%', 'c.entry_id = e.entry_id AND c.photo_id IS NULL')} AS people
     FROM field_entries e JOIN projects p ON p.project_id = e.project_id
     WHERE e.entry_type = 'story' ORDER BY e.entry_date DESC`);
-  res.render('admin/stories', { title: 'Stories & consent', photos, stories });
+  const openRequests = (await db.one("SELECT COUNT(*)::int AS n FROM removal_requests WHERE status IN ('new','in_progress')")).n;
+  res.render('admin/stories', { title: 'Stories & consent', photos, stories, openRequests });
+});
+
+// ------------------------------------------------------- removal requests
+const REQ_STATUSES = { new: 'New', in_progress: 'In progress', done: 'Done — removed', not_found: 'Closed — not found' };
+const RELATIONSHIP = { me: 'The person themselves', my_child: 'Parent / guardian', family: 'Family member', other: 'Someone else' };
+const KIND = { photo: 'Photo', story: 'Story', not_sure: 'Not sure' };
+const REMOVAL_DAYS = 2;   // promised on the public form
+const isOpen = r => ['new', 'in_progress'].includes(r.status);
+const withFlags = r => ({ ...r, age: businessDaysSince(r.created_at), overdue: isOpen(r) && businessDaysSince(r.created_at) > REMOVAL_DAYS });
+
+router.get('/requests', async (req, res) => {
+  const show = req.query.show === 'all' ? 'all' : 'open';
+  const rows = (await db.many(`
+    SELECT r.*, u.full_name AS handled_by_name FROM removal_requests r LEFT JOIN staff_users u ON u.user_id = r.handled_by
+    ${show === 'open' ? "WHERE r.status IN ('new','in_progress')" : ''} ORDER BY r.created_at ${show === 'open' ? 'ASC' : 'DESC'}`)).map(withFlags);
+  res.render('admin/removal-requests', { title: 'Removal requests', rows, show, REQ_STATUSES, RELATIONSHIP, KIND, REMOVAL_DAYS });
+});
+
+// Everything currently visible on the public site, so staff can pick the match.
+async function publicItems() {
+  const photos = await db.many(`
+    SELECT ph.photo_id, e.entry_id, e.entry_date, p.name AS project_name, pl.short_name AS pillar,
+      (SELECT string_agg(c.person_name, ', ') FROM consent_people c WHERE c.photo_id = ph.photo_id) AS people
+    FROM photos ph JOIN field_entries e ON e.entry_id = ph.entry_id JOIN projects p ON p.project_id = e.project_id JOIN pillars pl ON pl.pillar_id = p.pillar_id
+    WHERE e.review_status = 'approved' AND ph.withdrawn_at IS NULL ORDER BY ph.photo_id DESC LIMIT 100`);
+  const stories = await db.many(`
+    SELECT e.entry_id, e.entry_date, e.story_text, p.name AS project_name, pl.short_name AS pillar,
+      (SELECT string_agg(c.person_name, ', ') FROM consent_people c WHERE c.entry_id = e.entry_id AND c.photo_id IS NULL) AS people
+    FROM field_entries e JOIN projects p ON p.project_id = e.project_id JOIN pillars pl ON pl.pillar_id = p.pillar_id
+    WHERE e.entry_type = 'story' AND e.review_status = 'approved' AND e.story_withdrawn_at IS NULL ORDER BY e.entry_date DESC LIMIT 100`);
+  return { photos, stories };
+}
+
+async function loadRequest(id) {
+  const r = await db.one(`SELECT r.*, u.full_name AS handled_by_name FROM removal_requests r LEFT JOIN staff_users u ON u.user_id = r.handled_by WHERE r.request_id = $1`, [id]);
+  return r ? withFlags(r) : null;
+}
+
+router.get('/requests/:id', async (req, res, next) => {
+  const r = await loadRequest(Number(req.params.id));
+  if (!r) return next();
+  const history = await db.many(`SELECT a.action, a.created_at, a.detail, u.full_name FROM audit_log a LEFT JOIN staff_users u ON u.user_id = a.user_id
+                                 WHERE a.entity = 'removal_request' AND a.entity_id = $1 ORDER BY a.created_at DESC`, [String(r.request_id)]);
+  res.render('admin/removal-request', { title: `Removal request #${r.request_id}`, r, history, ...(await publicItems()), REQ_STATUSES, RELATIONSHIP, KIND, REMOVAL_DAYS });
+});
+
+router.post('/requests/:id', editorOnly, async (req, res, next) => {
+  const r = await loadRequest(Number(req.params.id));
+  if (!r) return next();
+  const status = REQ_STATUSES[req.body.status] ? req.body.status : r.status;
+  const note = String(req.body.resolution_note || '').trim().slice(0, 2000) || null;
+  // "match" = 'photo:12' | 'story:8' | '' — the public item this request is about.
+  const [kind, idStr] = String(req.body.match || '').split(':');
+  const matchId = Number(idStr);
+  let photoId = r.photo_id;
+  let entryId = r.entry_id;
+  if (kind === 'photo' && Number.isInteger(matchId)) { photoId = matchId; entryId = null; }
+  if (kind === 'story' && Number.isInteger(matchId)) { entryId = matchId; photoId = null; }
+  const withdraw = req.body.withdraw === 'yes';
+  let finalStatus = status;
+  let withdrew = null;
+
+  if (withdraw) {
+    if (!photoId && !entryId) { flash(req, 'Pick the photo or story first, then tick “Withdraw it now”.', 'bad'); return res.redirect(`/admin/stories/requests/${r.request_id}`); }
+    if (photoId) {
+      const u = await db.query('UPDATE photos SET withdrawn_at = now(), withdrawn_by = $2 WHERE photo_id = $1 AND withdrawn_at IS NULL', [photoId, req.session.user.user_id]);
+      if (u.rowCount) await audit(req, 'consent.withdraw_photo', 'photo', photoId, { via: 'removal_request', request_id: r.request_id });
+      withdrew = `photo P-${photoId}`;
+    } else {
+      const u = await db.query("UPDATE field_entries SET story_withdrawn_at = now() WHERE entry_id = $1 AND entry_type = 'story' AND story_withdrawn_at IS NULL", [entryId]);
+      if (u.rowCount) await audit(req, 'consent.withdraw_story', 'field_entry', entryId, { via: 'removal_request', request_id: r.request_id });
+      withdrew = `story E-${entryId}`;
+    }
+    finalStatus = 'done';   // removed -> the request is done
+  }
+  await db.query(`UPDATE removal_requests SET status = $2::varchar, resolution_note = $3, photo_id = $4, entry_id = $5, handled_by = $6,
+    resolved_at = CASE WHEN $2::varchar IN ('done','not_found') THEN COALESCE(resolved_at, now()) ELSE NULL END WHERE request_id = $1`,
+    [r.request_id, finalStatus, note, photoId || null, entryId || null, req.session.user.user_id]);
+  await audit(req, 'removal_request.update', 'removal_request', r.request_id,
+    { before: { status: r.status }, after: { status: finalStatus }, matched: photoId ? `photo:${photoId}` : entryId ? `story:${entryId}` : null, withdrew, note });
+  flash(req, withdrew ? `Withdrew ${withdrew} from the public site and marked the request done. Remember to tell the person.` : 'Request updated.');
+  res.redirect(`/admin/stories/requests/${r.request_id}`);
 });
 
 // ---------------------------------------------------------------- export
@@ -69,7 +155,7 @@ router.get('/export.csv', async (req, res) => {
   const csv = [cols.map(c => cell(c[1])).join(','), ...rows.map(r => cols.map(c => cell(r[c[0]])).join(','))].join('\r\n');
   await audit(req, 'consent.export', 'consent_register', null, { rows: rows.length });
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-  res.setHeader('Content-Disposition', `attachment; filename="srca-consent-register-${new Date().toISOString().slice(0, 10)}.csv"`);
+  res.setHeader('Content-Disposition', `attachment; filename="solomon-rise-care-consent-register-${new Date().toISOString().slice(0, 10)}.csv"`);
   res.send('﻿' + csv);
 });
 

@@ -3,8 +3,8 @@
 <main class="auth-wrap" id="main">
   <div class="auth-card card">
     <%# In the installed app the logo does NOT link to the public site (keeps field workers off the heavy pages). %>
-    <% if (inApp) { %><span class="brand"><img src="/img/icon.svg" alt="" width="36" height="36"><span class="brand-name">SRCA Field</span></span>
-    <% } else { %><a class="brand" href="/"><img src="/img/icon.svg" alt="" width="36" height="36"><span class="brand-name">Solomon Rise &amp; Care</span></a><% } %>
+    <% if (inApp) { %><span class="brand"><img class="brand-mark" src="/img/mark-96.png" alt="" width="36" height="36"><span class="brand-name">SR&amp;C Field</span></span>
+    <% } else { %><a class="brand" href="/"><img class="brand-logo" src="/img/logo-480.png" alt="Solomon Rise &amp; Care Association" width="480" height="96"></a><% } %>
 
     <div id="offline-note" class="alert alert-warn" hidden role="status"><strong>No signal.</strong> Signing in needs a connection. Work saved on this phone is safe.</div>
 
@@ -28,7 +28,7 @@
       <!-- Step 2 replaces the form: a ROLLING 6-digit code from an authenticator app
            (new code every 30 seconds, works with no signal). -->
       <h1 class="auth-title">Enter your code</h1>
-      <p>Open your authenticator app and type the 6-digit code for <strong>SRCA</strong>.</p>
+      <p>Open your authenticator app and type the 6-digit code for <strong>SR&amp;C</strong>.</p>
       <% if (error) { %><div class="alert alert-bad" role="alert"><strong>Code not accepted.</strong> <%= error %></div><% } %>
       <form method="post" action="<%= base %>/mfa" novalidate>
         <div class="field">

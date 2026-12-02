@@ -25,9 +25,9 @@
   async function renderPhone() {
     // Install
     const installed = FieldApp.isInstalled();
-    if (installed) $('install-area').innerHTML = '<p><span class="badge badge-ok"><span aria-hidden="true">✓</span> Installed</span> SRCA Field is on this phone\'s home screen.</p>';
+    if (installed) $('install-area').innerHTML = '<p><span class="badge badge-ok"><span aria-hidden="true">✓</span> Installed</span> SR&amp;C Field is on this phone\'s home screen.</p>';
     else if (FieldApp.installPrompt) {
-      $('install-area').innerHTML = '<button type="button" class="btn btn-block" id="install">Install SRCA Field</button><p class="small muted">Adds an icon that opens straight to your reports, even with no signal.</p>';
+      $('install-area').innerHTML = '<button type="button" class="btn btn-block" id="install">Install SR&amp;C Field</button><p class="small muted">Adds an icon that opens straight to your reports, even with no signal.</p>';
       $('install').addEventListener('click', async () => { await FieldApp.install(); renderPhone(); });
     } else {
       $('install-area').innerHTML = '<p class="small">To install: open the browser menu <strong>⋮</strong> and tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>';
@@ -41,7 +41,7 @@
     $('persist-info').innerHTML = persisted
       ? '<span class="badge badge-ok"><span aria-hidden="true">✓</span> Protected</span> The phone won\'t delete saved work to free up space.'
       : '<span class="badge badge-warn"><span aria-hidden="true">!</span> Not protected yet</span> Installing the app usually turns this on. Upload regularly to be safe.';
-    $('app-version').textContent = 'Field app version: ' + (await caches.keys().then(k => k.find(x => x.startsWith('srca-field')) || 'not saved for offline yet'));
+    $('app-version').textContent = 'Field app version: ' + (await caches.keys().then(k => k.find(x => x.startsWith('srandc-field')) || 'not saved for offline yet'));
   }
 
   // Sign out: warn about MY unfinished work, then lock the phone.

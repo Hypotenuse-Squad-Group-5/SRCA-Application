@@ -1,5 +1,5 @@
 // =====================================================================
-// SRCA — Solomon Rise & Care  ·  Node + Express + EJS + PostgreSQL
+// SR&C — Solomon Rise & Care  ·  Node + Express + EJS + PostgreSQL
 // Entry point. Run locally with `npm run dev`; Beanstalk runs `npm start`.
 // =====================================================================
 require('dotenv').config({ quiet: true });
@@ -36,10 +36,11 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'"],
-      styleSrc: ["'self'", 'https://fonts.googleapis.com'],
+      scriptSrc: ["'self'", 'https://unpkg.com'],
+      styleSrc: ["'self'", 'https://fonts.googleapis.com', 'https://unpkg.com'],
+      styleSrcAttr: ["'unsafe-inline'"],
       fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-      imgSrc: ["'self'", 'data:', 'blob:'],
+      imgSrc: ["'self'", 'data:', 'blob:', 'https://server.arcgisonline.com'],
       connectSrc: ["'self'"],
       workerSrc: ["'self'"],
       upgradeInsecureRequests: isProd ? [] : null,
@@ -54,13 +55,16 @@ app.use(compression());
 
 app.use(express.urlencoded({ extended: false, limit: '200kb' }));
 app.use(express.json({ limit: '1mb' }));
+// Express 5 leaves req.body undefined when a POST has no body at all (bots,
+// broken clients). Give every request at least {} so form handlers never crash.
+app.use((req, res, next) => { if (req.body === undefined) req.body = {}; next(); });
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: isProd ? '7d' : 0 }));
 app.get('/health', (req, res) => res.send('ok'));   // Beanstalk health check
 
 // Sessions are stored in Postgres so every Beanstalk instance shares them.
 app.use(session({
   store: new PgSession({ pool: db.pool, tableName: 'session' }),
-  name: 'srca.sid',
+  name: 'srandc.sid',
   secret: process.env.SESSION_SECRET || 'dev-only-change-me',
   resave: false,
   saveUninitialized: false,
@@ -89,6 +93,7 @@ app.use(csrf.provide);
 app.use(csrf.checkUnlessMultipart);
 
 app.use('/', require('./routes/auth'));
+app.use('/api/impact-map', require('./routes/impactMapApi'));
 app.use('/', require('./routes/public'));
 app.use('/field', require('./routes/field'));
 app.use('/api/field', require('./routes/fieldApi'));
@@ -102,4 +107,4 @@ app.use((err, req, res, next) => {
 });
 
 const port = Number(process.env.PORT || 3000);
-app.listen(port, () => console.log(`SRCA running on http://localhost:${port}`));
+app.listen(port, () => console.log(`SR&C running on http://localhost:${port}`));

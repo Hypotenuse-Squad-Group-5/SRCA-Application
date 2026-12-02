@@ -80,7 +80,7 @@
       <div class="field"><label for="f-message">Message <span class="req">*</span></label><textarea id="f-message" name="message" rows="5" required <%- inv('message') %>><%= values.message || '' %></textarea><%- err('message') %></div>
 
       <label class="check"><input type="checkbox" name="newsletter" value="yes" <%= values.newsletter ? 'checked' : '' %>> <span>Send me occasional updates by email (optional)</span></label>
-      <label class="check" id="f-consent"><input type="checkbox" name="consent" value="yes" required <%= values.consent ? 'checked' : '' %> <%- inv('consent') %>> <span>SRCA may contact me about this message. I've read the <a href="/privacy">privacy policy</a>. <span class="req">*</span></span></label>
+      <label class="check" id="f-consent"><input type="checkbox" name="consent" value="yes" required <%= values.consent ? 'checked' : '' %> <%- inv('consent') %>> <span>SR&amp;C may contact me about this message. I've read the <a href="/privacy">privacy policy</a>. <span class="req">*</span></span></label>
       <%- err('consent') %>
       <button class="btn btn-accent btn-lg" type="submit">Send message</button>
     </form>

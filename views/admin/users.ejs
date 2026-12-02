@@ -6,7 +6,7 @@
   <div class="alert alert-info" role="alert">
     <p><strong>Give these to <%= reveal.username %> in person or by phone. They are shown only once.</strong></p>
     <p>Temporary password: <code class="big-code"><%= reveal.password %></code></p>
-    <% if (reveal.secret) { %><p>Authenticator key (add as “SRCA” in Google/Microsoft Authenticator → “Enter a setup key”): <code class="big-code"><%= reveal.secret %></code></p><% } %>
+    <% if (reveal.secret) { %><p>Authenticator key (add as “SR&amp;C” in Google/Microsoft Authenticator → “Enter a setup key”): <code class="big-code"><%= reveal.secret %></code></p><% } %>
   </div>
 <% } %>
 

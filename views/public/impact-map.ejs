@@ -1,51 +1,64 @@
-<%- include('../partials/public-top', { title }) %>
-<!-- A3 Impact Map. Loads as a light static SVG (~5 KB, no map tiles).
-     Pins work without JavaScript (they jump to their card); with JS a tap
-     opens the card next to the map. A list view serves accessibility & low data. -->
-<section class="page-hero"><div class="container">
+<%- include('../partials/public-top', { title, leaflet: true }) %>
+<section class="page-hero impact-map-hero"><div class="container">
+  <p class="eyebrow">Our work across the islands</p>
   <h1>Impact Map</h1>
-  <p class="lead">Every pin is a project or business. Details come from field reports our office has approved.</p>
+  <p class="lead">Explore the projects and local businesses helping families rise. Every update comes from a field report reviewed and approved by our team.</p>
 </div></section>
 
 <section class="section-sm"><div class="container">
-  <form method="get" action="/impact-map" class="map-controls" id="map-filter">
-    <div class="field"><label for="pillar">Show</label>
-      <select id="pillar" name="pillar"><option value="">All pillars</option>
-        <% pillars.forEach(function (p) { %><option value="<%= p.slug %>" <%= filter === p.slug ? 'selected' : '' %>><%= p.name %></option><% }) %></select></div>
-    <input type="hidden" name="view" value="<%= view %>">
-    <button class="btn btn-secondary" type="submit" id="filter-btn">Apply</button>
-    <div class="view-toggle" role="group" aria-label="View">
-      <a class="btn <%= view === 'map' ? '' : 'btn-secondary' %>" href="?view=map<%= filter ? '&pillar=' + filter : '' %>" <%- view === 'map' ? 'aria-current="page"' : '' %>>Map</a>
-      <a class="btn <%= view === 'list' ? '' : 'btn-secondary' %>" href="?view=list<%= filter ? '&pillar=' + filter : '' %>" <%- view === 'list' ? 'aria-current="page"' : '' %>>List</a>
+  <div class="map-filter-heading">
+    <div>
+      <h2>Explore by area of work</h2>
+      <p class="small muted">Choose a category to focus the map and project list.</p>
     </div>
-  </form>
-  <ul class="legend small" aria-label="Legend">
-    <% pillars.forEach(function (p) { %><li><span class="legend-pin pin-<%= p.slug %>" aria-hidden="true"></span><%= p.name %></li><% }) %>
-  </ul>
+    <span id="map-count" class="map-count"><%= pins.length %> locations</span>
+  </div>
+  <div class="map-filter-tabs" id="map-filter-tabs" role="group" aria-label="Filter projects by area">
+    <button type="button" class="map-filter-tab is-active" data-filter="all" aria-pressed="true">All work</button>
+    <% pillars.forEach(function (p) { %>
+      <button type="button" class="map-filter-tab filter-<%= p.slug %>" data-filter="<%= p.slug %>" aria-pressed="false"><%= p.name %></button>
+    <% }) %>
+  </div>
 
-  <% if (view === 'map') { %>
-    <div class="map-wrap">
-      <%- include('../partials/map-svg', { map, pins, linkPins: true, mapId: 'impact' }) %>
-      <div id="pin-popup" class="pin-popup card" hidden role="dialog" aria-modal="false" aria-labelledby="popup-title" tabindex="-1"></div>
+  <div class="impact-map-layout">
+    <section class="map-panel" aria-label="Interactive map of the Solomon Islands">
+      <div class="map-panel-heading">
+        <div><span class="eyebrow">Explore the islands</span><h2>Where impact is happening</h2></div>
+        <span class="map-hint">Drag to move · + / − to zoom</span>
+      </div>
+      <div id="impact-map" class="leaflet-map" role="application" aria-label="Interactive map. Select a project marker to view its details."></div>
+      <p id="map-status" class="small muted" role="status" aria-live="polite">Loading approved project locations…</p>
+    </section>
+    <aside class="project-detail card" id="project-detail" aria-live="polite" aria-label="Selected project details">
+      <div class="detail-empty">
+        <span class="detail-spark" aria-hidden="true">✳</span>
+        <p class="eyebrow">A closer look</p>
+        <h2>Stories from the field</h2>
+        <p>Select a marker on the map or a project below to see photos and the latest approved update from that community.</p>
+      </div>
+    </aside>
+  </div>
+
+  <section class="map-projects-section" aria-labelledby="map-projects-title">
+    <div class="map-filter-heading">
+      <div><p class="eyebrow">Across the Solomon Islands</p><h2 id="map-projects-title">Projects &amp; local businesses</h2></div>
     </div>
-    <p class="small muted">Simplified map outlines. Temotu Province is not shown yet.</p>
-  <% } %>
-
-  <h2 class="<%= view === 'map' ? 'visually-hidden' : '' %>">Projects and businesses (<%= pins.length %>)</h2>
-  <ul class="pin-cards <%= view === 'map' ? 'pin-cards-map' : '' %>">
-  <% pins.forEach(function (p) { %>
-    <li id="pin-<%= p.id %>" class="card pin-card" data-pin-card="<%= p.id %>">
-      <% if (p.photo_id && !lowData) { %><img src="/media/photo/<%= p.photo_id %>" alt="Latest photo from <%= p.label %>, shared with consent" loading="lazy" class="pin-photo"><% } %>
-      <p class="eyebrow"><span class="legend-pin pin-<%= p.pillar_slug %>" aria-hidden="true"></span><%= p.pillar_name %><%= p.kind === 'business' ? ' · SRCA business' : '' %></p>
-      <h3 id="title-<%= p.id %>"><%= p.label %></h3>
-      <p class="small muted"><%= p.place_name %></p>
-      <p><%= p.summary %></p>
-      <% if (p.latest_date) { %>
-        <p class="latest small"><strong>Latest approved report (<%= fmtDate(p.latest_date) %>):</strong>
-          <%= label('entry_type', p.latest_type) %><%= p.latest_people != null ? ' · ' + fmtNum(p.latest_people) + ' people' : '' %><%= p.latest_employees != null ? ' · ' + p.latest_employees + ' employed' : '' %><%= p.latest_note ? ' — ' + p.latest_note : '' %></p>
-      <% } else { %><p class="latest small muted">No approved reports yet.</p><% } %>
-    </li>
-  <% }) %>
-  </ul>
+    <div id="map-projects" class="map-project-grid">
+      <% pins.forEach(function (p) { %>
+        <article class="map-project-card" data-project-id="<%= p.id %>" data-pillar="<%= p.pillar_slug %>">
+          <% if (p.photo_id && !lowData) { %><img class="map-card-photo" src="/media/photo/<%= p.photo_id %>" alt="Approved project photo from <%= p.label %>" loading="lazy"><% } %>
+          <div class="map-project-card-body">
+            <p class="eyebrow"><span class="legend-pin pin-<%= p.pillar_slug %>" aria-hidden="true"></span><%= p.pillar_name %><%= p.kind === 'business' ? ' · Local business' : ' · Project' %></p>
+            <h3><%= p.label %></h3>
+            <p class="small muted"><%= p.place_name %></p>
+            <p><%= p.summary %></p>
+            <button class="btn btn-secondary btn-sm" type="button" data-select-project="<%= p.id %>">Explore this location</button>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+  </section>
+  <noscript><p class="small muted">Interactive map controls require JavaScript. The project list above remains available.</p></noscript>
 </div></section>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <%- include('../partials/public-bottom', { scripts: ['impact-map'] }) %>

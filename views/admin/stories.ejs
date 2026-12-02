@@ -6,6 +6,11 @@
   <% } else { %><span class="small muted">Consent export: admins only</span><% } %>
 </div>
 
+<% if (openRequests) { %>
+  <div class="alert alert-warn" role="status"><strong><%= openRequests %> open removal request<%= openRequests === 1 ? '' : 's' %>.</strong>
+    Someone asked us to take a photo or story down. <a href="/admin/stories/requests">Review requests</a></div>
+<% } else { %><p class="small"><a href="/admin/stories/requests">Removal requests</a> · none open</p><% } %>
+
 <section aria-labelledby="st-h">
   <h2 id="st-h">Stories</h2>
   <div class="table-wrap card flush"><table>

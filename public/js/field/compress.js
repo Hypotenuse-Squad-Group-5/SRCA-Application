@@ -29,8 +29,30 @@
     return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
   }
 
+  // iPhone photos are often HEIC ("IMG_1234.HEIC"). iPhone Safari converts
+  // them to JPEG when you pick or take a photo here, but Chrome, Edge,
+  // Brave and Android can't open HEIC at all. Say so plainly instead of a
+  // vague failure. Formats that work: JPEG, PNG, WebP, GIF (and HEIC on
+  // Safari). Everything is saved as a small JPEG.
+  const isHeic = f => /^image\/hei[cf]/i.test(f.type || '') || /\.hei[cf]$/i.test(f.name || '');
+  const friendly = msg => Object.assign(new Error(msg), { friendly: true });
+
   window.compressPhoto = async function (file) {
-    const img = await load(file);
+    if (file.type && !/^image\//i.test(file.type) && !isHeic(file)) {
+      throw friendly('That file isn’t a photo. Choose a JPEG, PNG or WebP picture.');
+    }
+    let img;
+    try {
+      img = await load(file);
+    } catch (e) {
+      if (isHeic(file)) {
+        throw friendly('This photo is in Apple’s HEIC format, which this browser can’t open. ' +
+          'On an iPhone, take or choose the photo from this screen in Safari (it converts automatically). ' +
+          'On a computer, open the photo and save or export it as JPEG first.');
+      }
+      throw friendly('This phone couldn’t open that picture. JPEG, PNG and WebP photos work.');
+    }
+    if (!img.width || !img.height) throw friendly('That picture looks empty or damaged. Try another photo.');
     const blob = await draw(img, MAX, QUALITY);
     const thumb = await draw(img, THUMB, 0.6);
     if (img.close) img.close();

@@ -1,47 +1,115 @@
 <%- include('../partials/admin-top', { title }) %>
+<%
+  // Helpers for links that keep the current filters but change one thing.
+  var qs = function (changes) {
+    var p = new URLSearchParams(q);
+    Object.keys(changes).forEach(function (k) { if (changes[k] === null || changes[k] === '') p.delete(k); else p.set(k, changes[k]); });
+    var s = p.toString(); return s ? '?' + s : '';
+  };
+  var current = qs({});
+  // Quick views: one click to the lists staff use most.
+  var views = [
+    ['All open', { status: 'open' }],
+    ['My open', { status: 'open', owner: 'me' }],
+    ['Unassigned', { status: 'open', owner: 'none' }],
+    ['Overdue', { overdue: '1' }],
+    ['New', { status: 'new' }],
+  ];
+  var viewQs = function (v) { return '?' + new URLSearchParams(v).toString(); };
+  var isView = function (v) {
+    var keys = ['status', 'owner', 'overdue', 'type', 'pillar', 'spam', 'q', 'from', 'to'];
+    return keys.every(function (k) { return String(q[k] || '') === String(v[k] || ''); });
+  };
+  var sort = SORTS.includes(q.sort) ? q.sort : 'received';
+  var dir = q.dir === 'asc' || q.dir === 'desc' ? q.dir : (sort === 'received' ? 'desc' : 'asc');
+  var sortHead = function (key, text) {
+    var active = sort === key;
+    var next = active && dir === 'asc' ? 'desc' : active && dir === 'desc' ? 'asc' : (key === 'received' ? 'desc' : 'asc');
+    return '<th aria-sort="' + (active ? (dir === 'asc' ? 'ascending' : 'descending') : 'none') + '"><a class="sort-link" href="/admin/inquiries' + qs({ sort: key, dir: next }) + '">' + text +
+      (active ? ' <span aria-hidden="true">' + (dir === 'asc' ? '▲' : '▼') + '</span>' : '') + '</a></th>';
+  };
+  var bulk = can.edit(user) && inquiries.length;
+%>
 <div class="row-between page-head">
   <h1>Inquiries</h1>
   <% if (can.admin(user)) { %>
-    <a class="btn btn-secondary btn-sm" href="/admin/inquiries/export.csv?<%= new URLSearchParams(q).toString() %>">Export CSV</a>
+    <a class="btn btn-secondary btn-sm" href="/admin/inquiries/export.csv<%= current %>">Export CSV</a>
   <% } else { %><span class="small muted">CSV export: admins only</span><% } %>
 </div>
+
+<nav class="quick-views" aria-label="Quick views">
+  <% views.forEach(function (v) { %><a class="btn btn-sm <%= isView(v[1]) ? '' : 'btn-secondary' %>" href="/admin/inquiries<%= viewQs(v[1]) %>" <%- isView(v[1]) ? 'aria-current="page"' : '' %>><%= v[0] %></a><% }) %>
+  <a class="btn btn-sm <%= !Object.keys(q).filter(function (k) { return q[k] && k !== 'sort' && k !== 'dir'; }).length ? '' : 'btn-ghost' %>" href="/admin/inquiries">Everything</a>
+</nav>
 
 <form class="filters card" method="get" action="/admin/inquiries">
   <div class="field"><label for="f-q">Search</label><input id="f-q" type="search" name="q" value="<%= q.q || '' %>" placeholder="Name, email or org"></div>
   <div class="field"><label for="f-type">Type</label><select id="f-type" name="type"><option value="">All</option>
     <% TYPES.forEach(function (t) { %><option value="<%= t %>" <%= q.type === t ? 'selected' : '' %>><%= label('inquiry_type', t) %></option><% }) %></select></div>
   <div class="field"><label for="f-status">Status</label><select id="f-status" name="status"><option value="">All</option>
+    <option value="open" <%= q.status === 'open' ? 'selected' : '' %>>All open (not closed)</option>
     <% STATUSES.forEach(function (s) { %><option value="<%= s %>" <%= q.status === s ? 'selected' : '' %>><%= label('inquiry_status', s) %></option><% }) %></select></div>
   <div class="field"><label for="f-pillar">Pillar</label><select id="f-pillar" name="pillar"><option value="">All</option>
     <% pillars.forEach(function (p) { %><option value="<%= p.pillar_id %>" <%= String(q.pillar) === String(p.pillar_id) ? 'selected' : '' %>><%= p.short_name %></option><% }) %></select></div>
-  <div class="field"><label for="f-owner">Owner</label><select id="f-owner" name="owner"><option value="">Anyone</option><option value="none" <%= q.owner === 'none' ? 'selected' : '' %>>Unassigned</option>
+  <div class="field"><label for="f-owner">Owner</label><select id="f-owner" name="owner"><option value="">Anyone</option>
+    <option value="me" <%= q.owner === 'me' ? 'selected' : '' %>>Me</option><option value="none" <%= q.owner === 'none' ? 'selected' : '' %>>Unassigned</option>
     <% staff.forEach(function (s) { %><option value="<%= s.user_id %>" <%= String(q.owner) === String(s.user_id) ? 'selected' : '' %>><%= s.full_name %></option><% }) %></select></div>
+  <div class="field"><label for="f-from">Received from</label><input id="f-from" type="date" name="from" value="<%= q.from || '' %>"></div>
+  <div class="field"><label for="f-to">to</label><input id="f-to" type="date" name="to" value="<%= q.to || '' %>"></div>
   <div class="field"><label for="f-spam">Spam</label><select id="f-spam" name="spam">
     <option value="">Hide spam</option><option value="show" <%= q.spam === 'show' ? 'selected' : '' %>>Show spam</option><option value="only" <%= q.spam === 'only' ? 'selected' : '' %>>Only spam</option></select></div>
   <label class="check"><input type="checkbox" name="overdue" value="1" <%= q.overdue === '1' ? 'checked' : '' %>> <span>Overdue only</span></label>
+  <% if (q.sort) { %><input type="hidden" name="sort" value="<%= sort %>"><input type="hidden" name="dir" value="<%= dir %>"><% } %>
   <div class="row"><button class="btn btn-sm" type="submit">Filter</button><a class="btn btn-ghost btn-sm" href="/admin/inquiries">Clear</a></div>
 </form>
 
-<p class="small muted"><%= inquiries.length %> inquir<%= inquiries.length === 1 ? 'y' : 'ies' %>. <span aria-hidden="true">✦</span> = suggested by AI, can be overridden.</p>
-<div class="table-wrap card flush"><table>
-  <thead><tr><th>Received</th><th>Name</th><th>Type</th><th>Pillar ✦</th><th>Likely value ✦</th><th>Status</th><th>Owner</th><th>Flags</th></tr></thead>
-  <tbody>
-  <% inquiries.forEach(function (i) { %>
-    <tr class="<%= i.overdue ? 'row-overdue' : '' %>">
-      <td><%= fmtDate(i.created_at) %><br><span class="small muted"><%= i.age %> business day<%= i.age === 1 ? '' : 's' %></span></td>
-      <td><a href="/admin/inquiries/<%= i.inquiry_id %>"><strong><%= i.full_name %></strong></a><br><span class="small muted"><%= i.organization || i.email %></span></td>
-      <td><%= label('inquiry_type', i.inquiry_type) %><% if (i.triage_type && i.triage_type !== i.inquiry_type) { %><br><span class="small muted">✦ <%= label('inquiry_type', i.triage_type) %>?</span><% } %></td>
-      <td><%= i.triage_pillar_name || '—' %></td>
-      <td><%= i.triage_value ? i.triage_value[0].toUpperCase() + i.triage_value.slice(1) : '—' %></td>
-      <td><span class="badge"><%= label('inquiry_status', i.status) %></span></td>
-      <td><%= i.owner_name || '' %><% if (!i.owner_name && i.suggested_owner_name) { %><span class="small muted">✦ <%= i.suggested_owner_name %>?</span><% } %><% if (!i.owner_name && !i.suggested_owner_name) { %><span class="small muted">Unassigned</span><% } %></td>
-      <td>
-        <% if (i.overdue) { %><span class="badge badge-bad"><span aria-hidden="true">!</span> Overdue</span><% } %>
-        <% if (i.triage_is_spam) { %><span class="badge badge-warn"><span aria-hidden="true">⚑</span> Spam?</span><% } %>
-      </td>
-    </tr>
-  <% }) %>
-  <% if (!inquiries.length) { %><tr><td colspan="8" class="center muted">No inquiries match these filters.</td></tr><% } %>
-  </tbody>
-</table></div>
-<%- include('../partials/admin-bottom') %>
+<form method="post" action="/admin/inquiries/bulk" id="bulk-form">
+  <%- include('../partials/csrf') %>
+  <input type="hidden" name="back" value="<%= current %>">
+  <% if (bulk) { %>
+  <div class="bulk-bar" role="region" aria-label="Bulk actions">
+    <span id="bulk-count" aria-live="polite">0 selected</span>
+    <label class="visually-hidden" for="bulk-action">Action</label>
+    <select id="bulk-action" name="action" class="input-sm">
+      <option value="assign">Assign owner…</option>
+      <option value="status">Set status…</option>
+      <option value="spam">Mark as spam</option>
+      <option value="not_spam">Mark as not spam</option>
+    </select>
+    <span data-bulk-for="assign"><label class="visually-hidden" for="bulk-owner">Owner</label>
+      <select id="bulk-owner" name="owner_id" class="input-sm"><option value="">Unassigned</option>
+        <% staff.filter(function (s) { return s.role !== 'viewer'; }).forEach(function (s) { %><option value="<%= s.user_id %>"><%= s.full_name %></option><% }) %></select></span>
+    <span data-bulk-for="status"><label class="visually-hidden" for="bulk-status">Status</label>
+      <select id="bulk-status" name="status" class="input-sm"><% STATUSES.forEach(function (s) { %><option value="<%= s %>"><%= label('inquiry_status', s) %></option><% }) %></select></span>
+    <button class="btn btn-sm" type="submit" data-bulk-btn disabled>Apply to selected</button>
+  </div>
+  <% } %>
+
+  <p class="small muted"><%= inquiries.length %> inquir<%= inquiries.length === 1 ? 'y' : 'ies' %>. <span aria-hidden="true">✦</span> = suggested by AI, can be overridden. Click a column heading to sort.</p>
+  <div class="table-wrap card flush"><table>
+    <thead><tr>
+      <% if (bulk) { %><th class="check-col"><label class="visually-hidden" for="select-all">Select all</label><input type="checkbox" id="select-all" data-select-all></th><% } %>
+      <%- sortHead('received', 'Received') %><%- sortHead('name', 'Name') %><%- sortHead('type', 'Type') %>
+      <th>Pillar ✦</th><%- sortHead('value', 'Likely value ✦') %><%- sortHead('status', 'Status') %><%- sortHead('owner', 'Owner') %><th>Flags</th></tr></thead>
+    <tbody>
+    <% inquiries.forEach(function (i) { %>
+      <tr class="<%= i.overdue ? 'row-overdue' : '' %>">
+        <% if (bulk) { %><td class="check-col"><label class="visually-hidden" for="sel-<%= i.inquiry_id %>">Select inquiry from <%= i.full_name %></label><input type="checkbox" id="sel-<%= i.inquiry_id %>" name="ids" value="<%= i.inquiry_id %>" data-row-check></td><% } %>
+        <td><%= fmtDate(i.created_at) %><br><span class="small muted"><%= i.age %> business day<%= i.age === 1 ? '' : 's' %></span></td>
+        <td><a href="/admin/inquiries/<%= i.inquiry_id %>"><strong><%= i.full_name %></strong></a><br><span class="small muted"><%= i.organization || i.email %></span></td>
+        <td><%= label('inquiry_type', i.inquiry_type) %><% if (i.triage_type && i.triage_type !== i.inquiry_type) { %><br><span class="small muted">✦ <%= label('inquiry_type', i.triage_type) %>?</span><% } %></td>
+        <td><%= i.triage_pillar_name || '—' %></td>
+        <td><%= i.triage_value ? i.triage_value[0].toUpperCase() + i.triage_value.slice(1) : '—' %></td>
+        <td><span class="badge"><%= label('inquiry_status', i.status) %></span></td>
+        <td><%= i.owner_name || '' %><% if (!i.owner_name && i.suggested_owner_name) { %><span class="small muted">✦ <%= i.suggested_owner_name %>?</span><% } %><% if (!i.owner_name && !i.suggested_owner_name) { %><span class="small muted">Unassigned</span><% } %></td>
+        <td>
+          <% if (i.overdue) { %><span class="badge badge-bad"><span aria-hidden="true">!</span> Overdue</span><% } %>
+          <% if (i.triage_is_spam) { %><span class="badge badge-warn"><span aria-hidden="true">⚑</span> Spam?</span><% } %>
+        </td>
+      </tr>
+    <% }) %>
+    <% if (!inquiries.length) { %><tr><td colspan="9" class="center muted">No inquiries match these filters.</td></tr><% } %>
+    </tbody>
+  </table></div>
+</form>
+<%- include('../partials/admin-bottom', { scripts: ['admin'] }) %>

@@ -20,6 +20,11 @@
   <div class="kpi card">
     <span class="kpi-num"><%= sinceWeek.n %></span><span class="kpi-label">Field entries this week</span>
   </div>
+  <a class="kpi card <%= removals.n ? 'kpi-alert' : '' %>" href="/admin/stories/requests">
+    <span class="kpi-num"><%= removals.n %></span>
+    <span class="kpi-label"><% if (removals.n) { %><span aria-hidden="true">!</span> <% } %>Photo/story removal requests</span>
+    <span class="small muted">Reply within 2 business days</span>
+  </a>
 </section>
 
 <div class="two-col">

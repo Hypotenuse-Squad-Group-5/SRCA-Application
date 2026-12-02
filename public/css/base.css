@@ -1,5 +1,5 @@
 /* =====================================================================
-   SRCA design system — shared by public site, field app and admin.
+   SR&C design system — shared by public site, field app and admin.
    Soft Solomon Islands-inspired palette: ocean blue, natural green and warm gold.
    All text/background pairs listed here pass WCAG AA (4.5:1+).
    ===================================================================== */
@@ -10,6 +10,8 @@
   --c-lagoon-tint: #EAF1F4;   /* soft blue backgrounds */
   --c-sunset: #E7C96F;        /* warm, muted gold — accent */
   --c-sunset-tint: #FBF6E8;   /* pale gold backgrounds */
+  --c-sunset-text: #7A5A00;   /* dark gold for TEXT — gold itself is too light to read (1.6:1); this is 5.6:1+ */
+  --c-navy: #01122f;           /* the logo's wordmark navy — brand bars, admin sidebar */
   --c-ink: #1b2629;           /* body text — 15:1 on white */
   --c-muted: #4d5c60;         /* secondary text — 6.9:1 on white */
   --c-line: #cfdadb;          /* borders */
@@ -137,6 +139,7 @@ th { font-size: .85rem; text-transform: uppercase; letter-spacing: .03em; color:
 }
 
 /* ---------- Brand mark (placeholder wordmark + icon) -------------- */
-.brand { display: inline-flex; align-items: center; gap: var(--s-2); text-decoration: none; color: var(--c-lagoon-dark); font-weight: 700; }
+.brand { display: inline-flex; align-items: center; gap: var(--s-2); text-decoration: none; color: var(--c-navy); font-weight: 700; }
 .brand img { width: 36px; height: 36px; }
+.brand img.brand-logo { width: min(240px, 70vw); height: auto; }   /* full logo (heart + name) */
 .brand-name { font-family: var(--f-head); font-size: 1.1rem; line-height: 1.1; }

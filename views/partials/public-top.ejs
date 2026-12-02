@@ -1,4 +1,4 @@
-<%- include('head', { title, css: ['public'], webFont: true }) %>
+<%- include('head', { title, css: ['public'], webFont: true, leaflet: typeof leaflet !== 'undefined' && leaflet }) %>
 <body class="public<%= lowData ? ' low-data' : '' %>">
 <a class="skip-link" href="#main">Skip to content</a>
 <% if (typeof previewId !== 'undefined' && previewId) { %>
@@ -6,7 +6,7 @@
 <% } %>
 <header class="site-header">
   <div class="container header-row">
-    <a class="brand" href="/" aria-label="Solomon Rise & Care home"><img class="public-logo" src="/img/srca-logo.png" alt="Solomon Rise & Care Association" width="2172" height="724"></a>
+    <a class="brand" href="/" aria-label="Solomon Rise & Care home"><img class="public-logo" src="/img/logo-480.png" alt="Solomon Rise & Care Association" width="480" height="96"></a>
     <%
       var links = [['/impact-map', 'Impact Map'], ['/accountability', 'Accountability'], ['/contact', 'Contact us']];
       var aboutLinks = [['/about', 'Our Story'], ['/our-work', 'Our Work'], ['/our-businesses', 'Our Businesses']];
