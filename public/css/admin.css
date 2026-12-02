@@ -90,3 +90,12 @@ pre { white-space: pre-wrap; font-size: .8rem; max-width: 420px; }
   .detail-grid, .two-col, .edit-grid { grid-template-columns: 1fr; }
   .dl div { grid-template-columns: 1fr; gap: 0; }
 }
+
+/* Consent editing */
+.consent-photo { width: 100%; max-width: 420px; aspect-ratio: 4/3; object-fit: cover; border-radius: 8px; margin-bottom: var(--s-4); }
+.story-quote { font-style: italic; background: var(--c-sand); padding: var(--s-3) var(--s-4); border-radius: 8px; }
+.person-edit { border: 1px solid var(--c-line); border-radius: 8px; padding: var(--s-3) var(--s-4); margin-bottom: var(--s-3); background: #fbfaf7; }
+.person-edit .field { margin-bottom: var(--s-2); }
+.remove-check span { color: var(--c-bad); font-weight: 600; }
+.add-people { margin-bottom: var(--s-4); }
+.add-people summary { cursor: pointer; font-weight: 600; min-height: var(--tap); display: flex; align-items: center; }

@@ -1,6 +1,10 @@
 <%- include('../partials/admin-top', { title }) %>
-<div class="page-head"><h1>Stories &amp; consent</h1>
-<p class="muted">Who agreed, and when. Withdrawing takes an item off the public site straight away. Photos of children always carry a guardian's name.</p></div>
+<div class="row-between page-head">
+  <div><h1>Stories &amp; consent</h1>
+  <p class="muted">Who agreed, and when. Withdrawing takes an item off the public site straight away. Photos of children always carry a guardian's name.</p></div>
+  <% if (can.admin(user)) { %><a class="btn btn-secondary btn-sm" href="/admin/stories/export.csv">Export consent register (CSV)</a>
+  <% } else { %><span class="small muted">Consent export: admins only</span><% } %>
+</div>
 
 <section aria-labelledby="st-h">
   <h2 id="st-h">Stories</h2>
@@ -12,7 +16,8 @@
         <td><a href="/admin/entries/<%= s.entry_id %>">E-<%= s.entry_id %></a> · <%= s.project_name %> · <%= fmtDate(s.entry_date) %><br><span class="small">“<%= (s.story_text || '').slice(0, 140) %><%= (s.story_text || '').length > 140 ? '…' : '' %>”</span></td>
         <td><% s.people.forEach(function (p) { %><div class="small"><strong><%= p.name %></strong><%= p.child ? ' (child — guardian: ' + p.guardian + ')' : '' %><br><span class="muted"><%= fmtDate(p.on) %>, recorded by <%= p.by %></span></div><% }) %></td>
         <td><% if (s.story_withdrawn_at) { %><span class="badge badge-bad"><span aria-hidden="true">✕</span> Withdrawn</span><% } else if (live) { %><span class="badge badge-ok"><span aria-hidden="true">✓</span> On public site</span><% } else { %><span class="badge"><%= label('review_status', s.review_status) %></span><% } %></td>
-        <td><% if (!s.story_withdrawn_at && can.edit(user)) { %>
+        <td><a class="btn btn-ghost btn-sm" href="/admin/stories/story/<%= s.entry_id %>/consent"><%= !s.story_withdrawn_at && can.edit(user) ? 'Edit consent' : 'View consent' %></a>
+          <% if (!s.story_withdrawn_at && can.edit(user)) { %>
           <form method="post" action="/admin/stories/story/<%= s.entry_id %>/withdraw"><%- include('../partials/csrf') %>
             <label class="visually-hidden" for="sr-<%= s.entry_id %>">Reason</label><input id="sr-<%= s.entry_id %>" type="text" name="reason" placeholder="Reason (optional)" class="input-sm">
             <button class="btn btn-danger btn-sm" type="submit">Withdraw</button></form><% } %></td>
@@ -35,7 +40,8 @@
         <td><span class="badge badge-ok"><span aria-hidden="true">✓</span> <%= label('consent_status', p.consent_status) %></span>
           <% p.people.forEach(function (x) { %><div class="small"><strong><%= x.name %></strong><%= x.child ? ' (child — guardian: ' + x.guardian + ')' : '' %>, <%= fmtDate(x.on) %></div><% }) %></td>
         <td><% if (p.withdrawn_at) { %><span class="badge badge-bad"><span aria-hidden="true">✕</span> Withdrawn</span><br><span class="small muted"><%= fmtDate(p.withdrawn_at) %> by <%= p.withdrawn_by_name %></span><% } else if (live) { %><span class="badge badge-ok"><span aria-hidden="true">✓</span> On public site</span><% } else { %><span class="badge"><%= label('review_status', p.review_status) %></span><% } %></td>
-        <td><% if (!p.withdrawn_at && can.edit(user)) { %>
+        <td><a class="btn btn-ghost btn-sm" href="/admin/stories/photo/<%= p.photo_id %>/consent"><%= !p.withdrawn_at && can.edit(user) ? 'Edit consent' : 'View consent' %></a>
+          <% if (!p.withdrawn_at && can.edit(user)) { %>
           <form method="post" action="/admin/stories/photo/<%= p.photo_id %>/withdraw"><%- include('../partials/csrf') %><button class="btn btn-danger btn-sm" type="submit">Withdraw</button></form><% } %></td>
       </tr>
     <% }) %>

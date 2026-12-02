@@ -1,0 +1,91 @@
+<%- include('../partials/admin-top', { title }) %>
+<%
+  var ro = !can.edit(user) || item.withdrawn_at;
+  var v = function (key, fallback) { return values && values[key] !== undefined ? values[key] : fallback; };
+  var checked = function (key, fallback) { return values ? values[key] === 'on' : fallback; };
+  var today = honiaraToday(), maxDate = latestToday();
+%>
+<p><a href="/admin/stories">← Stories &amp; consent</a></p>
+<div class="row-between page-head">
+  <h1>Edit consent · <%= kind === 'photo' ? 'Photo P-' + id : 'Story E-' + id %></h1>
+  <% if (item.withdrawn_at) { %><span class="badge badge-bad"><span aria-hidden="true">✕</span> Withdrawn <%= fmtDate(item.withdrawn_at) %></span><% } %>
+</div>
+<p class="muted"><a href="/admin/entries/<%= item.entry_id %>">Field entry E-<%= item.entry_id %></a> · <%= item.project_name %> · <%= fmtDate(item.entry_date) %></p>
+<% if (errors.length) { %><div class="alert alert-bad" role="alert"><strong>Not saved.</strong><ul><% errors.forEach(function (e) { %><li><%= e %></li><% }) %></ul></div><% } %>
+<% if (item.withdrawn_at) { %><div class="alert alert-warn">Withdrawn items can't be edited. The record below is kept for SRCA's files.</div><% } %>
+
+<div class="detail-grid">
+  <form method="post" action="/admin/stories/<%= kind %>/<%= id %>/consent" class="card">
+    <%- include('../partials/csrf') %>
+    <% if (kind === 'photo') { %>
+      <img src="/media/photo/<%= id %>" alt="Photo P-<%= id %>" class="consent-photo">
+      <div class="field">
+        <label for="consent_status">Consent status</label>
+        <% if (item.consent_status === 'no_people') { %>
+          <select id="consent_status" name="consent_status" <%= ro ? 'disabled' : '' %>>
+            <option value="no_people" <%= v('consent_status', 'no_people') === 'no_people' ? 'selected' : '' %>>No identifiable people</option>
+            <option value="consent_recorded" <%= v('consent_status', '') === 'consent_recorded' ? 'selected' : '' %>>Consent recorded — someone can be recognised</option>
+          </select>
+          <span class="hint">Spotted someone recognisable? Choose “Consent recorded” and add their name below.</span>
+        <% } else { %>
+          <p><span class="badge badge-ok"><span aria-hidden="true">✓</span> Consent recorded</span></p>
+          <span class="hint">If consent no longer stands, use <strong>Withdraw</strong> on the Stories &amp; consent page.</span>
+        <% } %>
+      </div>
+    <% } else { %>
+      <p class="story-quote">“<%= item.story_text %>”</p>
+    <% } %>
+
+    <fieldset class="field">
+      <legend>People who agreed</legend>
+      <% if (!people.length) { %><p class="muted small">No one recorded yet.</p><% } %>
+      <% people.forEach(function (p) { var k = p.consent_id; %>
+        <div class="person-edit">
+          <div class="field"><label for="name_<%= k %>">Full name</label><input id="name_<%= k %>" name="name_<%= k %>" type="text" value="<%= v('name_' + k, p.person_name) %>" <%= ro ? 'readonly' : '' %>></div>
+          <label class="check"><input type="checkbox" name="child_<%= k %>" <%= checked('child_' + k, p.is_child) ? 'checked' : '' %> <%= ro ? 'disabled' : '' %>> <span>Child (under 18)</span></label>
+          <div class="field"><label for="guardian_<%= k %>">Parent or guardian (required for a child)</label><input id="guardian_<%= k %>" name="guardian_<%= k %>" type="text" value="<%= v('guardian_' + k, p.guardian_name || '') %>" <%= ro ? 'readonly' : '' %>></div>
+          <div class="field"><label for="date_<%= k %>">Consent date</label><input id="date_<%= k %>" name="date_<%= k %>" type="date" max="<%= maxDate %>" value="<%= v('date_' + k, p.consented_on) %>" <%= ro ? 'readonly' : '' %>></div>
+          <p class="small muted">Recorded by <%= p.recorded_by_name %></p>
+          <% if (!ro) { %><label class="check remove-check"><input type="checkbox" name="remove_<%= k %>" <%= checked('remove_' + k, false) ? 'checked' : '' %>> <span>Remove this person</span></label><% } %>
+        </div>
+      <% }) %>
+    </fieldset>
+
+    <% if (!ro) { %>
+    <details class="add-people" <%= people.length && !(values && values.name_new1) ? '' : 'open' %>>
+      <summary><span aria-hidden="true">＋&nbsp;</span>Add a person who was missed</summary>
+      <% [1, 2, 3].forEach(function (n) { %>
+        <div class="person-edit">
+          <div class="field"><label for="name_new<%= n %>">New person <%= n %> — full name</label><input id="name_new<%= n %>" name="name_new<%= n %>" type="text" value="<%= v('name_new' + n, '') %>"></div>
+          <label class="check"><input type="checkbox" name="child_new<%= n %>" <%= checked('child_new' + n, false) ? 'checked' : '' %>> <span>Child (under 18)</span></label>
+          <div class="field"><label for="guardian_new<%= n %>">Parent or guardian</label><input id="guardian_new<%= n %>" name="guardian_new<%= n %>" type="text" value="<%= v('guardian_new' + n, '') %>"></div>
+          <div class="field"><label for="date_new<%= n %>">Consent date</label><input id="date_new<%= n %>" name="date_new<%= n %>" type="date" max="<%= maxDate %>" value="<%= v('date_new' + n, today) %>"></div>
+        </div>
+      <% }) %>
+      <p class="small muted">Leave a name blank to skip that row.</p>
+    </details>
+    <div class="field"><label for="note">Why the change? (optional, saved in the history)</label><input id="note" name="note" type="text" value="<%= v('note', '') %>" placeholder="e.g. Name misspelled by field worker"></div>
+    <button class="btn" type="submit">Save consent</button>
+    <% } else if (!can.edit(user)) { %><p class="muted">Viewers can't edit consent.</p><% } %>
+  </form>
+
+  <section class="card" aria-labelledby="hist-h">
+    <h2 id="hist-h">Change history</h2>
+    <% if (!history.length) { %><p class="muted">No edits since it was recorded in the field.</p><% } %>
+    <ul class="timeline">
+      <% history.forEach(function (h) { %>
+        <li><strong><%= h.full_name %></strong> <span class="small muted"><%= fmtDateTime(h.created_at) %></span>
+          <% if (h.detail.note) { %><p class="small">“<%= h.detail.note %>”</p><% } %>
+          <details class="small"><summary>Before → after</summary>
+            <% ['before', 'after'].forEach(function (side) { var s = h.detail[side] || {}; %>
+              <p><strong><%= side === 'before' ? 'Before' : 'After' %>:</strong> <%= label('consent_status', s.consent_status) %><br>
+              <% (s.people || []).forEach(function (p) { %>• <%= p.name %><%= p.child ? ' (child — guardian: ' + p.guardian + ')' : '' %>, <%= p.on %><br><% }) %>
+              <% if (!(s.people || []).length) { %>• nobody<% } %></p>
+            <% }) %>
+          </details>
+        </li>
+      <% }) %>
+    </ul>
+  </section>
+</div>
+<%- include('../partials/admin-bottom') %>
