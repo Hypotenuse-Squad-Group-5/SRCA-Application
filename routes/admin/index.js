@@ -35,6 +35,7 @@ router.get('/', async (req, res) => {
 
 router.use('/inquiries', require('./inquiries'));
 router.use('/entries', require('./entries'));
+router.use('/metrics', require('./metrics'));
 router.use('/content', require('./content'));
 router.use('/stories', require('./stories'));
 router.use('/ai-update', require('./aiUpdate'));

@@ -11,6 +11,7 @@
         ['/admin', 'Dashboard', ['admin','editor','viewer']],
         ['/admin/inquiries', 'Inquiries', ['admin','editor','viewer']],
         ['/admin/entries', 'Field entries', ['admin','editor','viewer']],
+        ['/admin/metrics', 'Public metrics', ['admin','editor','viewer']],
         ['/admin/content', 'Content', ['admin','editor','viewer']],
         ['/admin/stories', 'Stories & consent', ['admin','editor','viewer']],
         ['/admin/ai-update', 'AI donor updates', ['admin','editor']],
@@ -32,7 +33,7 @@
       <p class="small"><strong><%= user.full_name %></strong><br><span class="badge badge-info"><%= label('role', user.role) %></span><% if (user.role === 'viewer') { %> <span class="small">read only</span><% } %></p>
       <p class="small"><a href="/" target="_blank" rel="noopener">View public site</a></p>
       <p class="small"><a href="/privacy">Privacy Policy</a></p>
-      <% if (user.role === 'admin') { %><p class="small"><a href="/field">Open the field app</a></p><% } %>
+      <% if (user.role === 'admin') { %><p class="small"><a href="/field/login">Field login</a></p><% } %>
       <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit">Log out</button></form>
     </div>
   </aside>

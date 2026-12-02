@@ -4,6 +4,7 @@
     <% var openConflicts = entries.filter(function (e) { return e.conflict_open; }).length; %>
     <% if (openConflicts) { %><span class="badge badge-bad"><span aria-hidden="true">!</span> <%= openConflicts %> conflict<%= openConflicts === 1 ? '' : 's' %> need attention</span><% } %>
     <% if (counts.pending) { %><span class="badge badge-info"><span aria-hidden="true">◷</span> <%= counts.pending %> waiting for review</span><% } %>
+    <% if (can.admin(user)) { %><a class="btn btn-secondary btn-sm" href="/admin/entries/export.csv?status=<%= tab %><%= keep ? '&' + keep : '' %>">Export CSV</a><% } %>
   </div></div>
 <nav class="tabs" aria-label="Review status">
   <% TABS.forEach(function (t) { %>

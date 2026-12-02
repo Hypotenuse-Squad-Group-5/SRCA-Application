@@ -9,7 +9,8 @@
     <div id="offline-note" class="alert alert-warn" hidden role="status"><strong>No signal.</strong> Signing in needs a connection. Work saved on this phone is safe.</div>
 
     <% if (step === 'password') { %>
-      <h1 class="auth-title">Staff login</h1>
+      <h1 class="auth-title"><%= inApp ? 'Field login' : 'Admin login' %></h1>
+      <% if (!inApp) { %><p class="small muted">For SR&amp;C office staff. Recording work in the field? <a href="/field/login">Go to the field login</a></p><% } %>
       <% if (signedOut) { %><div class="alert alert-ok" role="status"><strong>You're signed out.</strong> Any unfinished work stays saved on this phone for its owner.</div><% } %>
       <% if (error) { %><div class="alert alert-bad" role="alert"><strong>Not signed in.</strong> <%= error %></div><% } %>
       <form method="post" action="<%= base %>" novalidate>
