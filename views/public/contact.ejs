@@ -8,28 +8,48 @@
   var inv = function (k) { return errors[k] ? 'aria-invalid="true" aria-describedby="err-' + k + '"' : ''; };
   var indiv = values.is_individual !== undefined ? values.is_individual : ['', 'donor', 'volunteer', 'other'].includes(values.inquiry_type || '');
 %>
-<%- include('../partials/page-hero', { title: 'Contact us', lead: "Talk to a real person. Call, text, WhatsApp or email — or send the form and we'll reply." }) %>
+<%- include('../partials/page-hero', { title: 'Contact us', lead: "Talk to a real person at SR&C. Call, text, WhatsApp or email us, or send the form and we'll reply." }) %>
+<% var team = contentHelpers.people(page.people); var replyDays = page.reply_days || 5; var mainEmail = (team.find(function (p) { return p.email; }) || {}).email; %>
 
 <section class="section"><div class="container contact-grid">
-  <aside class="stack" aria-labelledby="people-h">
-    <% if (!lowData) { %><%- include('../partials/photo', { name: 'field-officers', cls: 'contact-photo', sizes: '(min-width: 900px) 360px, 100vw' }) %><% } %>
-    <h2 id="people-h" class="h3">Our team</h2>
-    <% contentHelpers.rows(page.people).forEach(function (p) { var tel = (p[2] || '').replace(/[^\d+]/g, ''); %>
-    <div class="card contact-card">
-      <p><strong><%= p[0] %></strong><br><span class="muted"><%= p[1] %></span></p>
-      <ul class="contact-actions">
-        <li><a class="btn btn-secondary btn-block" href="tel:<%= tel %>"><span aria-hidden="true">☎</span> Call <%= p[2] %></a></li>
-        <li><a class="btn btn-secondary btn-block" href="sms:<%= tel %>"><span aria-hidden="true">✉</span> Text</a></li>
-        <li><a class="btn btn-secondary btn-block" href="https://wa.me/<%= tel.replace('+', '') %>" rel="noopener"><span aria-hidden="true">◎</span> WhatsApp</a></li>
-        <li><a class="btn btn-secondary btn-block" href="mailto:<%= p[3] %>"><span aria-hidden="true">@</span> Email</a></li>
-      </ul>
-    </div>
-    <% }) %>
-    <p class="small"><%= page.office %></p>
+  <aside class="contact-side" aria-labelledby="people-h">
+    <% if (!lowData) { %><%- include('../partials/photo', { name: 'field-officers', cls: 'contact-photo', sizes: '(min-width: 900px) 380px, 100vw' }) %><% } %>
+    <h2 id="people-h" class="h3">Talk to a person</h2>
+    <ul class="contact-people">
+      <% team.forEach(function (p) { %>
+      <li class="contact-person">
+        <h3 class="contact-role"><%= p.name || p.role %></h3>
+        <% if (p.name && p.role) { %><p class="small muted"><%= p.role %></p><% } %>
+        <% if (p.phone) { %><p class="contact-phone"><a href="tel:<%= p.tel %>"><%= p.phone %></a></p><% } %>
+        <ul class="contact-actions" aria-label="Ways to reach <%= p.name || p.role %>">
+          <% if (p.tel) { %>
+          <li><a class="btn btn-secondary btn-sm btn-block" href="tel:<%= p.tel %>"><span aria-hidden="true">☎</span> Call</a></li>
+          <li><a class="btn btn-secondary btn-sm btn-block" href="sms:<%= p.tel %>"><span aria-hidden="true">✉</span> Text</a></li>
+          <li><a class="btn btn-secondary btn-sm btn-block" href="https://wa.me/<%= p.tel.replace('+', '') %>" rel="noopener"><span aria-hidden="true">◎</span> WhatsApp</a></li>
+          <% } %>
+          <% if (p.email) { %><li><a class="btn btn-secondary btn-sm btn-block" href="mailto:<%= p.email %>"><span aria-hidden="true">@</span> Email</a></li><% } %>
+        </ul>
+      </li>
+      <% }) %>
+    </ul>
+
+    <dl class="contact-facts">
+      <% if (mainEmail) { %><div><dt>Email</dt><dd><a href="mailto:<%= mainEmail %>"><%= mainEmail %></a></dd></div><% } %>
+      <% if (page.office) { %><div><dt>Office</dt><dd><%= page.office %></dd></div><% } %>
+      <div><dt>Time zone</dt><dd>Solomon Islands time (UTC+11): 18 hours ahead of Utah, 17 in summer.</dd></div>
+      <div><dt>Replies</dt><dd>Within <%= replyDays %> business days, from a named person.</dd></div>
+    </dl>
+    <p class="small">About a photo or story of you or your child? <a href="/privacy/remove?from=/contact">Ask us to remove it</a>.</p>
   </aside>
 
   <div class="card form-card">
     <h2>Send us a message</h2>
+    <ol class="next-steps" aria-label="What happens next">
+      <li><strong>You send it.</strong> It goes straight to our team, not a mailing list.</li>
+      <li><strong>A real person reads it</strong> and it gets one named owner at SR&amp;C.</li>
+      <li><strong>They reply within <%= replyDays %> business days</strong> by email or phone.</li>
+    </ol>
+    <p class="small muted">There's no payment or donation on this site. Talking first means we can point your help where it's needed most.</p>
     <% if (Object.keys(errors).length) { %>
       <div class="alert alert-bad" role="alert" tabindex="-1" id="error-summary">
         <p><strong>Please fix <%= Object.keys(errors).length %> thing<%= Object.keys(errors).length > 1 ? 's' : '' %>:</strong></p>

@@ -1,12 +1,13 @@
 <%- include('../partials/admin-top', { title }) %>
 <div class="page-head"><h1>Users &amp; roles</h1>
+<p class="muted">Resetting someone signs them out everywhere. Changing a role takes effect on their next click.</p>
 <p class="muted"><strong>Admin</strong> does everything · <strong>Editor</strong> edits and publishes content, works inquiries and entries · <strong>Viewer</strong> reads only · <strong>Field</strong> uses the field app only.</p></div>
 
 <% if (reveal) { %>
   <div class="alert alert-info" role="alert">
-    <p><strong>Give these to <%= reveal.username %> in person or by phone. They are shown only once.</strong></p>
+    <p><strong>Give this to <%= reveal.username %> in person or by phone. It is shown only once.</strong></p>
     <p>Temporary password: <code class="big-code"><%= reveal.password %></code></p>
-    <% if (reveal.secret) { %><p>Authenticator key (add as “SR&amp;C” in Google/Microsoft Authenticator → “Enter a setup key”): <code class="big-code"><%= reveal.secret %></code></p><% } %>
+    <p class="small">It works for <%= tempHours %> hours. When they sign in with it they choose their own password<%= reveal.newApp ? ' and scan a QR code into an authenticator app (Google or Microsoft Authenticator) on their phone' : '' %>. You won't know either.</p>
   </div>
 <% } %>
 
@@ -25,13 +26,13 @@
           <label class="check small"><input type="checkbox" name="is_active" <%= u.is_active ? 'checked' : '' %>> Active</label>
           <button class="btn btn-secondary btn-sm" type="submit">Save</button>
         </form>
-        <span class="small muted"><%= u.has_mfa ? '✓ MFA set up' : '! No MFA' %></span>
+        <span class="small muted"><% if (u.demo_mfa) { %><strong>! Demo sign-in</strong> (blocked on the live site; reset it)<% } else if (u.must_change_password || !u.has_mfa) { %>Waiting for first sign-in<% if (u.temp_password_expires_at) { %> · temporary password <%= new Date(u.temp_password_expires_at) < new Date() ? 'expired' : 'expires ' + fmtDateTime(u.temp_password_expires_at) %><% } %><% } else { %>✓ Authenticator set up<% } %></span>
       </td>
       <td class="small"><%= u.last_login_at ? fmtDateTime(u.last_login_at) : 'Never' %></td>
       <td>
         <form method="post" action="/admin/users/<%= u.user_id %>/reset" class="stack-xs"><%- include('../partials/csrf') %>
-          <button class="btn btn-ghost btn-sm" type="submit" name="mfa" value="no">New password</button>
-          <button class="btn btn-ghost btn-sm" type="submit" name="mfa" value="yes">New password + authenticator</button>
+          <button class="btn btn-ghost btn-sm" type="submit" name="mfa" value="no">Reset password</button>
+          <button class="btn btn-ghost btn-sm" type="submit" name="mfa" value="yes">Reset password + authenticator</button>
         </form>
       </td>
     </tr>
@@ -49,7 +50,7 @@
     <div class="field"><label for="n-role">Role</label><select id="n-role" name="role"><% ROLES.forEach(function (r) { %><option value="<%= r %>" <%= r === 'field' ? 'selected' : '' %>><%= label('role', r) %></option><% }) %></select></div>
     <div class="field"><label for="n-title">Job title</label><input id="n-title" name="job_title" type="text"></div>
     <div class="field"><label for="n-loc">Based in</label><input id="n-loc" name="base_location" type="text" placeholder="e.g. Auki, Malaita"></div>
-    <div class="span-2"><button class="btn" type="submit">Add user</button> <span class="small muted">A temporary password and authenticator key are shown once.</span></div>
+    <div class="span-2"><button class="btn" type="submit">Add user</button> <span class="small muted">You'll see a temporary password once. They set up their own password and authenticator app at first sign-in.</span></div>
   </form>
 </section>
 <%- include('../partials/admin-bottom') %>

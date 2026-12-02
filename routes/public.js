@@ -14,8 +14,9 @@ const map = require('../lib/map');
 const fx = require('../lib/fx');
 const { UPLOAD_DIR } = require('../lib/uploads');
 const mailer = require('../lib/mailer');
-const { getPublished, lines, rows, paragraphs } = require('../lib/content');
-const { GIVING_RANGES, COUNTRIES, LABELS } = require('../lib/format');
+const { getPublished, lines, rows, paragraphs, people } = require('../lib/content');
+const fmt = require('../lib/format');
+const { GIVING_RANGES, COUNTRIES, LABELS } = fmt;
 const { PHOTOS, PILLAR_PHOTO, HOME_OPENING_PHOTO, PAGE_PHOTO, PILLAR_GALLERY, BUSINESS_PHOTO } = require('../lib/photos');
 
 const router = express.Router();
@@ -26,7 +27,7 @@ const isStaff = req => ['admin', 'editor', 'viewer'].includes(req.session.user?.
 router.use(async (req, res, next) => {
   if (req.path.startsWith('/media/')) return next();
   res.locals.webFont = true;
-  res.locals.contentHelpers = { lines, rows, paragraphs };
+  res.locals.contentHelpers = { lines, rows, paragraphs, people };
   res.locals.PHOTOS = PHOTOS;
   res.locals.PILLAR_PHOTO = PILLAR_PHOTO;
   res.locals.HOME_OPENING_PHOTO = HOME_OPENING_PHOTO;
@@ -35,7 +36,7 @@ router.use(async (req, res, next) => {
   res.locals.previewId = isStaff(req) && /^\d+$/.test(req.query.preview || '') ? Number(req.query.preview) : null;
   const contact = await getPublished('contact');
   const about = await getPublished('about');
-  res.locals.footer = { people: rows(contact.people), office: contact.office, legal: about.legal_status, replyDays: contact.reply_days || 5 };
+  res.locals.footer = { people: people(contact.people), office: contact.office, legal: about.legal_status, replyDays: contact.reply_days || 5 };
   next();
 });
 
@@ -43,7 +44,10 @@ const pillarsQ = () => db.many('SELECT * FROM pillars WHERE is_active ORDER BY s
 const resultsQ = () => db.many('SELECT * FROM public_results ORDER BY sort_order');
 
 // Approved, consented, not-withdrawn photos only.
-const PUBLIC_PHOTO = `ph.withdrawn_at IS NULL AND e.review_status = 'approved'`;
+// A photo is public only if its entry is approved, it isn't withdrawn, AND it
+// was already there when the entry was approved (security review H1: a photo
+// added later never skips review). Use with photos "ph" joined to entries "e".
+const PUBLIC_PHOTO = `ph.withdrawn_at IS NULL AND e.review_status = 'approved' AND (e.reviewed_at IS NULL OR ph.created_at <= e.reviewed_at)`;
 async function featuredStory(pillarId = null) {
   return db.one(`
     SELECT e.entry_id, e.story_text, e.entry_date, p.name AS project_name, p.place_name, pl.name AS pillar_name,
@@ -61,11 +65,13 @@ async function mapPins() {
     SELECT p.project_id AS id, p.name AS label, p.kind, p.summary, p.place_name, p.latitude::float AS lat, p.longitude::float AS lng,
            pl.slug AS pillar_slug, pl.short_name AS pillar_name,
            le.entry_date AS latest_date, le.entry_type AS latest_type, le.people_served AS latest_people, le.employees AS latest_employees,
-           le.note AS latest_note, le.photo_id
+           le.photo_id
     FROM projects p JOIN pillars pl ON pl.pillar_id = p.pillar_id
     LEFT JOIN LATERAL (
-      SELECT e.entry_date, e.entry_type, e.people_served, e.employees, CASE WHEN e.source = 'field' THEN e.note END AS note,
-        (SELECT ph.photo_id FROM photos ph WHERE ph.entry_id = e.entry_id AND ph.withdrawn_at IS NULL LIMIT 1) AS photo_id
+      -- No field notes here: notes are written for the office and can hold
+      -- personal details, so they never reach the public site (review M4).
+      SELECT e.entry_date, e.entry_type, e.people_served, e.employees,
+        (SELECT ph.photo_id FROM photos ph WHERE ph.entry_id = e.entry_id AND ${PUBLIC_PHOTO} ORDER BY ph.photo_id LIMIT 1) AS photo_id
       FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved'
       ORDER BY e.entry_date DESC, e.entry_id DESC LIMIT 1) le ON TRUE
     WHERE p.is_active AND pl.is_active AND le.entry_date IS NOT NULL ORDER BY pl.sort_order, p.name`);
@@ -257,37 +263,35 @@ router.post('/contact', inquiryLimiter, async (req, res) => {
 
   const staff = await db.many("SELECT user_id, full_name, role FROM staff_users WHERE is_active AND role IN ('admin','editor')");
   let triage = { type: null, pillar_id: null, value: null, is_spam: null, owner_id: null };
+  try { triage = ai.triage({ ...v }, pillars, staff); } catch (err) { if (!(err instanceof ai.AiUnavailable)) throw err; }
 
   const inquiryId = await db.tx(async c => {
-    // Repeat submitters: one contact per email address.
+    // Repeat submitters: one contact per email address. A public form must
+    // never CHANGE a saved contact (anyone who knows an email address could
+    // rename that person), so we only fill in details that were blank. What
+    // this person typed is kept on the inquiry (submitted_details) and staff
+    // see it there if it differs.
+    const submitted = { full_name: v.full_name, phone: v.phone || null, organization: v.is_individual ? null : v.organization || null,
+      org_role: v.is_individual ? null : v.org_role || null, country_region: v.country_region };
     const contact = (await c.query(`
       INSERT INTO contacts (full_name, email, phone, organization, org_role, country_region, newsletter_opt_in)
       VALUES ($1,$2,$3,$4,$5,$6,$7)
-      ON CONFLICT (email) DO UPDATE SET full_name = EXCLUDED.full_name, phone = COALESCE(EXCLUDED.phone, contacts.phone),
-        organization = COALESCE(EXCLUDED.organization, contacts.organization), org_role = COALESCE(EXCLUDED.org_role, contacts.org_role),
-        country_region = EXCLUDED.country_region, newsletter_opt_in = contacts.newsletter_opt_in OR EXCLUDED.newsletter_opt_in
+      ON CONFLICT (email) DO UPDATE SET phone = COALESCE(contacts.phone, EXCLUDED.phone),
+        organization = COALESCE(contacts.organization, EXCLUDED.organization), org_role = COALESCE(contacts.org_role, EXCLUDED.org_role),
+        country_region = COALESCE(contacts.country_region, EXCLUDED.country_region),
+        newsletter_opt_in = contacts.newsletter_opt_in OR EXCLUDED.newsletter_opt_in
       RETURNING contact_id`,
-      [v.full_name, v.email, v.phone || null, v.is_individual ? null : v.organization || null, v.is_individual ? null : v.org_role || null, v.country_region, v.newsletter])).rows[0];
+      [submitted.full_name, v.email, submitted.phone, submitted.organization, submitted.org_role, submitted.country_region, v.newsletter])).rows[0];
     const inq = (await c.query(`
       INSERT INTO inquiries (contact_id, inquiry_type, giving_range, university_program, message, consent_to_contact, source_page,
-        triage_type, triage_pillar_id, triage_value, triage_is_spam, suggested_owner_id)
-      VALUES ($1,$2,$3,$4,$5,TRUE,$6,$7,$8,$9,$10,$11) RETURNING inquiry_id`,
+        triage_type, triage_pillar_id, triage_value, triage_is_spam, suggested_owner_id, submitted_details)
+      VALUES ($1,$2,$3,$4,$5,TRUE,$6,$7,$8,$9,$10,$11,$12) RETURNING inquiry_id`,
       [contact.contact_id, v.inquiry_type, v.giving_range, v.university_program, v.message.slice(0, 5000), v.source_page,
-       triage.type, triage.pillar_id, triage.value, triage.is_spam, triage.owner_id])).rows[0];
+       triage.type, triage.pillar_id, triage.value, triage.is_spam, triage.owner_id, submitted])).rows[0];
     for (const p of v.pillars) await c.query('INSERT INTO inquiry_pillars VALUES ($1,$2)', [inq.inquiry_id, p]);
     for (const s of v.support_types) await c.query('INSERT INTO inquiry_support_types VALUES ($1,$2)', [inq.inquiry_id, s]);
     return inq.inquiry_id;
   });
-
-  // Save the inquiry before any external AI call so a provider failure cannot lose it.
-  try {
-    triage = await ai.triage({ ...v }, pillars, staff);
-    await db.query(`UPDATE inquiries SET triage_type=$2, triage_pillar_id=$3, triage_value=$4,
-      triage_is_spam=$5, suggested_owner_id=$6 WHERE inquiry_id=$1 AND NOT COALESCE(triage_by_staff, false)`,
-      [inquiryId, triage.type, triage.pillar_id, triage.value, triage.is_spam, triage.owner_id]);
-  } catch (err) {
-    if (!(err instanceof ai.AiUnavailable)) console.error('Could not save AI suggestions for inquiry', inquiryId);
-  }
 
   const owner = staff.find(s => s.user_id === triage.owner_id) || null;
   const replyDays = res.locals.footer.replyDays;
@@ -311,7 +315,7 @@ const KINDS = { photo: 'A photo', story: 'A story', not_sure: 'Not sure' };
 const removalLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: true, legacyHeaders: false,
   handler: (req, res) => res.status(429).render('public/error', { title: 'Please wait', message: 'Too many requests from this connection. Please try again in an hour, or call our office.' }) });
 
-const safeFrom = v => (String(v || '').startsWith('/') && !String(v).startsWith('//') ? String(v).slice(0, 300) : '');
+const safeFrom = v => (fmt.isLocalPath(String(v || '')) ? String(v) : '');
 
 router.get('/privacy/remove', (req, res) => {
   res.render('public/remove-request', {
@@ -362,16 +366,17 @@ router.post('/preferences/low-data', (req, res) => {
   const on = req.body.lowdata === '1';
   res.cookie('lowdata', on ? '1' : '0', { maxAge: 365 * 24 * 60 * 60 * 1000, httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' });
   const back = String(req.body.back || '/');
-  res.redirect(back.startsWith('/') && !back.startsWith('//') ? back : '/');
+  res.redirect(fmt.isLocalPath(back) ? back : '/');
 });
 
 // ---- Photos ---------------------------------------------------------------
 // Public visitors only see approved, non-withdrawn photos. Staff see all.
 router.get('/media/photo/:id', async (req, res, next) => {
-  const ph = await db.one(`SELECT ph.file_name, ph.withdrawn_at, e.review_status FROM photos ph JOIN field_entries e ON e.entry_id = ph.entry_id WHERE ph.photo_id = $1`, [Number(req.params.id)]);
+  if (!/^\d{1,9}$/.test(req.params.id)) return next();
+  const ph = await db.one(`SELECT ph.file_name, (${PUBLIC_PHOTO}) AS is_public FROM photos ph JOIN field_entries e ON e.entry_id = ph.entry_id WHERE ph.photo_id = $1`, [Number(req.params.id)]);
   if (!ph) return next();
   const staff = isStaff(req);
-  if (!staff && (ph.withdrawn_at || ph.review_status !== 'approved')) return res.status(404).end();
+  if (!staff && !ph.is_public) return res.status(404).end();
   const file = path.join(UPLOAD_DIR, path.basename(ph.file_name));
   if (!fs.existsSync(file)) return res.status(404).end();
   res.set('Cache-Control', staff ? 'private, no-store' : 'public, max-age=86400');

@@ -120,13 +120,16 @@ db/05_rename_sr_and_c.sql
 db/06_story_consent_confirmation.sql
 db/07_inquiry_overdue_reminders.sql
 db/08_business_profiles.sql
+db/09_account_security.sql
 ```
 
 (Alphabetical order is the right order. It's what `db/reset.js` does locally.)
 
 > `02_seed.sql` creates **demo staff accounts with a known password**
-> (`Intex2026!`) and a **shared demo MFA key**. That's fine for the Friday demo.
-> For real use, step 10 replaces them.
+> (`Intex2026!`) and a **shared demo MFA key**, both published in this repo.
+> On the live site (`NODE_ENV=production`) **those accounts are refused at
+> sign-in**, so nobody who has read the README can get in. To get the first
+> admin in on a fresh database, see step 10, "First admin on a new database".
 
 ---
 
@@ -200,6 +203,7 @@ Environment properties**.
 | `APP_URL` | `https://<your domain>` | Used in staff email links |
 | `AI_MODE` | `mock` | `mock` = built-in stand-in; see README "AI" |
 | `UPLOAD_DIR` | `/var/app/uploads` | **Important. See section 14.** |
+| `DB_SSL_CA` | `/etc/pki/rds/global-bundle.pem` | Lets the app check it's really talking to RDS. `.ebextensions/rds-ca.config` downloads the file |
 | `AWS_REGION` | the SES region, e.g. `us-east-1` | Only needed for email (step 9) |
 | `SES_FROM_EMAIL` | the verified sender, e.g. `hello@<domain>` | Only needed for email |
 
@@ -211,6 +215,11 @@ Environment properties**.
 | `SESSION_SECRET` | `srandc/session-secret` |
 
 **Never add:** `MFA_DEV_BYPASS_CODE`, `ALLOW_REMOTE_RESET`.
+(`MFA_DEV_BYPASS_CODE` is ignored in production and with any non-local database anyway.)
+
+**Leave out unless you need them:**
+- `TRUST_PROXY`: the app already works out the visitor's real address behind the load balancer.
+- `ALLOW_DEMO_LOGINS=yes`: an emergency switch that lets the published demo accounts sign in on the live site. Use it only to get back in and reset accounts, then **delete it**.
 
 Click **Apply**. The environment restarts with the new settings.
 
@@ -276,18 +285,56 @@ To switch sending on:
 
 ## 10. After the first deploy: lock it down
 
-Before real people use it:
-- [ ] Sign in as `admin` and go to **Admin → Users**:
-  - give every real staff member their own account;
-  - **reset every demo password**;
-  - **reset MFA**, so each person scans their own authenticator code;
-  - deactivate the demo accounts you don't need.
-- [ ] Delete the demo field entries and demo inquiries, or start from an RDS
-      database loaded with only `01` + the migrations + the real content.
-- [ ] Confirm `MFA_DEV_BYPASS_CODE` is **not** an environment property.
-- [ ] Set `srandc-db-sg` to accept 5432 **only** from the Beanstalk security group,
-      and RDS *Public access* = **No**.
-- [ ] Confirm photo consent with SR&C (see `lib/photos.js`).
+### How staff accounts work
+- An admin adds a person in **Admin → Users** and sees **only a temporary password**
+  (it works for 72 hours). The admin passes it on in person or by phone.
+- At first sign-in the person **chooses their own password** and **scans a QR code** into
+  Google or Microsoft Authenticator. They then type one code to prove it works.
+  The admin never knows either.
+- **Reset password** gives a new temporary password and keeps their authenticator.
+  **Reset password + authenticator** is for a lost phone: they scan a new QR code.
+- Both resets sign that person out everywhere. Changing someone's role takes effect on their next click.
+- Anyone can change their own password: **Change password** in the admin menu, or
+  **Account → Change my password** in the field app.
+
+### A site that already has the demo accounts (the student team's AWS site)
+The live site refuses the published demo sign-in. **Before** you deploy update 8 (or
+any later version), while the old version is still running:
+1. Sign in as `admin` on the live site. Go to **Admin → Users**.
+2. For **every account that will be used** (including `joseph` or `peter` if you demo
+   the field app), click **New password + authenticator**. Write down each temporary
+   password and authenticator key it shows, and add each key to the phone that person
+   (or your demo team) will use.
+3. Do your own `admin` account **last**, and add its new key to your phone before leaving the page.
+4. Deactivate the demo accounts nobody needs.
+5. Now deploy. After update 8, those accounts just sign in normally.
+
+Forgot to do it first and now nobody can sign in? Two ways back in:
+- **Emergency switch:** add the environment property `ALLOW_DEMO_LOGINS` = `yes`, sign in
+  as `admin` with the demo password, reset every account in **Admin → Users**, then
+  **remove** `ALLOW_DEMO_LOGINS`.
+- **reset-login script:** see the next part.
+
+### First admin on a new database
+On a database loaded from `02_seed.sql`, give the admin account a temporary password
+from any computer that can reach the database, with the same `DB_*` settings as
+Beanstalk:
+```
+npm run reset-login -- admin
+```
+It prints a temporary password. Sign in with it on the live site and set your own
+password and authenticator. Then add the real staff in **Admin → Users**, and
+deactivate every demo account. (Reaching a private RDS database is the same as in step 3.)
+
+### Checklist before real people use it
+- [ ] Every person has their own account; no active account shows **"! Demo sign-in"** in Admin → Users.
+- [ ] Delete the demo field entries and demo inquiries, or start from an RDS database
+      loaded with only `01`, the migrations and the real content.
+- [ ] `MFA_DEV_BYPASS_CODE` and `ALLOW_DEMO_LOGINS` are **not** environment properties.
+- [ ] `SESSION_SECRET` is set. If it's missing, the log says so and everyone is signed out on every restart.
+- [ ] `DB_SSL_CA` is set. If it's missing, the log warns that the database certificate isn't checked.
+- [ ] `srandc-db-sg` accepts 5432 **only** from the Beanstalk security group, and RDS *Public access* = **No**.
+- [ ] Photo consent confirmed with SR&C (see `lib/photos.js`).
 
 ---
 
@@ -411,6 +458,11 @@ Ways to spend less:
 | Field photos missing after a deploy | `UPLOAD_DIR` not set | Section 14 |
 | Phones show the old field app | `VERSION` in `public/sw.js` not bumped | Bump it and deploy |
 | Log says `[uploads] UPLOAD_DIR … not usable` | The folder wasn't created | Check that `.ebextensions/uploads.config` is in the deployed zip; redeploy |
+| Sign-in says "still uses the practice sign-in from the demo" | A seed/demo account on the live site | Step 10, "A site that already has the demo accounts" |
+| Sign-in says "That temporary password has expired" | More than 72 hours passed | An admin clicks **Reset password** again |
+| Log says `SESSION_SECRET is not set` | The secret isn't attached | Step 4 and step 6 (Secrets Manager) |
+| Log says `DB_SSL_CA … can't be read` | The certificate bundle didn't download | Check that `.ebextensions/rds-ca.config` is in the zip and the instance can reach the internet; redeploy |
+| Every sign-in attempt gets "Too many requests" | 10 failed tries from one address in 15 minutes | Wait 15 minutes; it only counts **failed** tries |
 
 ---
 
@@ -419,7 +471,7 @@ Ways to spend less:
 - [ ] AWS account, GitHub organization and domain are in SR&C's name, with billing alerts on
 - [ ] Steps 2–8 done in SR&C's account; the site is on `https://<domain>`
 - [ ] `UPLOAD_DIR` set (or photos moved to S3)
-- [ ] Demo accounts replaced and MFA re-enrolled (step 10)
+- [ ] No demo accounts active; every person set up their own password and authenticator (step 10)
 - [ ] One **tested restore** recorded (section 12)
 - [ ] Costs confirmed in the Pricing Calculator (section 15)
 - [ ] SR&C staff have read the Admin guide (`/admin/help`)

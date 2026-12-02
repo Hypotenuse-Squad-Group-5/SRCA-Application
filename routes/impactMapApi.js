@@ -23,7 +23,6 @@ router.get('/', async (req, res) => {
       latest.entry_type,
       latest.people_served,
       latest.employees,
-      latest.note,
       latest.story_text,
       COALESCE((
         SELECT json_agg(json_build_object('photo_id', gallery.photo_id) ORDER BY gallery.created_at DESC)
@@ -34,6 +33,8 @@ router.get('/', async (req, res) => {
           WHERE photo_entry.project_id = p.project_id
             AND photo_entry.review_status = 'approved'
             AND ph.withdrawn_at IS NULL
+            -- only photos that were there when the entry was approved (review H1)
+            AND (photo_entry.reviewed_at IS NULL OR ph.created_at <= photo_entry.reviewed_at)
             AND ph.consent_status IN ('no_people', 'consent_recorded')
           ORDER BY ph.created_at DESC
           LIMIT 6
@@ -47,7 +48,7 @@ router.get('/', async (req, res) => {
         e.entry_type,
         e.people_served,
         e.employees,
-        CASE WHEN e.source = 'field' THEN e.note END AS note,
+        -- no field notes: written for the office, may hold personal details (review M4)
         CASE
           WHEN e.entry_type = 'story'
             AND e.story_consent_confirmed = TRUE

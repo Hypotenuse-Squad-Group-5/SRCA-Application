@@ -16,7 +16,7 @@
       <dl class="dl">
         <div><dt>About</dt><dd><%= KIND[r.item_kind] %></dd></div>
         <div><dt>Who is in it</dt><dd><%= RELATIONSHIP[r.relationship] %></dd></div>
-        <div><dt>Seen on</dt><dd><% if (r.where_seen && r.where_seen.startsWith('/')) { %><a href="<%= r.where_seen %>" target="_blank" rel="noopener"><%= r.where_seen %> ↗</a><% } else { %><%= r.where_seen || '—' %><% } %></dd></div>
+        <div><dt>Seen on</dt><dd><% if (isLocalPath(r.where_seen)) { %><a href="<%= r.where_seen %>" target="_blank" rel="noopener"><%= r.where_seen %> ↗</a><% } else { %><%= r.where_seen || '—' %><% } %></dd></div>
         <div><dt>Received</dt><dd><%= fmtDateTime(r.created_at) %></dd></div>
       </dl>
     </section>

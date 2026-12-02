@@ -29,6 +29,35 @@ const upload = multer({
 });
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX_PHOTOS_PER_ENTRY = 30;
+
+// Consent names are checked HERE as well as on the phone (security review M3):
+// a crafted or buggy upload must not save a story or photo of a child with no
+// guardian, or "consent" with no names. Every person needs a name; every child
+// needs a parent/guardian's name; a consent date must be a real date, not in
+// the future. Returns an error code, or null if the list is fine.
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+function badConsentDate(d) {
+  if (d == null || d === '') return false;                      // blank = today (server fills it in)
+  if (!DATE.test(String(d)) || Number.isNaN(Date.parse(d + 'T00:00:00Z'))) return true;
+  const tomorrow = new Date(Date.parse(honiaraToday() + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10);
+  return String(d) > tomorrow || String(d) < '2020-01-01';
+}
+function consentProblem(list) {
+  if (!Array.isArray(list) || !list.length) return 'consent_names_required';
+  for (const p of list) {
+    if (!p || typeof p !== 'object' || !String(p.name || '').trim()) return 'consent_names_required';
+    if (p.is_child && !String(p.guardian || '').trim()) return 'guardian_required';
+    if (badConsentDate(p.date)) return 'bad_consent_date';
+  }
+  return null;
+}
+
+// Is this really a JPEG or WebP? Checks the file's first bytes, not just the
+// type the phone claims (security review L8).
+const looksLikeImage = buf => buf && buf.length > 12 && (
+  (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) ||
+  (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP'));
 const intOrNull = v => (v === '' || v == null || Number.isNaN(Number(v)) ? null : Math.max(0, Math.round(Number(v))));
 const numOrNull = v => (v === '' || v == null || Number.isNaN(Number(v)) ? null : Math.max(0, Number(v)));
 
@@ -55,7 +84,16 @@ router.get('/bootstrap', async (req, res) => {
     FROM field_entries e
     WHERE e.recorded_by = $1 AND e.source = 'field'
     ORDER BY e.entry_date DESC, e.entry_id DESC LIMIT 200`, [user.user_id]);
+  // "?fresh=<code>": the phone asking "did someone JUST sign in here?" Only the
+  // one-time code from that sign-in says yes (security review H2), so an old
+  // session left on a shared phone can't unlock the app for the next person.
+  let freshOk = false;
+  if (req.query.fresh && req.session.freshNonce && String(req.query.fresh) === req.session.freshNonce) {
+    freshOk = true;
+    delete req.session.freshNonce;
+  }
   res.json({
+    fresh_ok: freshOk,
     user: { user_id: user.user_id, full_name: user.full_name, base_location: user.base_location },
     csrf: csrf.ensureToken(req),
     projects, entries, serverTime: new Date().toISOString(),
@@ -75,6 +113,10 @@ router.put('/entries/:uuid', async (req, res) => {
   if (!['visit', 'people_served', 'business_metrics', 'story'].includes(b.entry_type)) return res.status(400).json({ error: 'bad_type' });
   if (b.entry_type === 'story' && (!b.story_text || !Array.isArray(b.story_people) || !b.story_people.length || b.story_consent_confirmed !== true)) {
     return res.status(400).json({ error: 'story_needs_consent' });
+  }
+  if (b.entry_type === 'story') {
+    const problem = consentProblem(b.story_people);
+    if (problem) return res.status(400).json({ error: problem });
   }
 
   const fields = {
@@ -190,11 +232,10 @@ async function resolveOpenConflict(req, entryId, via) {
 async function saveStoryConsent(client, entryId, b, user) {
   if (b.entry_type !== 'story') return;
   await client.query('DELETE FROM consent_people WHERE entry_id = $1 AND photo_id IS NULL', [entryId]);
-  for (const p of b.story_people) {
-    if (!p.name) continue;
+  for (const p of b.story_people) {        // already checked by consentProblem()
     await client.query(
       `INSERT INTO consent_people (entry_id, person_name, is_child, guardian_name, consented_on, recorded_by) VALUES ($1,$2,$3,$4,$5,$6)`,
-      [entryId, String(p.name).slice(0, 120), !!p.is_child, p.is_child ? String(p.guardian || '').slice(0, 120) || null : null,
+      [entryId, String(p.name).trim().slice(0, 120), !!p.is_child, p.is_child ? String(p.guardian).trim().slice(0, 120) : null,
        p.date || honiaraToday(), user.user_id]);
   }
 }
@@ -239,13 +280,22 @@ router.put('/photos/:uuid', upload.single('photo'), csrf.check, async (req, res)
   // Decision 6: photos still needing consent never leave the phone.
   if (!['no_people', 'consent_recorded'].includes(status)) return res.status(400).json({ error: 'consent_unresolved' });
   let people = [];
-  try { people = JSON.parse(req.body.people || '[]'); } catch { /* ignore */ }
-  if (status === 'consent_recorded' && !people.some(p => p.name)) return res.status(400).json({ error: 'consent_names_required' });
-  if (people.some(p => p.is_child && !p.guardian)) return res.status(400).json({ error: 'guardian_required' });
+  try { people = JSON.parse(req.body.people || '[]'); } catch { return res.status(400).json({ error: 'consent_names_required' }); }
+  if (status === 'consent_recorded') {
+    const problem = consentProblem(people) || (badConsentDate(req.body.consent_date) ? 'bad_consent_date' : null);
+    if (problem) return res.status(400).json({ error: problem });
+  } else people = [];                                       // "no people in this photo"
+  if (!looksLikeImage(req.file.buffer)) return res.status(400).json({ error: 'not_an_image' });
 
-  const entry = await db.one('SELECT entry_id, recorded_by FROM field_entries WHERE client_uuid = $1', [req.body.entry_uuid]);
+  const entry = await db.one('SELECT entry_id, recorded_by, review_status FROM field_entries WHERE client_uuid = $1', [req.body.entry_uuid]);
   if (!entry) return res.status(409).json({ error: 'entry_not_synced_yet' });
   if (entry.recorded_by !== req.session.user.user_id && req.session.user.role !== 'admin') return res.status(403).json({ error: 'not_yours' });
+  // Security review H1: once an entry is approved (public) or rejected, no new
+  // photos can be added to it. Otherwise a photo could skip office review and
+  // appear on the public site straight away.
+  if (['approved', 'rejected'].includes(entry.review_status)) return res.status(409).json({ error: 'locked' });
+  const count = (await db.one('SELECT COUNT(*)::int AS n FROM photos WHERE entry_id = $1', [entry.entry_id])).n;
+  if (count >= MAX_PHOTOS_PER_ENTRY) return res.status(400).json({ error: 'too_many_photos' });
 
   const fileName = `${uuid}.jpg`;
   // Mockup stores files on disk. On AWS, store in S3 instead: Beanstalk
@@ -257,10 +307,10 @@ router.put('/photos/:uuid', upload.single('photo'), csrf.check, async (req, res)
        VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (client_uuid) DO NOTHING RETURNING photo_id`,
       [uuid, entry.entry_id, fileName, req.file.size, intOrNull(req.body.original_bytes), status])).rows[0];
     if (ph && status === 'consent_recorded') {
-      for (const p of people.filter(x => x.name)) {
+      for (const p of people) {              // already checked by consentProblem()
         await client.query(
           `INSERT INTO consent_people (photo_id, person_name, is_child, guardian_name, consented_on, recorded_by) VALUES ($1,$2,$3,$4,$5,$6)`,
-          [ph.photo_id, String(p.name).slice(0, 120), !!p.is_child, p.is_child ? String(p.guardian).slice(0, 120) : null,
+          [ph.photo_id, String(p.name).trim().slice(0, 120), !!p.is_child, p.is_child ? String(p.guardian).trim().slice(0, 120) : null,
            req.body.consent_date || honiaraToday(), req.session.user.user_id]);
       }
     }
