@@ -90,8 +90,8 @@ app.use(csrf.provide);
 app.use(csrf.checkUnlessMultipart);
 
 app.use('/', require('./routes/auth'));
-app.use('/', require('./routes/public'));
 app.use('/api/impact-map', require('./routes/impactMapApi'));
+app.use('/', require('./routes/public'));
 app.use('/field', require('./routes/field'));
 app.use('/api/field', require('./routes/fieldApi'));
 app.use('/admin', require('./routes/admin'));
