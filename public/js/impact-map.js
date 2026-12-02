@@ -21,7 +21,7 @@
   let selectedId = null;
 
   const preview = mapElement.dataset.preview === 'true';
-  const countryBounds = [[-12.6, 154.4], [-4.7, 168.8]];
+  const countryBounds = [[-12.6, 154.4], [-4.7, 170.2]];
   const map = L.map(mapElement, {
     center: [-8.8, 161.3],
     zoom: 5,
@@ -35,7 +35,7 @@
     keyboard: !preview,
     zoomControl: !preview,
     tap: !preview,
-    maxBounds: [[-13.2, 154.2], [-4.3, 169]],
+    maxBounds: [[-13.2, 154.2], [-4.3, 170.5]],
     maxBoundsViscosity: 0.8
   });
 
@@ -45,7 +45,9 @@
     // Northwestern islands and Western Province
     { name: 'Ontong Java Atoll', coords: [-5.25, 159.75] },
     { name: 'Choiseul', coords: [-6.75, 156.9] },
+    { name: 'Vaghena', coords: [-7.45, 157.35] },
     { name: 'Shortland Islands', coords: [-7.05, 155.85] },
+    { name: 'Fauro', coords: [-7.1, 155.6] },
     { name: 'Treasury Islands', coords: [-7.35, 155.55] },
     { name: 'Vella Lavella', coords: [-7.75, 156.65] },
     { name: 'Ranongga', coords: [-8.0, 156.55] },
@@ -64,9 +66,11 @@
     // Main eastern islands
     { name: 'Guadalcanal / Honiara', coords: [-9.52, 160.0] },
     { name: 'Malaita / Auki', coords: [-8.85, 160.75] },
+    { name: 'Maramasike', coords: [-9.65, 161.0] },
     { name: 'Sikaiana', coords: [-8.4, 162.9] },
     { name: 'Ulawa', coords: [-9.95, 161.98] },
     { name: 'Makira / Kirakira', coords: [-10.5, 161.9] },
+    { name: 'Ugi', coords: [-10.3, 162.2] },
     { name: 'Santa Ana / Owaraha', coords: [-10.85, 162.45] },
     // Southern and far-eastern islands
     { name: 'Rennell', coords: [-11.65, 160.25] },
@@ -77,7 +81,8 @@
     { name: 'Utupua', coords: [-11.25, 166.25] },
     { name: 'Vanikoro', coords: [-11.65, 166.9] },
     { name: 'Duff Islands', coords: [-9.85, 167.1] },
-    { name: 'Tikopia', coords: [-12.3, 168.8] }
+    { name: 'Tikopia', coords: [-12.3, 168.8] },
+    { name: 'Anuta', coords: [-11.6, 169.85] }
   ];
   islandLabels.forEach(island => {
     const labelIcon = L.divIcon({
