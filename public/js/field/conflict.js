@@ -37,6 +37,21 @@
       });
     }
     $('keep-office').addEventListener('click', async () => {
+      // A locked entry (already approved/rejected) is simply replaced locally.
+      // For a normal conflict, record the worker's choice before replacing it.
+      if (!['approved', 'rejected'].includes(office.review_status)) {
+        const meta = await DB.getMeta('bootstrap');
+        const token = (meta && meta.csrf) || (document.querySelector('meta[name=csrf-token]') || {}).content || '';
+        const response = await fetch('/api/field/entries/' + mine.client_uuid + '/conflict/resolve', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'x-csrf-token': token },
+        });
+        if (!response.ok) {
+          alert('We could not record your choice yet. Please try again when you have a connection.');
+          return;
+        }
+      }
       const replaced = Object.assign({}, mine, office, { status: office.review_status });
       delete replaced.server_copy;
       await DB.put('entries', replaced);

@@ -135,9 +135,48 @@ router.put('/entries/:uuid', async (req, res) => {
   });
 
   if (result.created) await audit(req, 'entry.create', 'field_entry', result.body.entry_id, { via: 'field_sync' });
-  if (result.resubmitted) await audit(req, 'entry.resubmit', 'field_entry', result.body.entry_id, { via: 'field_sync' });
+  if (result.resubmitted) {
+    await audit(req, 'entry.resubmit', 'field_entry', result.body.entry_id, { via: 'field_sync' });
+    await resolveOpenConflict(req, result.body.entry_id, 'keep_mine');
+  }
+  if (result.status === 409 && result.body.error === 'conflict') {
+    await audit(req, 'entry.conflict_detected', 'field_entry', result.body.server.entry_id, {
+      via: 'field_sync',
+      base_version: b.base_version,
+      server_version: result.body.server.version,
+    });
+  }
   res.status(result.status).json(result.body);
 });
+
+// The phone calls this when the worker chooses the office's version.
+// "Keep my version" is resolved only after its retry is accepted above.
+router.post('/entries/:uuid/conflict/resolve', csrf.check, async (req, res) => {
+  const uuid = req.params.uuid;
+  if (!UUID.test(uuid)) return res.status(400).json({ error: 'bad_id' });
+  const entry = await db.one('SELECT entry_id, recorded_by FROM field_entries WHERE client_uuid = $1', [uuid]);
+  if (!entry) return res.status(404).json({ error: 'not_found' });
+  if (entry.recorded_by !== req.session.user.user_id && req.session.user.role !== 'admin') {
+    return res.status(403).json({ error: 'not_yours' });
+  }
+  const resolved = await resolveOpenConflict(req, entry.entry_id, 'keep_office');
+  if (!resolved) return res.status(409).json({ error: 'no_open_conflict' });
+  res.json({ ok: true });
+});
+
+async function resolveOpenConflict(req, entryId, via) {
+  const state = await db.one(`
+    SELECT
+      MAX(created_at) FILTER (WHERE action = 'entry.conflict_detected') AS detected_at,
+      MAX(created_at) FILTER (WHERE action = 'entry.conflict_resolved') AS resolved_at
+    FROM audit_log
+    WHERE entity = 'field_entry' AND entity_id = $1
+  `, [String(entryId)]);
+  if (!state?.detected_at ||
+      (state.resolved_at && new Date(state.resolved_at) >= new Date(state.detected_at))) return false;
+  await audit(req, 'entry.conflict_resolved', 'field_entry', entryId, { via });
+  return true;
+}
 
 async function saveStoryConsent(client, entryId, b, user) {
   if (b.entry_type !== 'story') return;
@@ -152,11 +191,30 @@ async function saveStoryConsent(client, entryId, b, user) {
 }
 
 async function serverCopy(client, entryId) {
+  // Return the complete office-side entry snapshot needed by the phone's
+  // conflict screen and by "Keep office version". Photos remain in their
+  // own store; include their server count rather than photo binary data.
   return (await client.query(`
-    SELECT e.client_uuid, e.entry_id, e.project_id, e.entry_type, e.entry_date, e.people_served, e.employees, e.hours_worked,
-           e.monthly_revenue::float AS monthly_revenue, e.story_text, e.note, e.review_status, e.review_reason, e.version,
+    SELECT e.client_uuid, e.entry_id, e.project_id, e.entry_type, e.entry_date,
+           e.latitude::float AS latitude, e.longitude::float AS longitude, e.location_source,
+           e.people_served, e.employees, e.hours_worked, e.monthly_revenue::float AS monthly_revenue,
+           e.story_text, e.note, e.review_status, e.review_reason, e.version,
+           e.photos_expected,
+           (SELECT COUNT(*)::int FROM photos ph WHERE ph.entry_id = e.entry_id) AS photos_received,
+           COALESCE((
+             SELECT json_agg(json_build_object(
+               'name', cp.person_name,
+               'is_child', cp.is_child,
+               'guardian', cp.guardian_name,
+               'date', cp.consented_on
+             ) ORDER BY cp.consent_id)
+             FROM consent_people cp
+             WHERE cp.entry_id = e.entry_id AND cp.photo_id IS NULL
+           ), '[]'::json) AS story_people,
            e.updated_at, u.full_name AS changed_by
-    FROM field_entries e LEFT JOIN staff_users u ON u.user_id = e.reviewed_by WHERE e.entry_id = $1`, [entryId])).rows[0];
+    FROM field_entries e
+    LEFT JOIN staff_users u ON u.user_id = e.reviewed_by
+    WHERE e.entry_id = $1`, [entryId])).rows[0];
 }
 
 // One photo at a time. multer parses the multipart body first, THEN we

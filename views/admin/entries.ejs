@@ -1,6 +1,10 @@
 <%- include('../partials/admin-top', { title }) %>
 <div class="row-between page-head"><h1>Field entries</h1>
-  <% if (counts.pending) { %><span class="badge badge-info"><span aria-hidden="true">◷</span> <%= counts.pending %> waiting for review</span><% } %></div>
+  <div>
+    <% var openConflicts = entries.filter(function (e) { return e.conflict_open; }).length; %>
+    <% if (openConflicts) { %><span class="badge badge-bad"><span aria-hidden="true">!</span> <%= openConflicts %> conflict<%= openConflicts === 1 ? '' : 's' %> need attention</span><% } %>
+    <% if (counts.pending) { %><span class="badge badge-info"><span aria-hidden="true">◷</span> <%= counts.pending %> waiting for review</span><% } %>
+  </div></div>
 <nav class="tabs" aria-label="Filter entries">
   <% TABS.forEach(function (t) { %>
     <a href="/admin/entries?status=<%= t %>" <%- tab === t ? 'aria-current="page"' : '' %>><%= t === 'all' ? 'All' : label('review_status', t) %><% if (t !== 'all' && counts[t]) { %> (<%= counts[t] %>)<% } %></a>
@@ -17,7 +21,9 @@
       <td><%= fmtDate(e.entry_date) %></td>
       <td><%= e.recorded_by_name %></td>
       <td><% if (waiting) { %><span class="badge badge-warn"><span aria-hidden="true">↑</span> <%= e.photos_received %> of <%= e.photos_expected %> uploaded</span><% } else { %><%= e.photos_received || '—' %><% } %></td>
-      <td><%- include('../partials/review-badge', { s: e.review_status }) %></td>
+      <td><%- include('../partials/review-badge', { s: e.review_status }) %>
+        <% if (e.conflict_open) { %><br><span class="badge badge-bad">Conflict — action needed</span><% } %>
+      </td>
     </tr>
   <% }) %>
   <% if (!entries.length) { %><tr><td colspan="7" class="center muted"><%= tab === 'pending' ? 'All caught up — nothing waiting for review.' : 'No entries here.' %></td></tr><% } %>
