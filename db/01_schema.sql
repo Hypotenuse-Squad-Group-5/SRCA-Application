@@ -320,7 +320,12 @@ latest_emp AS (
 )
 SELECT pl.pillar_id, pl.slug, pl.name, pl.short_name, pl.result_label, pl.result_suffix, pl.sort_order,
   CASE pl.result_metric
-    WHEN 'people_served' THEN pl.baseline_value + COALESCE((SELECT SUM(people_served) FROM approved a WHERE a.pillar_id = pl.pillar_id AND a.entry_type = 'people_served' AND a.source = 'field'), 0)
+    WHEN 'people_served' THEN pl.baseline_value + COALESCE((
+      SELECT SUM(a.people_served)
+      FROM approved a JOIN projects ap ON ap.project_id = a.project_id
+      WHERE a.pillar_id = pl.pillar_id AND a.entry_type = 'people_served' AND a.source = 'field'
+        AND (pl.slug <> 'water-shelter' OR ap.name LIKE 'WASH stations%')
+    ), 0)
     ELSE GREATEST(pl.baseline_value, COALESCE((SELECT SUM(employees) FROM latest_emp l WHERE l.pillar_id = pl.pillar_id), 0))
   END AS value,
   GREATEST(pl.baseline_as_of, (SELECT MAX(COALESCE(a.reviewed_at::date, a.entry_date)) FROM approved a WHERE a.pillar_id = pl.pillar_id AND a.source = 'field')) AS as_of,
