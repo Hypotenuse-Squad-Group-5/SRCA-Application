@@ -7,32 +7,34 @@
 <section class="section"><div class="container two-col-public">
   <div>
     <h2>Where the money goes</h2>
-    <ul class="bars">
-      <% contentHelpers.rows(page.money_breakdown).forEach(function (r) { var pct = Math.max(0, Math.min(100, Number(r[1]) || 0)); %>
-        <li><span class="bar-label"><%= r[0] %></span><progress max="100" value="<%= pct %>" aria-label="<%= r[0] %>"><%= pct %>%</progress><span class="bar-val"><%= pct %>%</span></li>
+    <p>SR&C's work focuses on these program areas:</p>
+    <ul class="doc-list">
+      <% contentHelpers.lines(page.money_breakdown).forEach(function (area) { %>
+        <li><%= area %></li>
       <% }) %>
     </ul>
     <p class="small muted"><%= page.breakdown_note %></p>
 
     <h2>Results we can show</h2>
-    <p class="small muted">Counted from approved field reports — never typed in by hand.</p>
+    <p class="small muted">Starting figures are attributed to SR&C program data shared in November 2026. New field reports affect these totals only after an administrator approves them.</p>
     <%- include('../partials/results', { results }) %>
   </div>
   <aside class="stack">
     <div class="card">
       <h2 class="h3">Annual reports</h2>
-      <ul class="doc-list"><% contentHelpers.rows(page.reports).forEach(function (r) { %><li><% if (r[1]) { %><a href="<%= r[1] %>" download><%= r[0] %></a><% } else { %><%= r[0] %> <span class="small muted">(file coming)</span><% } %></li><% }) %></ul>
+      <% if (contentHelpers.rows(page.reports).length) { %>
+        <ul class="doc-list"><% contentHelpers.rows(page.reports).forEach(function (r) { %><li><% if (r[1]) { %><a href="<%= r[1] %>" download><%= r[0] %></a><% } else { %><%= r[0] %><% } %></li><% }) %></ul>
+      <% } else { %>
+        <p>Annual reports are not currently available in digital form. We will publish reports here when they are ready for public release.</p>
+      <% } %>
     </div>
     <div class="card">
       <h2 class="h3">Governance documents</h2>
-      <ul class="doc-list"><% contentHelpers.rows(page.governance).forEach(function (r) { %><li><% if (r[1]) { %><a href="<%= r[1] %>" download><%= r[0] %></a><% } else { %><%= r[0] %> <span class="small muted">(file coming)</span><% } %></li><% }) %></ul>
-      <p class="small">Need something else? <a href="/contact?type=funder&from=/accountability">Ask us</a>.</p>
-    </div>
-    <div class="card">
-      <h2 class="h3">Dollars and Solomon dollars</h2>
-      <p>Our books are kept in Solomon Islands dollars (SBD).</p>
-      <p><strong>US$1 ≈ SBD <%= rate.usdToSbd.toFixed(2) %></strong></p>
-      <p class="small muted"><%= rate.source === 'live' ? 'Live rate from open.er-api.com, updated ' + rate.asOf : 'Live rate unavailable — showing a recent typical rate.' %></p>
+      <% if (contentHelpers.rows(page.governance).length) { %>
+        <ul class="doc-list"><% contentHelpers.rows(page.governance).forEach(function (r) { %><li><% if (r[1]) { %><a href="<%= r[1] %>" download><%= r[0] %></a><% } else { %><%= r[0] %><% } %></li><% }) %></ul>
+      <% } else { %>
+        <p>Governance documents are not currently available in digital form. For questions, <a href="/contact?type=funder&from=/accountability">contact our team</a>.</p>
+      <% } %>
     </div>
   </aside>
 </div></section>
