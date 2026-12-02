@@ -4,13 +4,12 @@
  */
 (function () {
   const mapElement = document.getElementById('impact-map');
+  const status = document.getElementById('map-status');
   if (!mapElement) return;
   if (typeof L === 'undefined') {
     if (status) status.textContent = 'The interactive map could not load. You can still browse the project list below.';
     return;
   }
-
-  const status = document.getElementById('map-status');
   const detail = document.getElementById('project-detail');
   const projectsGrid = document.getElementById('map-projects');
   const tabs = document.getElementById('map-filter-tabs');
