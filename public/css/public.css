@@ -976,3 +976,49 @@ a.feature-photo:hover img { transform: scale(1.03); }
 @media (prefers-reduced-motion: reduce) {
   .impact-marker { transition: none; }
 }
+
+
+/* A little more playful detail on the home-page island illustration.
+   Keep the existing lift-and-shadow hover treatment on the whole map. */
+.map-preview {
+  background: #dcecf0;
+}
+.map-preview .si-map .sea {
+  fill: #dcecf0;
+}
+.map-preview .si-map .land {
+  fill: #f8f2df;
+  stroke: #91b6a2;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 3px 2px rgba(66, 111, 100, .12));
+}
+.map-preview .si-map .island-label {
+  fill: #54766b;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+.map-preview .si-map .pin path {
+  stroke: #fff;
+  stroke-width: 2.2;
+  filter: drop-shadow(0 2px 2px rgba(39, 70, 75, .2));
+}
+.map-preview .si-map .pin circle {
+  fill: #fff;
+  stroke: rgba(255,255,255,.85);
+}
+.map-sea-decor { pointer-events: none; }
+.map-sea-decor circle {
+  fill: rgba(255,255,255,.72);
+  stroke: rgba(111,155,112,.18);
+  stroke-width: 1;
+}
+.map-sea-decor text {
+  fill: rgba(255,255,255,.92);
+  font-size: 18px;
+  font-weight: 700;
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-preview:hover, .map-preview:focus-visible { transform: none; }
+}
