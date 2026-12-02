@@ -1,6 +1,7 @@
 /* Admin helpers (no framework).
    - "Open in my email app" carries the edited draft into a new email.
-   - Confirm-free: risky actions use explicit buttons + server checks. */
+   - Confirm-free: risky actions use explicit buttons + server checks.
+   - Bulk selection for the field entries and inquiries lists. */
 (function () {
   const link = document.getElementById('mailto');
   const reply = document.getElementById('reply');
@@ -16,6 +17,28 @@
     const f = el.querySelector('textarea, input');
     if (f) f.focus();
   }));
+  // Bulk selection (field entries + inquiries): "select all", a live count,
+  // and bulk buttons that only enable once something is ticked.
+  const rows = [...document.querySelectorAll('[data-row-check]')];
+  const all = document.querySelector('[data-select-all]');
+  const count = document.getElementById('bulk-count');
+  const bulkButtons = [...document.querySelectorAll('#bulk-approve, [data-bulk-btn]')];
+  function updateBulk() {
+    const n = rows.filter(r => r.checked).length;
+    if (count) count.textContent = `${n} selected`;
+    bulkButtons.forEach(b => { b.disabled = n === 0; });
+    if (all) { all.checked = n > 0 && n === rows.length; all.indeterminate = n > 0 && n < rows.length; }
+  }
+  if (all) all.addEventListener('change', () => { rows.forEach(r => { r.checked = all.checked; }); updateBulk(); });
+  rows.forEach(r => r.addEventListener('change', updateBulk));
+  if (rows.length) updateBulk();
+  // Bulk inquiry action: show only the extra field the chosen action needs.
+  const action = document.getElementById('bulk-action');
+  if (action) {
+    const sync = () => document.querySelectorAll('[data-bulk-for]').forEach(el => { el.hidden = el.dataset.bulkFor !== action.value; });
+    action.addEventListener('change', sync);
+    sync();
+  }
   // Import column mapping: nothing extra needed. Copy buttons:
   document.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', async () => {
     const el = document.getElementById(btn.dataset.copy);

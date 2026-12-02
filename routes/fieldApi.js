@@ -95,19 +95,27 @@ router.put('/entries/:uuid', async (req, res) => {
   };
 
   const result = await db.tx(async client => {
-    const existing = (await client.query('SELECT * FROM field_entries WHERE client_uuid = $1 FOR UPDATE', [uuid])).rows[0];
+    let existing = (await client.query('SELECT * FROM field_entries WHERE client_uuid = $1 FOR UPDATE', [uuid])).rows[0];
 
     if (!existing) {
+      // ON CONFLICT DO NOTHING: if the phone sent the same new entry twice at
+      // the same instant (e.g. it reconnected while a screen was reloading),
+      // only one insert wins; the other falls through to the "already exists"
+      // path below and gets a normal answer instead of a database error.
       const ins = await client.query(`
         INSERT INTO field_entries (client_uuid, project_id, entry_type, entry_date, latitude, longitude, location_source,
           people_served, employees, hours_worked, monthly_revenue, story_text, note, photos_expected, recorded_by, last_edit_id)
         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
+        ON CONFLICT (client_uuid) DO NOTHING
         RETURNING entry_id, version, review_status`,
         [uuid, fields.project_id, fields.entry_type, fields.entry_date, fields.latitude, fields.longitude, fields.location_source,
          fields.people_served, fields.employees, fields.hours_worked, fields.monthly_revenue, fields.story_text, fields.note,
          fields.photos_expected, user.user_id, b.edit_id || null]);
-      await saveStoryConsent(client, ins.rows[0].entry_id, b, user);
-      return { status: 200, body: ins.rows[0], created: true };
+      if (ins.rows[0]) {
+        await saveStoryConsent(client, ins.rows[0].entry_id, b, user);
+        return { status: 200, body: ins.rows[0], created: true };
+      }
+      existing = (await client.query('SELECT * FROM field_entries WHERE client_uuid = $1 FOR UPDATE', [uuid])).rows[0];
     }
 
     if (existing.recorded_by !== user.user_id && user.role !== 'admin') return { status: 403, body: { error: 'not_yours' } };

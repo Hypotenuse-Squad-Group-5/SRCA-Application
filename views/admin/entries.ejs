@@ -5,28 +5,65 @@
     <% if (openConflicts) { %><span class="badge badge-bad"><span aria-hidden="true">!</span> <%= openConflicts %> conflict<%= openConflicts === 1 ? '' : 's' %> need attention</span><% } %>
     <% if (counts.pending) { %><span class="badge badge-info"><span aria-hidden="true">◷</span> <%= counts.pending %> waiting for review</span><% } %>
   </div></div>
-<nav class="tabs" aria-label="Filter entries">
+<nav class="tabs" aria-label="Review status">
   <% TABS.forEach(function (t) { %>
-    <a href="/admin/entries?status=<%= t %>" <%- tab === t ? 'aria-current="page"' : '' %>><%= t === 'all' ? 'All' : label('review_status', t) %><% if (t !== 'all' && counts[t]) { %> (<%= counts[t] %>)<% } %></a>
+    <a href="/admin/entries?status=<%= t %><%= keep ? '&' + keep : '' %>" <%- tab === t ? 'aria-current="page"' : '' %>><%= t === 'all' ? 'All' : label('review_status', t) %><% if (t !== 'all' && counts[t]) { %> (<%= counts[t] %>)<% } %></a>
   <% }) %>
 </nav>
-<div class="table-wrap card flush"><table>
-  <thead><tr><th>ID</th><th>Project</th><th>Type</th><th>Date</th><th>Recorded by</th><th>Photos</th><th>Status</th></tr></thead>
-  <tbody>
-  <% entries.forEach(function (e) { var waiting = e.photos_received < e.photos_expected; %>
-    <tr>
-      <td><a href="/admin/entries/<%= e.entry_id %>">E-<%= e.entry_id %></a></td>
-      <td><a href="/admin/entries/<%= e.entry_id %>"><strong><%= e.project_name %></strong></a><br><span class="small muted"><%= e.pillar %></span></td>
-      <td><%= label('entry_type', e.entry_type) %><% if (e.source === 'import') { %> <span class="badge">Imported</span><% } %></td>
-      <td><%= fmtDate(e.entry_date) %></td>
-      <td><%= e.recorded_by_name %></td>
-      <td><% if (waiting) { %><span class="badge badge-warn"><span aria-hidden="true">↑</span> <%= e.photos_received %> of <%= e.photos_expected %> uploaded</span><% } else { %><%= e.photos_received || '—' %><% } %></td>
-      <td><%- include('../partials/review-badge', { s: e.review_status }) %>
-        <% if (e.conflict_open) { %><br><span class="badge badge-bad">Conflict — action needed</span><% } %>
-      </td>
-    </tr>
-  <% }) %>
-  <% if (!entries.length) { %><tr><td colspan="7" class="center muted"><%= tab === 'pending' ? 'All caught up — nothing waiting for review.' : 'No entries here.' %></td></tr><% } %>
-  </tbody>
-</table></div>
-<%- include('../partials/admin-bottom') %>
+
+<!-- Filters combine with the tab above. They live in the URL, so a filtered view can be bookmarked. -->
+<details class="card filter-panel" <%= filtered ? 'open' : '' %>>
+  <summary>Filters<%= filtered ? ' (on)' : '' %></summary>
+  <form method="get" action="/admin/entries" class="filters flat">
+    <input type="hidden" name="status" value="<%= tab %>">
+    <div class="field"><label for="f-q">Search notes &amp; stories</label><input id="f-q" type="search" name="q" value="<%= f.q %>"></div>
+    <div class="field"><label for="f-project">Project</label><select id="f-project" name="project"><option value="">All</option>
+      <% projects.forEach(function (p) { %><option value="<%= p.project_id %>" <%= f.project == p.project_id ? 'selected' : '' %>><%= p.name %></option><% }) %></select></div>
+    <div class="field"><label for="f-pillar">Pillar</label><select id="f-pillar" name="pillar"><option value="">All</option>
+      <% pillars.forEach(function (p) { %><option value="<%= p.pillar_id %>" <%= f.pillar == p.pillar_id ? 'selected' : '' %>><%= p.short_name %></option><% }) %></select></div>
+    <div class="field"><label for="f-worker">Recorded by</label><select id="f-worker" name="worker"><option value="">Anyone</option>
+      <% workers.forEach(function (w) { %><option value="<%= w.user_id %>" <%= f.worker == w.user_id ? 'selected' : '' %>><%= w.full_name %></option><% }) %></select></div>
+    <div class="field"><label for="f-source">Source</label><select id="f-source" name="source"><option value="">Field app &amp; imports</option>
+      <option value="field" <%= f.source === 'field' ? 'selected' : '' %>>Field app only</option><option value="import" <%= f.source === 'import' ? 'selected' : '' %>>Imported only</option></select></div>
+    <div class="field"><label for="f-from">Entry date from</label><input id="f-from" type="date" name="from" value="<%= f.from %>"></div>
+    <div class="field"><label for="f-to">to</label><input id="f-to" type="date" name="to" value="<%= f.to %>"></div>
+    <div class="row"><button class="btn btn-sm" type="submit">Apply</button><a class="btn btn-ghost btn-sm" href="/admin/entries?status=<%= tab %>">Clear filters</a></div>
+  </form>
+</details>
+
+<% var bulk = tab === 'pending' && can.edit(user) && entries.length; %>
+<form method="post" action="/admin/entries/bulk-approve" id="bulk-form">
+  <%- include('../partials/csrf') %>
+  <input type="hidden" name="back" value="?status=<%= tab %><%= keep ? '&' + keep : '' %>">
+  <% if (bulk) { %>
+  <div class="bulk-bar" role="region" aria-label="Bulk actions">
+    <span id="bulk-count" aria-live="polite">0 selected</span>
+    <button class="btn btn-sm" type="submit" id="bulk-approve" disabled>Approve selected</button>
+    <span class="small muted">Entries still waiting for photos, or with a phone conflict, are skipped automatically.</span>
+  </div>
+  <% } %>
+  <p class="small muted"><%= entries.length %> entr<%= entries.length === 1 ? 'y' : 'ies' %><%= entries.length === 300 ? ' (showing the first 300 — narrow the filters)' : '' %>.</p>
+  <div class="table-wrap card flush"><table>
+    <thead><tr>
+      <% if (bulk) { %><th class="check-col"><label class="visually-hidden" for="select-all">Select all</label><input type="checkbox" id="select-all" data-select-all></th><% } %>
+      <th>ID</th><th>Project</th><th>Type</th><th>Date</th><th>Recorded by</th><th>Photos</th><th>Status</th></tr></thead>
+    <tbody>
+    <% entries.forEach(function (e) { var waiting = e.photos_received < e.photos_expected; %>
+      <tr>
+        <% if (bulk) { %><td class="check-col"><label class="visually-hidden" for="sel-<%= e.entry_id %>">Select E-<%= e.entry_id %></label><input type="checkbox" id="sel-<%= e.entry_id %>" name="ids" value="<%= e.entry_id %>" data-row-check></td><% } %>
+        <td><a href="/admin/entries/<%= e.entry_id %>">E-<%= e.entry_id %></a></td>
+        <td><a href="/admin/entries/<%= e.entry_id %>"><strong><%= e.project_name %></strong></a><br><span class="small muted"><%= e.pillar %></span></td>
+        <td><%= label('entry_type', e.entry_type) %><% if (e.source === 'import') { %> <span class="badge">Imported</span><% } %></td>
+        <td><%= fmtDate(e.entry_date) %></td>
+        <td><%= e.recorded_by_name %></td>
+        <td><% if (waiting) { %><span class="badge badge-warn"><span aria-hidden="true">↑</span> <%= e.photos_received %> of <%= e.photos_expected %> uploaded</span><% } else { %><%= e.photos_received || '—' %><% } %></td>
+        <td><%- include('../partials/review-badge', { s: e.review_status }) %>
+          <% if (e.conflict_open) { %><br><span class="badge badge-bad">Conflict — action needed</span><% } %>
+        </td>
+      </tr>
+    <% }) %>
+    <% if (!entries.length) { %><tr><td colspan="8" class="center muted"><%= filtered ? 'No entries match these filters.' : tab === 'pending' ? 'All caught up — nothing waiting for review.' : 'No entries here.' %></td></tr><% } %>
+    </tbody>
+  </table></div>
+</form>
+<%- include('../partials/admin-bottom', { scripts: ['admin'] }) %>
