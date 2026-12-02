@@ -1,0 +1,81 @@
+<%- include('../partials/admin-top', { title }) %>
+<%# C10 — Public metrics. What donors see, where each number comes from,
+    and what's still waiting for review. Numbers are never typed in. %>
+<div class="row-between page-head">
+  <h1>Public metrics</h1>
+  <% if (can.admin(user)) { %><a class="btn btn-secondary btn-sm" href="/admin/metrics/export.csv">Export breakdown (CSV)</a>
+  <% } else { %><span class="small muted">CSV export: admins only</span><% } %>
+</div>
+<p class="lead-sm">These are the numbers donors see on the home page, Our Work, the pillar pages and Accountability.
+  Each total starts with an attributed historical baseline and adds eligible <strong>approved</strong> field reports. Pending reports are excluded. Review reports to update the public total.</p>
+
+<% results.forEach(function (r) {
+     var pl = pillars.find(function (p) { return p.pillar_id === r.pillar_id; }) || {};
+     var mine = rows.filter(function (x) { return x.pillar_id === r.pillar_id; });
+     var pendingReports = mine.reduce(function (a, x) { return a + x.pending_reports; }, 0);
+     var pendingAmount = mine.reduce(function (a, x) { return a + x.pending_amount; }, 0);
+     var months = trend.months, by = trend.by[r.pillar_id] || {};
+     var max = Math.max.apply(null, months.map(function (m) { return (by[m] || {}).people || 0; }).concat([1])); %>
+<section class="card metric-card" id="m-<%= r.pillar_id %>" aria-labelledby="mh-<%= r.pillar_id %>">
+  <div class="metric-head">
+    <div>
+      <h2 id="mh-<%= r.pillar_id %>"><%= r.name %></h2>
+      <p class="metric-big"><span class="metric-num"><%= fmtNum(r.value) %><%= r.result_suffix || '' %></span> <%= r.result_label %></p>
+      <p class="small muted">Baseline <%= fmtNum(r.baseline_value) %> (<%= r.baseline_source || 'not set' %>) · as of <%= r.as_of ? fmtDate(r.as_of) : '—' %> · <%= r.entry_count %> approved report<%= r.entry_count == 1 ? '' : 's' %> ·
+        <a href="/our-work/<%= r.slug %>" target="_blank" rel="noopener">See it on the public page</a></p>
+    </div>
+    <div class="metric-pending">
+      <% if (pendingReports) { %>
+        <p><strong><%= pendingReports %></strong> report<%= pendingReports === 1 ? '' : 's' %> waiting for review<% if (pendingAmount) { %>
+          (<%= fmtNum(pendingAmount) %> more <%= pl.result_metric === 'employees' ? 'employees reported' : 'people' %>, not counted yet)<% } %>.</p>
+        <a class="btn btn-sm" href="/admin/entries?status=pending&amp;pillar=<%= r.pillar_id %>">Review them</a>
+      <% } else { %><p class="small muted">Nothing waiting for review.</p><% } %>
+    </div>
+  </div>
+
+  <p class="small"><strong>How it's counted:</strong> <%= METRIC_TEXT[pl.result_metric] %></p>
+
+  <% if (can.edit(user)) { %>
+  <details class="metric-edit">
+    <summary>Change the wording on the public site</summary>
+    <form method="post" action="/admin/metrics/<%= r.pillar_id %>/label" class="row">
+      <%- include('../partials/csrf') %>
+      <div class="field grow"><label for="lbl-<%= r.pillar_id %>">Words after the number</label>
+        <input id="lbl-<%= r.pillar_id %>" name="result_label" value="<%= r.result_label %>" maxlength="120" required></div>
+      <button class="btn btn-sm" type="submit">Save wording</button>
+    </form>
+    <p class="small muted">Shown as “<strong><%= fmtNum(r.value) %></strong> <em>your words</em>”. The change is saved in the audit log.</p>
+  </details>
+  <% } %>
+
+  <div class="metric-cols">
+    <div>
+      <h3 class="h4">By project</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Project</th><th class="num">Counted</th><th class="num">Approved reports</th><th>Last approved</th><th class="num">Waiting</th></tr></thead>
+        <tbody>
+        <% mine.forEach(function (x) { %>
+          <tr><td><a href="/admin/entries?status=all&amp;project=<%= x.project_id %>"><%= x.project %></a><br><span class="small muted"><%= x.place_name %><%= x.kind === 'business' ? ' · business' : '' %></span></td>
+            <td class="num"><strong><%= fmtNum(x.counted) %></strong></td><td class="num"><%= x.approved_reports %></td>
+            <td><%= x.last_approved ? fmtDate(x.last_approved) : '—' %></td>
+            <td class="num"><%= x.pending_reports ? x.pending_reports : '' %></td></tr>
+        <% }) %>
+        </tbody>
+      </table></div>
+    </div>
+    <% if (pl.result_metric === 'people_served') { %>
+    <div>
+      <h3 class="h4">People served each month (approved)</h3>
+      <ul class="month-bars">
+        <% months.forEach(function (m) { var v = (by[m] || {}).people || 0; %>
+          <li><span class="mb-label"><%= new Date(m + '-15').toLocaleDateString('en-US', { month: 'short', year: '2-digit' }) %></span>
+            <span class="mb-bar"><span style="width:<%= Math.round(v / max * 100) %>%"></span></span>
+            <span class="mb-val"><%= fmtNum(v) %></span></li>
+        <% }) %>
+      </ul>
+    </div>
+    <% } %>
+  </div>
+</section>
+<% }) %>
+<%- include('../partials/admin-bottom', { scripts: ['admin'] }) %>

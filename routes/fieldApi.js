@@ -21,8 +21,7 @@ const { honiaraToday } = require('../lib/format');
 const router = express.Router();
 router.use(requireRole('field', 'admin'));
 
-const UPLOAD_DIR = path.join(__dirname, '..', 'uploads');
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+const { UPLOAD_DIR } = require('../lib/uploads');   // photos live outside the app folder on AWS (see lib/uploads.js)
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 2 * 1024 * 1024 },   // photos are compressed on the phone; 2 MB is a generous ceiling

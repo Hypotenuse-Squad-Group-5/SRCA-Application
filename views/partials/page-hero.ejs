@@ -1,0 +1,27 @@
+<%# The top of an inner public page: words on cream on the left, an SR&C photo
+    running to the edge of the screen on the right (stacked on phones).
+    Params: title, lead (optional), photo (a name from lib/photos.js, optional),
+    crumbs (optional [[href, label], ...] shown above the title),
+    stat (optional { num, label, asOf }), cls (optional extra class),
+    bg (optional true: the photo fills the whole header behind the words, with a
+    dark wash on the left so the words stay readable — for wide landscape photos).
+    Low-data mode drops the photo and keeps the words. %>
+<% var hp = typeof photo !== 'undefined' && photo && PHOTOS[photo] && !lowData ? photo : null; %>
+<% var bgMode = hp && typeof bg !== 'undefined' && bg; %>
+<section class="page-hero<%= hp ? (bgMode ? ' hero-bg' : ' has-photo') : '' %><%= typeof cls !== 'undefined' && cls ? ' ' + cls : '' %>">
+  <div class="ph-hero">
+    <div class="ph-hero-text">
+      <% if (typeof crumbs !== 'undefined' && crumbs) { %>
+        <p class="eyebrow crumbs"><% crumbs.forEach(function (c, i) { %><% if (i) { %> <span aria-hidden="true">/</span> <% } %><% if (c[0]) { %><a href="<%= c[0] %>"><%= c[1] %></a><% } else { %><%= c[1] %><% } %><% }) %></p>
+      <% } %>
+      <h1><%= title %></h1>
+      <% if (typeof lead !== 'undefined' && lead) { %><p class="lead"><%= lead %></p><% } %>
+      <% if (typeof stat !== 'undefined' && stat) { %>
+        <p class="hero-stat"><span class="hero-stat-num"><%= stat.num %></span> <span class="hero-stat-label"><%= stat.label %></span><% if (stat.asOf) { %> <span class="small muted">as of <%= stat.asOf %></span><% } %></p>
+      <% } %>
+    </div>
+    <% if (hp) { %>
+      <div class="ph-hero-photo"<% if (PHOTOS[hp].pos) { %> style="--photo-pos: <%= PHOTOS[hp].pos %>"<% } %>><%- include('photo', { name: hp, sizes: bgMode ? '100vw' : '(min-width: 900px) 50vw, 100vw', eager: true }) %></div>
+    <% } %>
+  </div>
+</section>

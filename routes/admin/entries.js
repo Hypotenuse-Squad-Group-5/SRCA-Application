@@ -9,6 +9,7 @@ const flash = require('../../lib/flash');
 const map = require('../../lib/map');
 const { can } = require('../../lib/auth');
 const { REJECT_REASONS, rejectText, historyLine, FAR_KM, entryDistance } = require('../../lib/review');
+const { sendCsv } = require('../../lib/csv');
 
 const router = express.Router();
 const editorOnly = (req, res, next) => (can.edit(req.session.user) ? next() : res.status(403).render('admin/forbidden', { title: 'Not allowed' }));
@@ -43,7 +44,7 @@ function readFilters(q) {
   };
 }
 
-async function listEntries(f) {
+async function listEntries(f, { limit = 300, forExport = false } = {}) {
   const where = [];
   const params = [];
   const add = (sql, v) => { params.push(v); where.push(sql.replace('?', '$' + params.length)); };
@@ -62,14 +63,30 @@ async function listEntries(f) {
   return db.many(`
     SELECT e.entry_id, e.entry_type, e.entry_date, e.review_status, e.review_reason, e.people_served, e.employees, e.source,
            e.photos_expected, e.created_at, p.name AS project_name, pl.short_name AS pillar, u.full_name AS recorded_by_name,
+           ${forExport ? `e.hours_worked, e.monthly_revenue, e.note, p.place_name, e.latitude, e.longitude, e.location_source, e.reviewed_at,
+           (SELECT r.full_name FROM staff_users r WHERE r.user_id = e.reviewed_by) AS reviewed_by_name,` : ''}
            (SELECT COUNT(*)::int FROM photos ph WHERE ph.entry_id = e.entry_id) AS photos_received,
            ${CONFLICT_OPEN} AS conflict_open
     FROM field_entries e JOIN projects p ON p.project_id = e.project_id JOIN pillars pl ON pl.pillar_id = p.pillar_id
     JOIN staff_users u ON u.user_id = e.recorded_by
     ${CONFLICT_JOIN}
     ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
-    ORDER BY ${f.status === 'pending' ? 'e.created_at ASC' : 'e.created_at DESC'} LIMIT 300`, params);
+    ORDER BY ${f.status === 'pending' ? 'e.created_at ASC' : 'e.created_at DESC'} LIMIT ${Number(limit)}`, params);
 }
+
+// CSV export of the entries in the current tab + filters — admins only, and
+// logged. Story text and the names of people in stories/photos are left
+// out on purpose (that's the consent register's job, under Stories & consent).
+router.get('/export.csv', async (req, res) => {
+  if (!can.admin(req.session.user)) return res.status(403).render('admin/forbidden', { title: 'Not allowed' });
+  const f = readFilters(req.query);
+  const rows = await listEntries(f, { limit: 50000, forExport: true });
+  rows.forEach(r => { r.photos = `${r.photos_received}/${r.photos_expected}`; r.conflict_open = r.conflict_open ? 'yes' : ''; });
+  await audit(req, 'entry.export', 'field_entries', null, { rows: rows.length, filters: f });
+  sendCsv(res, 'field-entries', rows, ['entry_id', 'entry_date', 'review_status', 'project_name', 'place_name', 'pillar', 'entry_type',
+    'people_served', 'employees', 'hours_worked', 'monthly_revenue', 'note', 'recorded_by_name', 'source', 'photos',
+    'latitude', 'longitude', 'location_source', 'reviewed_by_name', 'reviewed_at', 'review_reason', 'conflict_open', 'created_at']);
+});
 
 router.get('/', async (req, res) => {
   const f = readFilters(req.query);

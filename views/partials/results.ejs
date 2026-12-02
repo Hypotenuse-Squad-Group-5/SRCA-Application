@@ -1,10 +1,10 @@
-<%# Headline results — calculated from approved field entries, each with its own "as of" date (decision 4). %>
+<%# Headline results combine an attributed historical baseline with approved new field reports. %>
 <ul class="results">
   <% results.forEach(function (r) { %>
   <li class="result">
-    <span class="result-num"><%= fmtNum(r.value) %></span>
+    <span class="result-num"><%= fmtNum(r.value) %><%= r.result_suffix || '' %></span>
     <span class="result-label"><%= r.result_label %></span>
-    <span class="result-asof">As of <%= fmtDate(r.as_of) %></span>
+    <span class="result-asof"><% if (r.baseline_source) { %>Starting figure: <%= r.baseline_source %>. <% } %>As of <%= fmtDate(r.as_of) %></span>
   </li>
   <% }) %>
 </ul>

@@ -143,3 +143,30 @@ th { font-size: .85rem; text-transform: uppercase; letter-spacing: .03em; color:
 .brand img { width: 36px; height: 36px; }
 .brand img.brand-logo { width: min(240px, 70vw); height: auto; }   /* full logo (heart + name) */
 .brand-name { font-family: var(--f-head); font-size: 1.1rem; line-height: 1.1; }
+
+/* ---------- Simple version of the new look (field app, admin, logins) ----
+   Same colours and square corners as the public site, but no web font, no
+   photos and no layout changes: the field app must stay light for slow,
+   costly data. Headings use Georgia, which is already on every phone/PC. */
+.admin, .field-app, .auth-page {
+  --c-navy: #14294b;
+  --c-navy-ink: #14294b;
+  --c-lagoon: #1d4f91;        /* links & primary buttons — 8:1 on white */
+  --c-lagoon-dark: #14294b;   /* headings — 13:1 on white */
+  --c-lagoon-tint: #e9eef6;
+  --c-ok: #1f6b3a;  --c-ok-tint: #e8f0e6;
+  --c-sunset: #f2b705;        /* gold fills only, with dark text (9:1) */
+  --c-sunset-tint: #fbf3dc;
+  --c-sand: #f6f1e7;
+  --c-line: #d9d1c0;
+  --c-muted: #4f5866;         /* 7:1 on white */
+  --f-head: Georgia, "Times New Roman", serif;
+  --radius: 2px;
+  --shadow: none;
+}
+.admin h1, .admin h2, .admin h3, .field-app h1, .field-app h2, .field-app h3, .auth-page h1, .auth-page h2 { font-weight: 600; letter-spacing: -.005em; }
+.admin .btn, .field-app .btn, .auth-page .btn { border-radius: 2px; }
+.admin .btn-accent, .field-app .btn-accent, .auth-page .btn-accent { color: var(--c-navy-ink); }
+.admin .btn-accent:hover, .field-app .btn-accent:hover, .auth-page .btn-accent:hover { background: #dba500; color: var(--c-navy-ink); }
+.admin :is(input:not([type=radio]):not([type=checkbox]), select, textarea), .field-app :is(input:not([type=radio]):not([type=checkbox]), select, textarea), .auth-page :is(input:not([type=radio]):not([type=checkbox]), select, textarea) { border-radius: 2px; }
+.admin .card, .field-app .card, .auth-page .card { box-shadow: none; }

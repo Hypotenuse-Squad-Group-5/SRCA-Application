@@ -6,6 +6,7 @@ const db = require('../../lib/db');
 const audit = require('../../lib/audit');
 const flash = require('../../lib/flash');
 const { schemaFor } = require('../../lib/content');
+const { PHOTOS } = require('../../lib/photos');
 const { can } = require('../../lib/auth');
 
 const router = express.Router();
@@ -14,7 +15,7 @@ const editorOnly = (req, res, next) => (can.publish(req.session.user) ? next() :
 // Where each item appears on the public site (for "Preview" and "View").
 function publicUrl(item) {
   if (item.kind === 'pillar') return '/our-work/' + item.item_key.split(':')[1];
-  if (item.kind === 'business') return '/our-businesses';
+  if (item.kind === 'business') return '/our-businesses/' + item.item_key.split(':')[1];
   if (item.kind === 'contact') return '/contact';
   return item.item_key === 'home' ? '/' : '/' + item.item_key;
 }
@@ -48,7 +49,7 @@ router.get('/:id', async (req, res) => {
   const draft = data.versions.find(v => v.status === 'draft');
   const live = data.versions.find(v => v.status === 'published');
   const working = draft || live || { fields: {} };
-  res.render('admin/content-edit', { title: `Edit: ${data.item.label}`, ...data, draft, live, working, schema: schemaFor(data.item) });
+  res.render('admin/content-edit', { title: `Edit: ${data.item.label}`, ...data, draft, live, working, schema: schemaFor(data.item), PHOTOS });
 });
 
 // Save draft: each save is a new version, so history is never lost.
@@ -59,6 +60,7 @@ router.post('/:id/draft', editorOnly, async (req, res) => {
   for (const f of schema) {
     let v = String(req.body[f.key] ?? '').replace(/\r\n/g, '\n').trim();
     if (f.type === 'number') v = String(Math.max(0, Math.min(100000, Number(v) || 0)));
+    if (f.type === 'photo' && !PHOTOS[v]) v = '';   // only photos the site has
     fields[f.key] = v.slice(0, 20000);
   }
   // Older drafts are archived (still in history) so there's one working draft.

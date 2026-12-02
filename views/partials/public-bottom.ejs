@@ -23,6 +23,7 @@
         <li><a href="/get-involved">Get Involved</a></li>
       </ul>
       <form method="post" action="/preferences/low-data" class="lowdata-form">
+        <%- include('csrf') %>
         <input type="hidden" name="back" value="<%= path %>">
         <input type="hidden" name="lowdata" value="<%= lowData ? '0' : '1' %>">
         <button type="submit" class="btn btn-secondary btn-sm" aria-pressed="<%= lowData ? 'true' : 'false' %>">
@@ -34,7 +35,7 @@
   </div>
   <div class="container footer-base small">
     <span><%= footer.office %></span>
-    <a href="/login" class="staff-link">Staff login</a>
+    <span class="staff-links"><a href="/field/login" class="staff-link">Field login</a> · <a href="/login" class="staff-link">Admin login</a></span>
   </div>
 </footer>
 <% (typeof scripts !== 'undefined' ? scripts : []).forEach(function (s) { %><script src="/js/<%= s %>.js"></script>

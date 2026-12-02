@@ -106,7 +106,7 @@
   function typeChanged() {
     const t = (document.querySelector('input[name=entry_type]:checked') || {}).value;
     document.querySelectorAll('[data-for-type]').forEach(el => { el.hidden = !t || !el.dataset.forType.split(' ').includes(t); });
-    $('people-label').innerHTML = t === 'visit' ? 'People you met (optional)' : 'People served <span class="req">*</span>';
+    $('people-label').innerHTML = t === 'visit' ? 'People you met (optional)' : 'New people served since the previous report <span class="req">*</span>';
   }
   document.querySelectorAll('input[name=entry_type]').forEach(r => r.addEventListener('change', typeChanged));
 
@@ -255,6 +255,7 @@
     fromForm();
     const e = {}; FIELDS.concat(['entry_type']).forEach(f => { e[f] = entry[f] == null ? '' : String(entry[f]); });
     e.story_people = entry.entry_type === 'story' ? entry.story_people.map(p => [p.name, p.is_child, p.guardian]) : [];
+    e.story_consent_confirmed = entry.entry_type === 'story' && entry.story_consent_confirmed === true;
     e.story_consent_confirmed = entry.entry_type === 'story' && entry.story_consent_confirmed;
     e.photos = photos.map(p => [p.client_uuid, p.consent, (p.people || []).map(x => x.name)]);
     return JSON.stringify(e);
