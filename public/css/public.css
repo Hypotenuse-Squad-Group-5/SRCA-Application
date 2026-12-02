@@ -410,3 +410,5 @@ progress { width: 100%; height: 14px; accent-color: var(--c-sunset); }
 /* Education is the green pillar across the map, legend and home preview. */
 .legend-pin.pin-education { background: #6f9b70; }
 .si-map .pin-education path { fill: #6f9b70; }
+
+.detail-report-type { color: var(--c-muted); text-transform: capitalize; margin-bottom: 8px; }
