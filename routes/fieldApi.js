@@ -50,7 +50,7 @@ router.get('/bootstrap', async (req, res) => {
   const entries = await db.many(`
     SELECT e.client_uuid, e.entry_id, e.project_id, e.entry_type, e.entry_date, e.latitude::float AS latitude,
            e.longitude::float AS longitude, e.location_source, e.people_served, e.employees, e.hours_worked,
-           e.monthly_revenue::float AS monthly_revenue, e.story_text, e.note, e.review_status, e.review_reason,
+           e.monthly_revenue::float AS monthly_revenue, e.story_text, e.story_consent_confirmed, e.note, e.review_status, e.review_reason,
            e.reviewed_at, e.version, e.photos_expected, e.updated_at,
            (SELECT COUNT(*)::int FROM photos ph WHERE ph.entry_id = e.entry_id) AS photos_received
     FROM field_entries e
@@ -74,7 +74,7 @@ router.put('/entries/:uuid', async (req, res) => {
   const project = await db.one('SELECT project_id, latitude, longitude FROM projects WHERE project_id = $1', [b.project_id]);
   if (!project) return res.status(400).json({ error: 'unknown_project' });
   if (!['visit', 'people_served', 'business_metrics', 'story'].includes(b.entry_type)) return res.status(400).json({ error: 'bad_type' });
-  if (b.entry_type === 'story' && (!b.story_text || !Array.isArray(b.story_people) || !b.story_people.length)) {
+  if (b.entry_type === 'story' && (!b.story_text || !Array.isArray(b.story_people) || !b.story_people.length || b.story_consent_confirmed !== true)) {
     return res.status(400).json({ error: 'story_needs_consent' });
   }
 
@@ -90,6 +90,7 @@ router.put('/entries/:uuid', async (req, res) => {
     hours_worked: intOrNull(b.hours_worked),
     monthly_revenue: numOrNull(b.monthly_revenue),
     story_text: b.entry_type === 'story' ? String(b.story_text).slice(0, 5000) : null,
+    story_consent_confirmed: b.entry_type === 'story' && b.story_consent_confirmed === true,
     note: b.note ? String(b.note).slice(0, 2000) : null,
     photos_expected: intOrNull(b.photos_expected) || 0,
   };
@@ -104,12 +105,12 @@ router.put('/entries/:uuid', async (req, res) => {
       // path below and gets a normal answer instead of a database error.
       const ins = await client.query(`
         INSERT INTO field_entries (client_uuid, project_id, entry_type, entry_date, latitude, longitude, location_source,
-          people_served, employees, hours_worked, monthly_revenue, story_text, note, photos_expected, recorded_by, last_edit_id)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
+          people_served, employees, hours_worked, monthly_revenue, story_text, story_consent_confirmed, note, photos_expected, recorded_by, last_edit_id)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
         ON CONFLICT (client_uuid) DO NOTHING
         RETURNING entry_id, version, review_status`,
         [uuid, fields.project_id, fields.entry_type, fields.entry_date, fields.latitude, fields.longitude, fields.location_source,
-         fields.people_served, fields.employees, fields.hours_worked, fields.monthly_revenue, fields.story_text, fields.note,
+         fields.people_served, fields.employees, fields.hours_worked, fields.monthly_revenue, fields.story_text, fields.story_consent_confirmed, fields.note,
          fields.photos_expected, user.user_id, b.edit_id || null]);
       if (ins.rows[0]) {
         await saveStoryConsent(client, ins.rows[0].entry_id, b, user);
@@ -133,11 +134,11 @@ router.put('/entries/:uuid', async (req, res) => {
     }
     const upd = await client.query(`
       UPDATE field_entries SET project_id=$2, entry_type=$3, entry_date=$4, latitude=$5, longitude=$6, location_source=$7,
-        people_served=$8, employees=$9, hours_worked=$10, monthly_revenue=$11, story_text=$12, note=$13, photos_expected=$14,
-        review_status='pending', review_reason=NULL, version=version+1, last_edit_id=$15, updated_at=now()
+        people_served=$8, employees=$9, hours_worked=$10, monthly_revenue=$11, story_text=$12, story_consent_confirmed=$13, note=$14, photos_expected=$15,
+        review_status='pending', review_reason=NULL, version=version+1, last_edit_id=$16, updated_at=now()
       WHERE entry_id=$1 RETURNING entry_id, version, review_status`,
       [existing.entry_id, fields.project_id, fields.entry_type, fields.entry_date, fields.latitude, fields.longitude, fields.location_source,
-       fields.people_served, fields.employees, fields.hours_worked, fields.monthly_revenue, fields.story_text, fields.note,
+       fields.people_served, fields.employees, fields.hours_worked, fields.monthly_revenue, fields.story_text, fields.story_consent_confirmed, fields.note,
        fields.photos_expected, b.edit_id || null]);
     await saveStoryConsent(client, existing.entry_id, b, user);
     return { status: 200, body: upd.rows[0], resubmitted: true };
