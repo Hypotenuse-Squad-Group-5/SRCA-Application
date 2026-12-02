@@ -81,7 +81,9 @@
     const category = make('span', 'project-tag tag-' + safePillar(project.pillar_slug), project.pillar_name || 'Project');
     const kind = make('span', 'project-kind', project.kind === 'business' ? 'Local business' : 'Project');
     top.append(category, kind);
-    detail.append(top, make('h2', 'detail-title', project.label), make('p', 'detail-place', project.place_name), make('p', 'detail-summary', project.summary));
+    const title = make('h2', 'detail-title', project.label);
+    title.tabIndex = -1;
+    detail.append(top, title, make('p', 'detail-place', project.place_name), make('p', 'detail-summary', project.summary));
     if (project.kind === 'business') {
       const profile = make('a', 'text-link', 'Read this business\'s profile →');
       profile.href = '/our-businesses/' + encodeURIComponent(project.id);
@@ -135,7 +137,7 @@
     selectedId = String(project.id);
     renderDetail(project);
     if (moveMap && Number.isFinite(Number(project.lat)) && Number.isFinite(Number(project.lng))) {
-      map.flyTo([Number(project.lat), Number(project.lng)], Math.max(map.getZoom(), 9), { duration: 0.7 });
+      map.flyTo([Number(project.lat), Number(project.lng)], Math.max(map.getZoom(), 10), { duration: 0.85 });
     }
     const card = projectsGrid.querySelector('[data-project-id="' + CSS.escape(selectedId) + '"]');
     if (card) {
@@ -229,7 +231,7 @@
           iconAnchor: [11, 11]
         });
         const marker = L.marker([lat, lng], { icon, title: project.label, alt: project.label })
-          .on('click', () => selectProject(project, false))
+          .on('click', () => selectProject(project, true))
           .addTo(map);
         markers.set(String(project.id), marker);
       });
