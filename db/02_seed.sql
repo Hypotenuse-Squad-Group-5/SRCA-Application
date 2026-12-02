@@ -19,19 +19,19 @@ INSERT INTO staff_users (username, full_name, email, job_title, base_location, p
  ('peter',  'Peter Ramo',     'peter@srandc.example',   'Field Officer',             'Kirakira, Makira', '$2b$10$ZT3NAcVuE1fd1dHX9U4KeO.d/yeP3fqZn6ZYeQ/xq3chANEG9PJ6C', 'field',  'JBSWY3DPEHPK3PXP');
 
 -- ---------- Pillars (decision 3) --------------------------------------
-INSERT INTO pillars (slug, name, short_name, summary, program_areas, result_metric, result_label, baseline_value, baseline_as_of, baseline_source, sort_order) VALUES
+INSERT INTO pillars (slug, name, short_name, summary, program_areas, result_metric, result_label, result_suffix, baseline_value, baseline_as_of, baseline_source, sort_order) VALUES
  ('education', 'Education', 'Education',
   'Families in the Solomon Islands pay school fees. We help children stay in school from nursery to Form 7.',
   E'School fees, nursery to Form 7\nUniforms, books and supplies for families with no income\nMentoring for school and spiritual growth',
-  'people_served', 'children and youth in school this year', 977, '2026-11-30', 'SR&C program data, November 2026 slides', 1),
+  'people_served', 'children and youth in school this year', '', 977, '2026-11-30', 'SR&C program data, November 2026 slides', 1),
  ('water-shelter', 'Clean water & shelter', 'Water & shelter',
   'Safe water, toilets and safer homes, built by local SR&C crews, plus food for those with no one to help.',
   E'WASH stations: water tank, toilet, shower and sink\nHome repair and cyclone reinforcement\nFood support for widows and single mothers\nHumanitarian aid after disasters',
-  'people_served', 'people served with safe water and sanitation', 450, '2026-11-30', 'SR&C program data, November 2026 slides (450+)', 2),
+  'people_served', 'people served with safe water and sanitation', '+', 450, '2026-11-30', 'SR&C program data, November 2026 slides (450+)', 2),
  ('jobs', 'Job creation', 'Job creation',
   'A job first, then a business. SR&C hires locally and is starting businesses it owns.',
   E'Local SR&C building and program crews\nSR&C-owned businesses (café / shave ice, farming)\nLearning to hold a job before running a business',
-  'employees', 'local employees', 110, '2026-11-30', 'SR&C program data, November 2026 slides', 3);
+  'employees', 'local employees', '', 110, '2026-11-30', 'SR&C program data, November 2026 slides', 3);
 
 -- ---------- Projects & businesses (map pins) ---------------------------
 INSERT INTO projects (pillar_id, name, kind, summary, place_name, latitude, longitude, start_date) VALUES
