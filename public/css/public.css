@@ -929,3 +929,50 @@ a.feature-photo:hover img { transform: scale(1.03); }
 }
 .detail-empty .detail-spark { border-radius:16px 16px 16px 5px; transform:rotate(-5deg); }
 .map-project-card .project-tag::before { content:"✿"; }
+
+
+/* Home-page map preview: a small illustrated invitation to explore. */
+.map-preview {
+  position: relative;
+  isolation: isolate;
+}
+.map-preview::after {
+  content: "✦  Explore the islands";
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  z-index: 1;
+  padding: 9px 14px;
+  border: 1px solid rgba(255,255,255,.85);
+  border-radius: 999px;
+  background: rgba(255,255,255,.94);
+  color: #315f50;
+  font-size: .82rem;
+  font-weight: 750;
+  letter-spacing: .01em;
+  box-shadow: 0 4px 14px rgba(25,55,68,.12);
+  pointer-events: none;
+}
+.map-preview .si-map .island-label {
+  paint-order: stroke;
+  stroke: #f7f1df;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.impact-map-layout .project-detail {
+  scroll-margin-top: 100px;
+}
+.impact-map-layout .project-detail:focus-within {
+  outline: 2px solid rgba(111,155,112,.28);
+  outline-offset: 3px;
+}
+.impact-marker-wrap { cursor: pointer; }
+.impact-marker { transition: transform .18s ease, box-shadow .18s ease; }
+.impact-marker-wrap:hover .impact-marker,
+.impact-marker-wrap:focus .impact-marker {
+  transform: scale(1.2);
+  box-shadow: 0 4px 14px rgba(25,55,68,.32);
+}
+@media (prefers-reduced-motion: reduce) {
+  .impact-marker { transition: none; }
+}
