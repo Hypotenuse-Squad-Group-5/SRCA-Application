@@ -15,6 +15,7 @@
   const tabs = document.getElementById('map-filter-tabs');
   const count = document.getElementById('map-count');
   const markers = new Map();
+  const lowData = document.body.classList.contains('low-data');
   let projects = [];
   let activeFilter = 'all';
   let selectedId = null;
@@ -55,7 +56,7 @@
     top.append(category, kind);
     detail.append(top, make('h2', 'detail-title', project.label), make('p', 'detail-place', project.place_name), make('p', 'detail-summary', project.summary));
 
-    if (project.photos && project.photos.length) {
+    if (!lowData && project.photos && project.photos.length) {
       const gallery = make('div', 'detail-gallery');
       project.photos.forEach((photo, index) => {
         const image = document.createElement('img');
