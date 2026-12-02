@@ -25,7 +25,20 @@ router.get('/', async (req, res) => {
       latest.employees,
       latest.note,
       latest.story_text,
-      latest.photos
+      COALESCE((
+        SELECT json_agg(json_build_object('photo_id', gallery.photo_id) ORDER BY gallery.created_at DESC)
+        FROM (
+          SELECT ph.photo_id, ph.created_at
+          FROM photos ph
+          JOIN field_entries photo_entry ON photo_entry.entry_id = ph.entry_id
+          WHERE photo_entry.project_id = p.project_id
+            AND photo_entry.review_status = 'approved'
+            AND ph.withdrawn_at IS NULL
+            AND ph.consent_status IN ('no_people', 'consent_recorded')
+          ORDER BY ph.created_at DESC
+          LIMIT 6
+        ) gallery
+      ), '[]'::json) AS photos
     FROM projects p
     JOIN pillars pl ON pl.pillar_id = p.pillar_id
     LEFT JOIN LATERAL (
@@ -41,14 +54,7 @@ router.get('/', async (req, res) => {
             AND EXISTS (SELECT 1 FROM consent_people cp WHERE cp.entry_id = e.entry_id)
           THEN e.story_text
           ELSE NULL
-        END AS story_text,
-        COALESCE((
-          SELECT json_agg(json_build_object('photo_id', ph.photo_id) ORDER BY ph.photo_id)
-          FROM photos ph
-          WHERE ph.entry_id = e.entry_id
-            AND ph.withdrawn_at IS NULL
-            AND ph.consent_status IN ('no_people', 'consent_recorded')
-        ), '[]'::json) AS photos
+        END AS story_text
       FROM field_entries e
       WHERE e.project_id = p.project_id
         AND e.review_status = 'approved'
