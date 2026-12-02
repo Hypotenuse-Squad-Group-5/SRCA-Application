@@ -920,3 +920,12 @@ a.feature-photo:hover img { transform: scale(1.03); }
 @media (prefers-reduced-motion: reduce) {
   .map-preview, .map-project-card { transition:none; }
 }
+
+.impact-marker { position:relative; }
+.impact-marker::after {
+  content:""; position:absolute; width:5px; height:5px;
+  border-radius:50%; background:rgba(255,255,255,.9);
+  top:5px; left:5px;
+}
+.detail-empty .detail-spark { border-radius:16px 16px 16px 5px; transform:rotate(-5deg); }
+.map-project-card .project-tag::before { content:"✿"; }
