@@ -151,12 +151,16 @@
       else map.removeLayer(marker);
     });
     renderCards();
-    if (selectedId && !projects.some(p => String(p.id) === selectedId && (filter === 'all' || p.pillar_slug === filter))) {
+    const visibleProjects = projects.filter(p => filter === 'all' || p.pillar_slug === filter);
+    const currentIsVisible = visibleProjects.some(p => String(p.id) === selectedId);
+    if (!currentIsVisible && visibleProjects.length) {
+      selectProject(visibleProjects[0], false);
+    } else if (!visibleProjects.length) {
       selectedId = null;
       detail.replaceChildren(make('div', 'detail-empty'));
       const empty = detail.firstElementChild;
-      empty.append(make('span', 'detail-spark', '✳'), make('p', 'eyebrow', 'A closer look'), make('h2', '', 'Choose a location'),
-        make('p', '', 'Select a marker or project card to see its latest approved update.'));
+      empty.append(make('span', 'detail-spark', '✳'), make('p', 'eyebrow', 'A closer look'), make('h2', '', 'No locations in this area yet'),
+        make('p', '', 'There are no active projects listed for this category right now.'));
     }
   }
 
@@ -187,7 +191,7 @@
           .addTo(map);
         markers.set(String(project.id), marker);
       });
-      renderCards();
+      applyFilter(activeFilter);
       status.textContent = projects.length + ' project and business locations loaded from approved project records. Select a marker to explore.';
       if (!projects.length) status.textContent = 'No active project locations are available yet.';
       if (projects.length) {
