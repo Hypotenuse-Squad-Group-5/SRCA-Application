@@ -48,7 +48,7 @@
       }
     } else {
       // Tagged with its owner from the very first save (shared phones).
-      entry = { client_uuid: DB.uuid(), owner_id: u.user_id, owner_name: u.full_name, status: 'draft', entry_date: today(), created_at: new Date().toISOString(), story_people: [] };
+      entry = { client_uuid: DB.uuid(), owner_id: u.user_id, owner_name: u.full_name, status: 'draft', entry_date: today(), created_at: new Date().toISOString(), story_people: [], story_consent_confirmed: false };
     }
     toForm();
     renderPhotos();
@@ -90,6 +90,7 @@
     const t = document.querySelector(`input[name=entry_type][value="${entry.entry_type}"]`);
     if (t) t.checked = true;
     renderPeople($('story-people'), entry.story_people && entry.story_people.length ? entry.story_people : [{}]);
+    $('story-consent-confirm').checked = entry.story_consent_confirmed === true;
     typeChanged();
     projectInfo();
   }
@@ -99,6 +100,7 @@
     const t = document.querySelector('input[name=entry_type]:checked');
     entry.entry_type = t ? t.value : null;
     entry.story_people = readPeople($('story-people'));
+    entry.story_consent_confirmed = $('story-consent-confirm').checked;
   }
 
   function typeChanged() {
@@ -189,6 +191,7 @@
       if (entry.entry_type === 'story') {
         if (!entry.story_text) e.push([2, 'Write the story.']);
         if (!entry.story_people.length) e.push([2, 'Type the name of each person who agreed to share the story.']);
+        if (!entry.story_consent_confirmed) e.push([2, 'Confirm that each named person (or their parent or guardian) agreed to share this story.']);
         if (entry.story_people.some(p => p.is_child && !p.guardian)) e.push([2, 'Add a parent or guardian for each child.']);
       }
     }
@@ -252,6 +255,7 @@
     fromForm();
     const e = {}; FIELDS.concat(['entry_type']).forEach(f => { e[f] = entry[f] == null ? '' : String(entry[f]); });
     e.story_people = entry.entry_type === 'story' ? entry.story_people.map(p => [p.name, p.is_child, p.guardian]) : [];
+    e.story_consent_confirmed = entry.entry_type === 'story' && entry.story_consent_confirmed;
     e.photos = photos.map(p => [p.client_uuid, p.consent, (p.people || []).map(x => x.name)]);
     return JSON.stringify(e);
   }
@@ -411,6 +415,7 @@
       ['People served', entry.people_served], ['Employees', entry.employees], ['Hours worked', entry.hours_worked],
       ['Money earned (SBD)', entry.monthly_revenue], ['Story', entry.entry_type === 'story' ? entry.story_text : null],
       ['Story consent', entry.entry_type === 'story' ? entry.story_people.map(x => x.name + (x.is_child ? ` (guardian: ${x.guardian})` : '')).join(', ') : null],
+      ['Consent confirmed', entry.entry_type === 'story' ? (entry.story_consent_confirmed ? 'Yes' : 'No') : null],
       ['Note', entry.note], ['Photos', photos.length],
     ].filter(r => r[1] != null && r[1] !== '');
     $('summary').innerHTML = rows.map(r => `<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('');

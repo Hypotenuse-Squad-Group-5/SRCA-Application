@@ -99,6 +99,7 @@ CREATE TABLE field_entries (
   hours_worked     INT          CHECK (hours_worked >= 0),
   monthly_revenue  NUMERIC(12,2) CHECK (monthly_revenue >= 0),   -- SBD
   story_text       TEXT,
+  story_consent_confirmed BOOLEAN NOT NULL DEFAULT FALSE,
   note             TEXT,
   story_withdrawn_at TIMESTAMPTZ,                   -- C6 withdraw: story comes off the public site
   recorded_by      INT          NOT NULL REFERENCES staff_users(user_id),

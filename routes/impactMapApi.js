@@ -50,8 +50,9 @@ router.get('/', async (req, res) => {
         CASE WHEN e.source = 'field' THEN e.note END AS note,
         CASE
           WHEN e.entry_type = 'story'
+            AND e.story_consent_confirmed = TRUE
             AND e.story_withdrawn_at IS NULL
-            AND EXISTS (SELECT 1 FROM consent_people cp WHERE cp.entry_id = e.entry_id)
+            AND EXISTS (SELECT 1 FROM consent_people cp WHERE cp.entry_id = e.entry_id AND cp.photo_id IS NULL)
           THEN e.story_text
           ELSE NULL
         END AS story_text

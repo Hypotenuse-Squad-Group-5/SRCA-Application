@@ -31,6 +31,7 @@
     <div class="side-foot">
       <p class="small"><strong><%= user.full_name %></strong><br><span class="badge badge-info"><%= label('role', user.role) %></span><% if (user.role === 'viewer') { %> <span class="small">read only</span><% } %></p>
       <p class="small"><a href="/" target="_blank" rel="noopener">View public site</a></p>
+      <p class="small"><a href="/privacy">Privacy Policy</a></p>
       <% if (user.role === 'admin') { %><p class="small"><a href="/field">Open the field app</a></p><% } %>
       <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit">Log out</button></form>
     </div>

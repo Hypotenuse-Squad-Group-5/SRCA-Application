@@ -21,7 +21,9 @@ router.post('/', async (req, res) => {
   // Only what the update needs: no consent names, no photos (privacy rule).
   const entries = await db.many(`
     SELECT e.entry_id, e.entry_type, e.entry_date, e.people_served, e.employees, e.monthly_revenue,
-           CASE WHEN e.story_withdrawn_at IS NULL THEN e.story_text END AS story_text,
+           CASE WHEN e.entry_type = 'story' AND e.story_consent_confirmed = TRUE AND e.story_withdrawn_at IS NULL
+                AND EXISTS (SELECT 1 FROM consent_people cp WHERE cp.entry_id = e.entry_id AND cp.photo_id IS NULL)
+                THEN e.story_text END AS story_text,
            p.name AS project_name, pl.name AS pillar_name
     FROM field_entries e JOIN projects p ON p.project_id = e.project_id JOIN pillars pl ON pl.pillar_id = p.pillar_id
     WHERE e.review_status = 'approved' AND e.entry_date BETWEEN $1 AND $2

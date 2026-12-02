@@ -47,8 +47,8 @@ async function featuredStory(pillarId = null) {
     SELECT e.entry_id, e.story_text, e.entry_date, p.name AS project_name, p.place_name, pl.name AS pillar_name,
       (SELECT ph.photo_id FROM photos ph WHERE ph.entry_id = e.entry_id AND ${PUBLIC_PHOTO} ORDER BY ph.photo_id LIMIT 1) AS photo_id
     FROM field_entries e JOIN projects p ON p.project_id = e.project_id JOIN pillars pl ON pl.pillar_id = p.pillar_id
-    WHERE e.entry_type = 'story' AND e.review_status = 'approved' AND e.story_withdrawn_at IS NULL
-      AND EXISTS (SELECT 1 FROM consent_people c WHERE c.entry_id = e.entry_id)
+    WHERE e.entry_type = 'story' AND e.review_status = 'approved' AND e.story_consent_confirmed = TRUE AND e.story_withdrawn_at IS NULL
+      AND EXISTS (SELECT 1 FROM consent_people c WHERE c.entry_id = e.entry_id AND c.photo_id IS NULL)
       ${pillarId ? 'AND p.pillar_id = $1' : ''}
     ORDER BY e.entry_date DESC LIMIT 1`, pillarId ? [pillarId] : []);
 }
