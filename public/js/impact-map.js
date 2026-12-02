@@ -42,47 +42,14 @@
   // Keep the view focused on the Solomon Islands, including the eastern Santa Cruz group.
   // These labels are geographic reference points, separate from project markers.
   const islandLabels = [
-    // Northwestern islands and Western Province
-    { name: 'Ontong Java Atoll', coords: [-5.25, 159.75] },
     { name: 'Choiseul', coords: [-6.75, 156.9] },
-    { name: 'Vaghena', coords: [-7.45, 157.35] },
-    { name: 'Shortland Islands', coords: [-7.05, 155.85] },
-    { name: 'Fauro', coords: [-7.1, 155.6] },
-    { name: 'Treasury Islands', coords: [-7.35, 155.55] },
-    { name: 'Vella Lavella', coords: [-7.75, 156.65] },
-    { name: 'Ranongga', coords: [-8.0, 156.55] },
-    { name: 'Gizo', coords: [-8.1, 156.85] },
-    { name: 'Kolombangara', coords: [-8.0, 157.15] },
     { name: 'New Georgia', coords: [-8.25, 157.7] },
-    { name: 'Simbo', coords: [-8.3, 156.5] },
-    { name: 'Rendova', coords: [-8.5, 157.35] },
-    { name: 'Vangunu', coords: [-8.65, 158.0] },
-    { name: 'Tetepare', coords: [-8.7, 157.55] },
-    // Isabel and Central Province
     { name: 'Santa Isabel', coords: [-7.95, 159.1] },
-    { name: 'Russell Islands / Yandina', coords: [-9.05, 159.22] },
-    { name: 'Nggela / Florida Islands (Tulagi)', coords: [-9.0, 160.15] },
-    { name: 'Savo', coords: [-9.13, 159.82] },
-    // Main eastern islands
-    { name: 'Guadalcanal / Honiara', coords: [-9.52, 160.0] },
-    { name: 'Malaita / Auki', coords: [-8.85, 160.75] },
-    { name: 'Maramasike', coords: [-9.65, 161.0] },
-    { name: 'Sikaiana', coords: [-8.4, 162.9] },
-    { name: 'Ulawa', coords: [-9.95, 161.98] },
-    { name: 'Makira / Kirakira', coords: [-10.5, 161.9] },
-    { name: 'Ugi', coords: [-10.3, 162.2] },
-    { name: 'Santa Ana / Owaraha', coords: [-10.85, 162.45] },
-    // Southern and far-eastern islands
+    { name: 'Guadalcanal', coords: [-9.52, 160.0] },
+    { name: 'Malaita', coords: [-8.85, 160.75] },
+    { name: 'Makira', coords: [-10.5, 161.9] },
     { name: 'Rennell', coords: [-11.65, 160.25] },
-    { name: 'Bellona', coords: [-11.3, 159.8] },
-    { name: 'Nendo / Lata', coords: [-10.72, 165.82] },
-    { name: 'Tinakula', coords: [-10.38, 165.8] },
-    { name: 'Reef Islands', coords: [-10.2, 166.2] },
-    { name: 'Utupua', coords: [-11.25, 166.25] },
-    { name: 'Vanikoro', coords: [-11.65, 166.9] },
-    { name: 'Duff Islands', coords: [-9.85, 167.1] },
-    { name: 'Tikopia', coords: [-12.3, 168.8] },
-    { name: 'Anuta', coords: [-11.6, 169.85] }
+    { name: 'Nendo', coords: [-10.72, 165.82] }
   ];
   islandLabels.forEach(island => {
     const labelIcon = L.divIcon({
@@ -113,6 +80,7 @@
   };
 
   function renderDetail(project) {
+    if (!detail || preview) return;
     detail.replaceChildren();
     const top = make('div', 'detail-topline');
     const category = make('span', 'project-tag tag-' + safePillar(project.pillar_slug), project.pillar_name || 'Project');
@@ -176,6 +144,7 @@
     if (!preview && moveMap && Number.isFinite(Number(project.lat)) && Number.isFinite(Number(project.lng))) {
       map.flyTo([Number(project.lat), Number(project.lng)], Math.max(map.getZoom(), 10), { duration: 0.85 });
     }
+    if (!projectsGrid) return;
     const card = projectsGrid.querySelector('[data-project-id="' + CSS.escape(selectedId) + '"]');
     if (card) {
       projectsGrid.querySelectorAll('.map-project-card.is-selected').forEach(el => el.classList.remove('is-selected'));
@@ -216,12 +185,12 @@
       article.append(body);
       projectsGrid.append(article);
     });
-    count.textContent = projects.filter(p => activeFilter === 'all' || p.pillar_slug === activeFilter).length + ' locations';
+    if (count) count.textContent = projects.filter(p => activeFilter === 'all' || p.pillar_slug === activeFilter).length + ' locations';
   }
 
   function applyFilter(filter) {
     activeFilter = filter;
-    tabs.querySelectorAll('[data-filter]').forEach(button => {
+    if (tabs) tabs.querySelectorAll('[data-filter]').forEach(button => {
       const active = button.dataset.filter === filter;
       button.classList.toggle('is-active', active);
       button.setAttribute('aria-pressed', String(active));
@@ -231,7 +200,8 @@
       if (project && (filter === 'all' || project.pillar_slug === filter)) marker.addTo(map);
       else map.removeLayer(marker);
     });
-    renderCards();
+    if (projectsGrid) renderCards();
+    if (preview) return;
     const visibleProjects = projects.filter(p => filter === 'all' || p.pillar_slug === filter);
     const currentIsVisible = visibleProjects.some(p => String(p.id) === selectedId);
     if (!currentIsVisible && visibleProjects.length) {
@@ -245,7 +215,7 @@
     }
   }
 
-  tabs.addEventListener('click', event => {
+  if (tabs) tabs.addEventListener('click', event => {
     const button = event.target.closest('[data-filter]');
     if (button) applyFilter(button.dataset.filter);
   });
@@ -267,24 +237,25 @@
           iconSize: [22, 22],
           iconAnchor: [11, 11]
         });
-        const marker = L.marker([lat, lng], { icon, title: project.label, alt: project.label })
-          .on('click', () => selectProject(project, true))
+        const marker = L.marker([lat, lng], { icon, title: project.label, alt: project.label, interactive: !preview })
           .addTo(map);
         markers.set(String(project.id), marker);
       });
       applyFilter(activeFilter);
-      status.textContent = projects.length + ' project and business locations loaded from approved project records. Select a marker to explore.';
-      if (!projects.length) status.textContent = 'No active project locations are available yet.';
+      if (status) {
+        status.textContent = projects.length + ' approved project and business locations loaded.';
+        if (!projects.length) status.textContent = 'No active project locations are available yet.';
+      }
       // Keep the complete island chain in view. The home-page preview is fixed;
       // the full Impact Map can be explored with normal pan and zoom controls.
       map.fitBounds(countryBounds, { padding: [18, 18], maxZoom: 5, animate: false });
       map.invalidateSize();
     })
     .catch(error => {
-      status.textContent = error.message + ' You can still browse the project list below.';
+      if (status) status.textContent = error.message;
     });
 
-  projectsGrid.addEventListener('click', event => {
+  if (projectsGrid) projectsGrid.addEventListener('click', event => {
     const button = event.target.closest('[data-select-project]');
     if (!button) return;
     const project = projects.find(p => String(p.id) === button.dataset.selectProject);
