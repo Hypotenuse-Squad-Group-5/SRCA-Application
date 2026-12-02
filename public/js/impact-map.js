@@ -67,7 +67,7 @@
       });
       detail.append(gallery);
     } else {
-      detail.append(make('p', 'detail-no-photo small muted', 'No approved project photos are available yet.'));
+      detail.append(make('p', 'detail-no-photo small muted', lowData ? 'Photos are hidden in low-data mode. Turn it off to view project images.' : 'No approved project photos are available yet.'));
     }
 
     const update = make('section', 'detail-update');
