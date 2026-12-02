@@ -192,3 +192,17 @@ td.num, th.num { text-align: right; }
 .mb-bar span { display: block; height: 100%; background: var(--c-lagoon); }
 .mb-val { text-align: right; font-weight: 600; }
 .h4 { font-size: 1rem; margin-bottom: var(--s-2); }
+.photo-pick-preview { display: block; margin-top: var(--s-2); max-width: 240px; height: auto; border: 1px solid var(--c-line); }
+
+/* ---- Simple version of the new look (update 7) ------------------------
+   Colours, square corners and serif headings come from base.css. These lines
+   only square off the admin's own rounded pieces. No layout changes. */
+.admin { background: #f4f1ea; }
+.admin-side nav a { border-radius: 0; color: #e9eef6; }
+.admin-side nav a[aria-current="page"] { box-shadow: inset 4px 0 0 var(--c-sunset); }
+.message, .suggest, .photo-card, .thumb, .big-code, .si-map, .consent-photo, .story-quote,
+.person-edit, .check-row, .entry-map, .mark-tile, .chip-btn, .admin-help-bar .btn { border-radius: 2px; }
+.review-box .decide-undo > form { border-radius: 0; }
+a.kpi:hover { box-shadow: 0 0 0 2px var(--c-lagoon-tint); }
+.kpi-num { font-family: var(--f-head); font-weight: 600; }
+.admin .metric-num { font-family: var(--f-head); }

@@ -31,6 +31,10 @@
         <label for="f-<%= f.key %>"><%= f.label %></label>
         <% if (f.help) { %><span class="hint" id="h-<%= f.key %>"><%= f.help %></span><% } %>
         <% if (f.type === 'text') { %><input id="f-<%= f.key %>" name="<%= f.key %>" type="text" value="<%= val %>" <%= ro %> <%- f.help ? 'aria-describedby="h-' + f.key + '"' : '' %>>
+        <% } else if (f.type === 'photo') { %><select id="f-<%= f.key %>" name="<%= f.key %>" <%= ro ? 'disabled' : '' %> <%- f.help ? 'aria-describedby="h-' + f.key + '"' : '' %>>
+            <option value="">Default</option>
+            <% Object.keys(PHOTOS).forEach(function (n) { %><option value="<%= n %>" <%= val === n ? 'selected' : '' %>><%= PHOTOS[n].alt %></option><% }) %></select>
+          <% if (val && PHOTOS[val]) { %><img class="photo-pick-preview" src="/img/photos/<%= val %>-480.jpg" alt="" width="240"><% } %>
         <% } else if (f.type === 'number') { %><input id="f-<%= f.key %>" name="<%= f.key %>" type="number" min="0" value="<%= val %>" <%= ro %>>
         <% } else { %><textarea id="f-<%= f.key %>" name="<%= f.key %>" rows="<%= f.type === 'lines' ? 5 : 6 %>" <%= ro %> <%- f.help ? 'aria-describedby="h-' + f.key + '"' : '' %>><%= val %></textarea><% } %>
       </div>

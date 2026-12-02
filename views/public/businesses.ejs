@@ -1,46 +1,47 @@
 <%- include('../partials/public-top', { title }) %>
 <!-- A4 Our Businesses — "a job first, then a business." -->
-<section class="page-hero"><div class="container">
-  <h1>Our Businesses</h1>
-  <p class="lead">SR&amp;C is exploring businesses it owns and operates to create local jobs, build work experience and, over time, generate revenue that can support its mission.</p>
-  <% if (jobs) { %><p><strong class="result-num inline"><%= fmtNum(jobs.value) %></strong> <%= jobs.result_label %> <span class="small muted">(starting figure, <%= fmtDate(jobs.as_of) %>)</span></p><% } %>
-</div></section>
-<section class="section"><div class="container stack">
-  <div class="card">
-    <h2 class="h3">A job first, then a business</h2>
+<%- include('../partials/page-hero', { title: 'Our Businesses', bg: true, photo: PAGE_PHOTO['our-businesses'],
+      lead: 'SR&C is exploring businesses it owns and operates to create local jobs, build work experience and, over time, generate revenue that can support its mission.',
+      stat: jobs ? { num: fmtNum(jobs.value) + (jobs.result_suffix || ''), label: jobs.result_label, asOf: 'starting figure, ' + fmtDate(jobs.as_of) } : null }) %>
+
+<section class="section" aria-labelledby="model-h"><div class="container">
+  <div class="model-intro">
+    <h2 class="model-line" id="model-h">A job first, <span>then a business.</span></h2>
     <p>SR&amp;C's presentation reflects on lessons from 600+ historical microloans: most of the businesses started with those loans did not succeed, and many borrowers had never held a job. The newer approach is to create employment through SR&amp;C-run businesses so people can gain experience and skills first.</p>
     <p class="small muted">The 600+ figure is historical program context, not a count of successful businesses.</p>
   </div>
-  <% businesses.forEach(function (b) { var pct = Math.max(0, Math.min(100, Number(b.profile.progress_pct) || 0)); %>
-  <article class="card business" id="b-<%= b.project_id %>" aria-labelledby="bh-<%= b.project_id %>">
-    <div class="business-grid">
-      <%- include('../partials/ph-img', { text: b.name + ' — photo coming from SR&C' }) %>
-      <div>
-        <p class="eyebrow"><%= b.profile.stage %></p>
-        <h2 id="bh-<%= b.project_id %>"><%= b.name %></h2>
+  <ol class="feature-rows">
+  <% businesses.forEach(function (b, i) { var url = '/our-businesses/' + b.project_id; %>
+    <li class="feature-row business<%= b.photo && !lowData ? '' : ' no-photo' %>" id="b-<%= b.project_id %>">
+      <% if (b.photo && !lowData) { %><a class="feature-photo" href="<%= url %>" tabindex="-1" aria-hidden="true"><%- include('../partials/photo', { name: b.photo, sizes: '(min-width: 900px) 45vw, 100vw' }) %></a><% } %>
+      <div class="feature-text">
+        <p class="eyebrow"><%= b.profile.stage || ('Business ' + (i + 1)) %></p>
+        <h2 id="bh-<%= b.project_id %>"><a href="<%= url %>"><%= b.name %></a></h2>
         <p><%= b.profile.what_it_does %></p>
         <dl class="facts">
           <div><dt>People employed</dt><dd><%= b.employees != null ? b.employees : 'Not reported yet' %><% if (b.as_of && b.employees != null) { %> <span class="small muted">(as of <%= fmtDate(b.as_of) %>)</span><% } %></dd></div>
           <div><dt>Started</dt><dd><%= fmtDate(b.start_date) %></dd></div>
           <div><dt>Where</dt><dd><%= b.place_name %></dd></div>
         </dl>
-        <p class="label">Progress toward paying its own way: <%= pct %>%</p>
-        <progress class="progress" max="100" value="<%= pct %>" aria-label="Progress toward self-sustaining"><%= pct %>%</progress>
-        <p class="small muted">Goal: <%= b.profile.self_sustain_goal %></p>
+        <p class="label">Progress toward paying its own way: <%= b.pct %>%</p>
+        <progress class="progress" max="100" value="<%= b.pct %>" aria-label="Progress toward self-sustaining"><%= b.pct %>%</progress>
         <p class="small muted">The November 2026 presentation describes this as a six-month pilot; location planning, rent quotes and financial forecasting were still underway.</p>
+        <a class="text-link" href="<%= url %>">Read the full profile<span class="visually-hidden">: <%= b.name %></span> →</a>
       </div>
-    </div>
-  </article>
+    </li>
   <% }) %>
-  <article class="card">
+  </ol>
+  <article class="future-pilot" aria-labelledby="her-h">
     <p class="eyebrow">Possible future pilot · Not yet confirmed</p>
-    <h2 class="h3">World Vision HER Project</h2>
+    <h2 class="h3" id="her-h">World Vision HER Project</h2>
     <p>The presentation also identifies a possible partnership in Makira Province: women making and selling reusable sanitary pads, paired with menstrual health education for girls.</p>
     <p class="small muted">This is a proposed opportunity described in the November 2026 presentation, not a confirmed or operating SR&amp;C business.</p>
   </article>
-  <div class="card center">
-    <h2 class="h3">Want to supply, buy from or mentor one of our businesses?</h2>
-    <a class="btn btn-accent" href="/contact?type=business&from=/our-businesses">Talk to us</a>
-  </div>
+</div></section>
+
+<section class="cta-band" aria-labelledby="cta-h"><div class="container narrow center">
+  <h2 id="cta-h">Supply, buy from or mentor one of our businesses</h2>
+  <p>Local and overseas businesses can help our teams learn the trade and reach customers.</p>
+  <a class="btn btn-accent" href="/contact?type=business&amp;from=/our-businesses">Talk to us</a>
 </div></section>
 <%- include('../partials/public-bottom') %>

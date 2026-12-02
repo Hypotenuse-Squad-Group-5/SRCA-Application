@@ -1,9 +1,7 @@
 <%- include('../partials/public-top', { title }) %>
 <!-- A5 About -->
-<section class="page-hero"><div class="container">
-  <h1>About Solomon Rise &amp; Care</h1>
-  <p class="lead">To uplift families in the Solomon Islands by bridging the gap between need and opportunity, empowering lives of dignity, faith and self-reliance.</p>
-</div></section>
+<%- include('../partials/page-hero', { title: 'About Solomon Rise & Care', bg: true, photo: PAGE_PHOTO.about,
+      lead: 'To uplift families in the Solomon Islands by bridging the gap between need and opportunity, empowering lives of dignity, faith and self-reliance.' }) %>
 <section class="section"><div class="container two-col-public">
   <div class="prose">
     <%- include('../partials/who-we-help', { variant: 'full' }) %>
@@ -17,40 +15,62 @@
     <p>Local Church leaders, Relief Society sisters and ministering visits help identify families who may be most in need. This local approach helps the team understand circumstances and connect support with families.</p>
     <h2>How the organization operates</h2>
     <p>SR&amp;C is run by a local team based in Honiara. The November 2026 presentation describes Orchard Charities as its primary funder to date, with plans to broaden its donor base and develop revenue over time.</p>
-    <h2>Our founders</h2>
-    <% contentHelpers.paragraphs(page.founders).forEach(function (p) { %><p><%= p %></p><% }) %>
-    <h2>Board and leadership</h2>
-    <% contentHelpers.paragraphs(page.leadership).forEach(function (p) { %><p><%= p %></p><% }) %>
   </div>
-  <aside class="stack">
-    <%- include('../partials/ph-img', { text: 'Corey and Janis Lindley (photo from SR&C)' }) %>
-    <div class="card">
-      <h2 class="h3">The Solomon Islands at a glance</h2>
-      <p class="small muted">Context figures cited in the SR&amp;C presentation, drawing on sources including the World Bank, UNDP, IMF, ITU and UN DESA. These are national context figures, not SR&amp;C results.</p>
-      <div class="facts">
-        <div><dt>Population</dt><dd>Approximately 840,000</dd></div>
-        <div><dt>Rural population</dt><dd>About 75%</dd></div>
-        <div><dt>GDP per person</dt><dd>Approximately US$2,300</dd></div>
-        <div><dt>Living below US$3.65/day</dt><dd>61% (last household survey)</dd></div>
-        <div><dt>Connected to the power grid</dt><dd>17%</dd></div>
-        <div><dt>Internet use</dt><dd>Approximately 29%</dd></div>
-      </div>
-      <p class="small muted">The presentation also highlights the country's nearly 1,000 islands, remote communities, and limited roads, power and internet access. Figures have different source years; see the original source publications for definitions and dates.</p>
-    </div>
-    <div class="card">
-      <h2 class="h3">Legal status</h2>
-      <p><%= page.legal_status %></p>
-    </div>
-    <div class="card">
-      <h2 class="h3">Current partners</h2>
-      <ul><% contentHelpers.lines(page.partners).forEach(function (p) { %><li><%= p %></li><% }) %></ul>
-    </div>
-    <div class="card">
-      <h2 class="h3">Our values</h2>
-      <ul class="small"><li><strong>Faith in action</strong> — gospel-centred service</li><li><strong>Compassion</strong> — we listen and act with respect</li>
-        <li><strong>Integrity</strong> — honesty and accountability</li><li><strong>Self-reliance</strong> — families sustain their own progress</li>
-        <li><strong>Family-centred</strong> — strong families, strong communities</li></ul>
-    </div>
+  <aside class="side-panel" aria-labelledby="values-h">
+    <h2 id="values-h" class="h3">Our values</h2>
+    <dl class="values">
+      <div><dt>Faith in action</dt><dd>Gospel-centred service</dd></div>
+      <div><dt>Compassion</dt><dd>We listen and act with respect</dd></div>
+      <div><dt>Integrity</dt><dd>Honesty and accountability</dd></div>
+      <div><dt>Self-reliance</dt><dd>Families sustain their own progress</dd></div>
+      <div><dt>Family-centred</dt><dd>Strong families, strong communities</dd></div>
+    </dl>
+    <h2 class="h3">Legal status</h2>
+    <p><%= page.legal_status %></p>
   </aside>
+</div></section>
+
+<section class="section band-white" aria-labelledby="glance-h"><div class="container">
+  <h2 id="glance-h">The Solomon Islands at a glance</h2>
+  <p class="muted">Context figures cited in the SR&amp;C presentation, drawing on sources including the World Bank, UNDP, IMF, ITU and UN DESA. These are national context figures, not SR&amp;C results.</p>
+  <dl class="fact-strip glance">
+    <div><dt class="fact-label">Population</dt><dd class="fact-num small-num">Approximately 840,000</dd></div>
+    <div><dt class="fact-label">Rural population</dt><dd class="fact-num small-num">About 75%</dd></div>
+    <div><dt class="fact-label">GDP per person</dt><dd class="fact-num small-num">Approximately US$2,300</dd></div>
+    <div><dt class="fact-label">Living below US$3.65/day</dt><dd class="fact-num small-num">61% (last household survey)</dd></div>
+    <div><dt class="fact-label">Connected to the power grid</dt><dd class="fact-num small-num">17%</dd></div>
+    <div><dt class="fact-label">Internet use</dt><dd class="fact-num small-num">Approximately 29%</dd></div>
+  </dl>
+  <p class="small muted">The presentation also highlights the country's nearly 1,000 islands, remote communities, and limited roads, power and internet access. Figures have different source years; see the original source publications for definitions and dates.</p>
+</div></section>
+
+<section class="section" aria-labelledby="founders-h"><div class="container">
+  <div class="feature-row<%= lowData ? ' no-photo' : '' %>">
+    <% if (!lowData) { %><div class="feature-photo"><%- include('../partials/photo', { name: 'founders-village', sizes: '(min-width: 900px) 45vw, 100vw' }) %></div><% } %>
+    <div class="feature-text prose">
+      <p class="eyebrow">Where it started</p>
+      <h2 id="founders-h">Our founders</h2>
+      <% contentHelpers.paragraphs(page.founders).forEach(function (p) { %><p><%= p %></p><% }) %>
+    </div>
+  </div>
+</div></section>
+
+<section class="section band-white" aria-labelledby="lead-h"><div class="container">
+  <div class="two-col-public">
+    <div class="prose">
+      <h2 id="lead-h">Board and leadership</h2>
+      <% contentHelpers.paragraphs(page.leadership).forEach(function (p) { %><p><%= p %></p><% }) %>
+    </div>
+    <div>
+      <h2 class="h3">Current partners</h2>
+      <ul class="ruled-list"><% contentHelpers.lines(page.partners).forEach(function (p) { %><li><%= p %></li><% }) %></ul>
+    </div>
+  </div>
+  <% if (!lowData) { %>
+  <figure class="wide-figure">
+    <%- include('../partials/photo', { name: 'office-team', sizes: '(min-width: 1140px) 1120px, 100vw' }) %>
+    <figcaption>Our local team in the Honiara office, with visiting volunteers.</figcaption>
+  </figure>
+  <% } %>
 </div></section>
 <%- include('../partials/public-bottom') %>

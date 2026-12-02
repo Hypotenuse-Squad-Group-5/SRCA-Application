@@ -162,11 +162,14 @@ HTTPS redirect, Helmet security headers with a strict Content-Security-Policy (n
 
 ## 6. Deploying to AWS (IS 404)
 
+**The full step-by-step guide is [`DEPLOYMENT.md`](DEPLOYMENT.md).** It covers RDS, Secrets Manager, Beanstalk, GitHub auto-deploy, HTTPS + DNS, email, backups with a tested restore, rollback, costs and troubleshooting. The short version:
+
 - **Elastic Beanstalk, Node.js platform.** It runs `npm start` (see `Procfile`). The health check path is `/health`.
-- **Environment properties:** `NODE_ENV=production`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_SSL=true`, `SESSION_SECRET`, `AI_MODE`, `APP_URL`. DB credentials are pulled from **Secrets Manager**. **Do not** set `MFA_DEV_BYPASS_CODE` (it's ignored in production anyway).
+- **Environment properties:** `NODE_ENV=production`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_SSL=true`, `SESSION_SECRET`, `AI_MODE`, `APP_URL`, `UPLOAD_DIR=/var/app/uploads`. DB credentials are pulled from **Secrets Manager**. **Do not** set `MFA_DEV_BYPASS_CODE` (it's ignored in production anyway).
 - **RDS PostgreSQL:** run `db/01_schema.sql` and `02_seed.sql` once against RDS (e.g. from pgAdmin connected through a bastion, or `ALLOW_REMOTE_RESET=yes npm run db:reset` from a machine that can reach it). After real data exists, **never** reset RDS again; make schema changes with `ALTER TABLE` scripts.
 - **Sessions are stored in Postgres**, so multiple instances across AZs work. Don't change this to memory.
-- **Before launch:** move photo storage from local disk (`/uploads`) to **S3**. Beanstalk instances are replaced over time and don't share disks. It's one function in `routes/fieldApi.js` and one in `routes/public.js`.
+- **Field photos:** set `UPLOAD_DIR=/var/app/uploads` on Beanstalk, or **every deploy deletes uploaded photos** (the app folder is replaced). `.ebextensions/uploads.config` creates that folder. See DEPLOYMENT.md §14.
+- **Before launch:** move photo storage from local disk to **S3**. Beanstalk instances are replaced over time and don't share disks. It's one function in `routes/fieldApi.js` and one in `routes/public.js`.
 - **Database changes after the first load** come as numbered migration files (`db/03_…`, `db/04_…`, `db/05_…`). Each is safe to run on an existing database; run each new one once on RDS in pgAdmin.
 - Bump `VERSION` in `public/sw.js` whenever field-app files change, so phones pick up the update.
 - MFA uses an authenticator app (Google/Microsoft Authenticator, Authy). Ideally each worker keeps it on their own phone; if every worker's codes live on one shared field phone, MFA protects less.
@@ -192,7 +195,7 @@ If SR&C adopts this build, every outside service it depends on must be in **SR&C
 
 - **Named contact people** on Contact/footer are `[Name TBD]` placeholders. Ask the client who should be named.
 - **Board & leadership** names, **annual reports**, **governance files**, and the **"where the money goes" split** are placeholders waiting on SR&C.
-- **Photos** are labeled placeholders. Drop the client's consented photos into `public/img` and reference them.
+- **Photos** on the public site are SR&C's own (listed with alt text in `lib/photos.js`). Confirm consent with SR&C before launch, especially for children.
 - **Map outlines** are simplified and Temotu isn't shown. Pins use real coordinates.
 - **Email** (auto-reply + staff alert) logs to the console. Production: Amazon SES from SR&C's own domain with SPF/DKIM/DMARC.
 - **Pijin toggle** is a visual placeholder only (per spec).

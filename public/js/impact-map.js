@@ -82,6 +82,13 @@
     const kind = make('span', 'project-kind', project.kind === 'business' ? 'Local business' : 'Project');
     top.append(category, kind);
     detail.append(top, make('h2', 'detail-title', project.label), make('p', 'detail-place', project.place_name), make('p', 'detail-summary', project.summary));
+    if (project.kind === 'business') {
+      const profile = make('a', 'text-link', 'Read this business\'s profile →');
+      profile.href = '/our-businesses/' + encodeURIComponent(project.id);
+      const p = make('p', '', '');
+      p.append(profile);
+      detail.append(p);
+    }
 
     if (!lowData && project.photos && project.photos.length) {
       const gallery = make('div', 'detail-gallery');
@@ -149,6 +156,13 @@
       const tag = make('span', 'project-tag tag-' + safePillar(project.pillar_slug), project.pillar_name || 'Project');
       eyebrow.append(tag, document.createTextNode(project.kind === 'business' ? ' · Local business' : ' · Project'));
       body.append(eyebrow, make('h3', '', project.label), make('p', 'small muted', project.place_name), make('p', '', project.summary));
+      if (project.kind === 'business') {
+        const more = make('p', '', '');
+        const link = make('a', 'text-link', 'Business profile →');
+        link.href = '/our-businesses/' + encodeURIComponent(project.id);
+        more.append(link);
+        body.append(more);
+      }
       if (!lowData && project.photos && project.photos.length) {
         const img = document.createElement('img');
         img.className = 'map-card-photo';

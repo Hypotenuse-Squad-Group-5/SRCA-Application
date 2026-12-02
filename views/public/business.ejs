@@ -1,0 +1,74 @@
+<%- include('../partials/public-top', { title }) %>
+<!-- A4 One business's public profile (/our-businesses/:id). Wording comes from
+     Admin -> Site content; numbers only from approved field reports. -->
+<% var p = b.profile; var url = '/our-businesses/' + b.project_id; %>
+<%- include('../partials/page-hero', { title: b.name, lead: p.what_it_does, photo: b.photo,
+      crumbs: [['/our-businesses', 'Our Businesses'], [null, p.stage || 'SR&C business']] }) %>
+
+<section class="section-tight" aria-label="At a glance"><div class="container">
+  <ul class="fact-strip">
+    <li><span class="fact-num"><%= b.employees != null ? fmtNum(b.employees) : '—' %></span><span class="fact-label">people employed</span>
+      <span class="small muted"><%= b.employees != null && b.as_of ? 'as of ' + fmtDate(b.as_of) : 'not reported yet' %></span></li>
+    <li><span class="fact-num"><%= b.pct %>%</span><span class="fact-label">of the way to paying its own way</span>
+      <progress class="progress" max="100" value="<%= b.pct %>" aria-label="Progress toward self-sustaining"><%= b.pct %>%</progress></li>
+    <li><span class="fact-num small-num"><%= fmtDate(b.start_date) %></span><span class="fact-label">started</span></li>
+    <li><span class="fact-num small-num"><%= b.place_name %></span><span class="fact-label">where</span></li>
+  </ul>
+</div></section>
+
+<section class="section"><div class="container two-col-public">
+  <div class="prose">
+    <% if (p.why) { %>
+      <h2>Why this business</h2>
+      <% contentHelpers.paragraphs(p.why).forEach(function (para) { %><p><%= para %></p><% }) %>
+    <% } %>
+    <% if (p.self_sustain_goal) { %>
+      <h2>What “paying its own way” means here</h2>
+      <p><%= p.self_sustain_goal %></p>
+    <% } %>
+    <h2>Latest from the field</h2>
+    <% if (reports.length) { %>
+      <ul class="ruled-list report-list">
+        <% reports.forEach(function (r) { %>
+          <li><time datetime="<%= new Date(r.entry_date).toISOString().slice(0, 10) %>"><%= fmtDate(r.entry_date) %></time>
+            <span><%= label('entry_type', r.entry_type) %><% if (r.employees != null) { %> · <strong><%= fmtNum(r.employees) %></strong> people employed<% } %><% if (r.hours_worked != null) { %> · <%= fmtNum(r.hours_worked) %> hours worked<% } %><% if (r.people_served) { %> · <%= fmtNum(r.people_served) %> people served<% } %></span></li>
+        <% }) %>
+      </ul>
+      <p class="small muted">From field reports our team has reviewed and approved.</p>
+    <% } else { %>
+      <p class="muted">No approved field reports yet. This pilot started on <%= fmtDate(b.start_date) %>; the first numbers appear here once a report is approved.</p>
+    <% } %>
+  </div>
+  <aside class="side-panel" aria-labelledby="help-h">
+    <h2 id="help-h" class="h3">How a partner can help</h2>
+    <% var ways = contentHelpers.lines(p.how_to_help); if (ways.length) { %>
+      <ul class="check-list"><% ways.forEach(function (w) { %><li><%= w %></li><% }) %></ul>
+    <% } %>
+    <a class="btn btn-accent btn-block" href="/contact?type=business&amp;from=<%= encodeURIComponent(url) %>">Talk to us about this business</a>
+    <p><a class="text-link block-link" href="/impact-map?pillar=jobs">See it on the Impact Map →</a></p>
+  </aside>
+</div></section>
+
+<% if (photos.length && !lowData) { %>
+<section class="section band-white" aria-labelledby="photos-h"><div class="container">
+  <h2 id="photos-h">Photos from this business</h2>
+  <ul class="gallery"><% photos.forEach(function (ph) { %><li><img src="/media/photo/<%= ph.photo_id %>" alt="Field photo from <%= ph.project_name %>, shared with consent" loading="lazy"></li><% }) %></ul>
+  <p class="small"><a href="/privacy/remove?from=<%= encodeURIComponent(url) %>&amp;kind=photo">Are you in one of these photos? Ask us to remove it</a></p>
+</div></section>
+<% } %>
+
+<% if (others.length) { %>
+<nav class="section band-white" aria-labelledby="more-h"><div class="container">
+  <h2 id="more-h" class="h3">Our other businesses</h2>
+  <ul class="way-tiles two">
+    <% others.forEach(function (o) { %>
+      <li class="way-tile<%= o.photo && !lowData ? '' : ' no-photo' %>"><a href="/our-businesses/<%= o.project_id %>">
+        <% if (o.photo && !lowData) { %><%- include('../partials/photo', { name: o.photo, sizes: '(min-width: 760px) 50vw, 100vw' }) %><% } %>
+        <span class="way-text"><span class="way-name"><%= o.name %></span><span class="way-summary"><%= o.place_name %></span></span>
+      </a></li>
+    <% }) %>
+    <li class="way-tile no-photo"><a href="/our-businesses"><span class="way-text"><span class="way-name">All our businesses</span><span class="way-summary">How a job comes first, then a business</span></span></a></li>
+  </ul>
+</div></nav>
+<% } %>
+<%- include('../partials/public-bottom') %>
