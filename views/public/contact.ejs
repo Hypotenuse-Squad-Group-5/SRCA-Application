@@ -8,13 +8,11 @@
   var inv = function (k) { return errors[k] ? 'aria-invalid="true" aria-describedby="err-' + k + '"' : ''; };
   var indiv = values.is_individual !== undefined ? values.is_individual : ['', 'donor', 'volunteer', 'other'].includes(values.inquiry_type || '');
 %>
-<section class="page-hero"><div class="container">
-  <h1>Contact us</h1>
-  <p class="lead">Talk to a real person. Call, text, WhatsApp or email — or send the form and we'll reply.</p>
-</div></section>
+<%- include('../partials/page-hero', { title: 'Contact us', lead: "Talk to a real person. Call, text, WhatsApp or email — or send the form and we'll reply." }) %>
 
 <section class="section"><div class="container contact-grid">
   <aside class="stack" aria-labelledby="people-h">
+    <% if (!lowData) { %><%- include('../partials/photo', { name: 'field-officers', cls: 'contact-photo', sizes: '(min-width: 900px) 360px, 100vw' }) %><% } %>
     <h2 id="people-h" class="h3">Our team</h2>
     <% contentHelpers.rows(page.people).forEach(function (p) { var tel = (p[2] || '').replace(/[^\d+]/g, ''); %>
     <div class="card contact-card">

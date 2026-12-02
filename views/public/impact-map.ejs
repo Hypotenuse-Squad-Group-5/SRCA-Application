@@ -52,6 +52,7 @@
             <h3><%= p.label %></h3>
             <p class="small muted"><%= p.place_name %></p>
             <p><%= p.summary %></p>
+            <% if (p.kind === 'business') { %><p><a class="text-link" href="/our-businesses/<%= p.id %>">Business profile<span class="visually-hidden">: <%= p.label %></span> →</a></p><% } %>
             <button class="btn btn-secondary btn-sm" type="button" data-select-project="<%= p.id %>">Explore this location</button>
           </div>
         </article>

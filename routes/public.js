@@ -11,10 +11,12 @@ const rateLimit = require('express-rate-limit');
 const db = require('../lib/db');
 const ai = require('../lib/ai');
 const map = require('../lib/map');
+const fx = require('../lib/fx');
+const { UPLOAD_DIR } = require('../lib/uploads');
 const mailer = require('../lib/mailer');
 const { getPublished, lines, rows, paragraphs } = require('../lib/content');
 const { GIVING_RANGES, COUNTRIES, LABELS } = require('../lib/format');
-const { PHOTOS, PILLAR_PHOTO, HOME_OPENING_PHOTO } = require('../lib/photos');
+const { PHOTOS, PILLAR_PHOTO, HOME_OPENING_PHOTO, PAGE_PHOTO, PILLAR_GALLERY, BUSINESS_PHOTO } = require('../lib/photos');
 
 const router = express.Router();
 
@@ -28,6 +30,7 @@ router.use(async (req, res, next) => {
   res.locals.PHOTOS = PHOTOS;
   res.locals.PILLAR_PHOTO = PILLAR_PHOTO;
   res.locals.HOME_OPENING_PHOTO = HOME_OPENING_PHOTO;
+  res.locals.PAGE_PHOTO = PAGE_PHOTO;
   // Staff can preview an unpublished draft through the real page.
   res.locals.previewId = isStaff(req) && /^\d+$/.test(req.query.preview || '') ? Number(req.query.preview) : null;
   const contact = await getPublished('contact');
@@ -131,7 +134,7 @@ router.get('/our-work/:slug', async (req, res, next) => {
              WHERE p.pillar_id = $1 AND ${PUBLIC_PHOTO} ORDER BY ph.created_at DESC LIMIT 6`, [pillar.pillar_id]),
     pillarsQ(),
   ]);
-  res.render('public/pillar', { title: pillar.name, pillar, page, result, projects, story, photos, pillars });
+  res.render('public/pillar', { title: pillar.name, pillar, page, result, projects, story, photos, pillars, gallery: PILLAR_GALLERY[pillar.slug] || [] });
 });
 
 // ---- A3 Impact Map ---------------------------------------------------
@@ -146,16 +149,44 @@ router.get('/impact-map', async (req, res) => {
 });
 
 // ---- A4 Our Businesses -------------------------------------------------
+// Each SR&C-owned business: its project row, the latest APPROVED head count,
+// and its editable profile (Admin -> Site content -> "Business — ...").
+const BUSINESS_SQL = `
+  SELECT p.*, (SELECT e.employees FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved' AND e.employees IS NOT NULL
+               ORDER BY e.entry_date DESC LIMIT 1) AS employees,
+         (SELECT MAX(COALESCE(e.reviewed_at::date, e.entry_date)) FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved') AS as_of
+  FROM projects p WHERE p.kind = 'business' AND p.is_active`;
+async function withProfile(b, previewId) {
+  const profile = await getPublished(`business:${b.project_id}`, previewId);
+  const photo = PHOTOS[profile.photo] ? profile.photo : (BUSINESS_PHOTO[b.project_id] || null);
+  return { ...b, profile, photo, pct: Math.max(0, Math.min(100, Number(profile.progress_pct) || 0)) };
+}
+
 router.get('/our-businesses', async (req, res) => {
-  const list = await db.many(`
-    SELECT p.*, (SELECT e.employees FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved' AND e.employees IS NOT NULL
-                 ORDER BY e.entry_date DESC LIMIT 1) AS employees,
-           (SELECT MAX(COALESCE(e.reviewed_at::date, e.entry_date)) FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved') AS as_of
-    FROM projects p WHERE p.kind = 'business' AND p.is_active ORDER BY p.start_date, p.name`);
+  const list = await db.many(`${BUSINESS_SQL} ORDER BY p.start_date, p.name`);
   const businesses = [];
-  for (const b of list) businesses.push({ ...b, profile: await getPublished(`business:${b.project_id}`, res.locals.previewId) });
+  for (const b of list) businesses.push(await withProfile(b, res.locals.previewId));
   const jobs = await db.one(`SELECT * FROM public_results WHERE slug = 'jobs'`);
   res.render('public/businesses', { title: 'Our Businesses', businesses, jobs });
+});
+
+// One business's public profile page.
+router.get('/our-businesses/:id', async (req, res, next) => {
+  if (!/^\d{1,9}$/.test(req.params.id)) return next();
+  const row = await db.one(`${BUSINESS_SQL} AND p.project_id = $1`, [Number(req.params.id)]);
+  if (!row) return next();
+  const [b, reports, photos, others] = await Promise.all([
+    withProfile(row, res.locals.previewId),
+    // Approved reports: dates and numbers only, never names or notes.
+    db.many(`SELECT e.entry_id, e.entry_date, e.entry_type, e.employees, e.people_served, e.hours_worked
+             FROM field_entries e WHERE e.project_id = $1 AND e.review_status = 'approved'
+             ORDER BY e.entry_date DESC, e.entry_id DESC LIMIT 5`, [row.project_id]),
+    db.many(`SELECT ph.photo_id, p.name AS project_name FROM photos ph JOIN field_entries e ON e.entry_id = ph.entry_id JOIN projects p ON p.project_id = e.project_id
+             WHERE p.project_id = $1 AND ${PUBLIC_PHOTO} ORDER BY ph.created_at DESC LIMIT 6`, [row.project_id]),
+    db.many(`SELECT project_id, name, place_name FROM projects WHERE kind = 'business' AND is_active AND project_id <> $1 ORDER BY start_date, name`, [row.project_id]),
+  ]);
+  for (const o of others) o.photo = (await withProfile(o, null)).photo;
+  res.render('public/business', { title: b.name, b, reports, photos, others });
 });
 
 // ---- A5 About ------------------------------------------------------------
@@ -165,8 +196,8 @@ router.get('/about', async (req, res) => {
 
 // ---- A6 Accountability (uses the external exchange-rate API) -----------
 router.get('/accountability', async (req, res) => {
-  const [page, results] = await Promise.all([getPublished('accountability', res.locals.previewId), resultsQ()]);
-  res.render('public/accountability', { title: 'Accountability', page, results });
+  const [page, results, rate] = await Promise.all([getPublished('accountability', res.locals.previewId), resultsQ(), fx.getUsdToSbd()]);
+  res.render('public/accountability', { title: 'Accountability', page, results, rate });
 });
 
 // ---- A7 Get Involved -------------------------------------------------------
@@ -332,7 +363,7 @@ router.get('/media/photo/:id', async (req, res, next) => {
   if (!ph) return next();
   const staff = isStaff(req);
   if (!staff && (ph.withdrawn_at || ph.review_status !== 'approved')) return res.status(404).end();
-  const file = path.join(__dirname, '..', 'uploads', path.basename(ph.file_name));
+  const file = path.join(UPLOAD_DIR, path.basename(ph.file_name));
   if (!fs.existsSync(file)) return res.status(404).end();
   res.set('Cache-Control', staff ? 'private, no-store' : 'public, max-age=86400');
   res.sendFile(file);

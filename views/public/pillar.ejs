@@ -1,102 +1,120 @@
 <%- include('../partials/public-top', { title }) %>
 <!-- A2 Our Work — one template for every pillar -->
-<section class="page-hero pillar-hero pillar-<%= pillar.slug %>"><div class="container">
-  <p class="eyebrow"><a href="/our-work">Our Work</a> / <%= pillar.short_name %></p>
-  <h1><%= pillar.name %></h1>
-  <p class="lead"><%= page.intro %></p>
-</div></section>
+<%- include('../partials/page-hero', { title: pillar.name, lead: page.intro, photo: PAGE_PHOTO[pillar.slug] || PILLAR_PHOTO[pillar.slug],
+      crumbs: [['/our-work', 'Our Work'], [null, pillar.short_name]], cls: 'pillar-hero pillar-' + pillar.slug }) %>
 
 <section class="section"><div class="container two-col-public">
   <div>
     <h2>Our goals</h2>
-    <ul class="check-list"><% contentHelpers.lines(page.goals).forEach(function (g) { %><li><%= g %></li><% }) %></ul>
+    <ol class="ruled-list numbered"><% contentHelpers.lines(page.goals).forEach(function (g) { %><li><%= g %></li><% }) %></ol>
     <h2>Program areas</h2>
-    <ul class="check-list"><% contentHelpers.lines(pillar.program_areas).forEach(function (a) { %><li><%= a %></li><% }) %></ul>
+    <ul class="tag-line big"><% contentHelpers.lines(pillar.program_areas).forEach(function (a) { %><li><%= a %></li><% }) %></ul>
 
     <% if (pillar.slug === 'education') { %>
       <h2>Helping children stay in school</h2>
       <p>In the Solomon Islands, families pay school fees. Without help, some children cannot attend. SR&amp;C's education support is described as reaching from nursery through Form 7, the local equivalent of K–12.</p>
-      <div class="grid">
-        <article class="card"><h3 class="h3">School fees</h3><p>Support to help children attend school, from nursery through Form 7.</p></article>
-        <article class="card"><h3 class="h3">Church education funds</h3><p>SR&amp;C is described in the presentation as an authorized provider of Church P-13 education funds.</p></article>
-        <article class="card"><h3 class="h3">Essentials</h3><p>Uniforms, books and school supplies for families with no income.</p></article>
-        <article class="card"><h3 class="h3">Mentoring</h3><p>Encouragement for academic progress and spiritual growth.</p></article>
+      <div class="point-grid two">
+        <article><h3 class="h3">School fees</h3><p>Support to help children attend school, from nursery through Form 7.</p></article>
+        <article><h3 class="h3">Church education funds</h3><p>SR&amp;C is described in the presentation as an authorized provider of Church P-13 education funds.</p></article>
+        <article><h3 class="h3">Essentials</h3><p>Uniforms, books and school supplies for families with no income.</p></article>
+        <article><h3 class="h3">Mentoring</h3><p>Encouragement for academic progress and spiritual growth.</p></article>
       </div>
       <p class="small muted">Program descriptions and the 977-student figure are attributed to SR&amp;C program data shared in November 2026.</p>
     <% } else if (pillar.slug === 'water-shelter') { %>
       <h2>Practical support for safer, healthier homes</h2>
-      <div class="grid">
-        <article class="card"><h3 class="h3">Clean water and sanitation</h3><p>WASH stations at members' homes include a water tank, toilet, shower and sink. The presentation reports 105 stations built, serving 450+ people with safe water and sanitation.</p></article>
-        <article class="card"><h3 class="h3">Safe homes</h3><p>Local crews repair and rebuild homes for widows, older people and single parents, and reinforce homes against cyclones and other disasters.</p></article>
-        <article class="card"><h3 class="h3">Food support</h3><p>Food assistance reaches widows and single mothers who have no way to earn a living and no family to help. The presentation reports 65 recipients.</p></article>
+      <div class="point-grid">
+        <article><h3 class="h3">Clean water and sanitation</h3><p>WASH stations at members' homes include a water tank, toilet, shower and sink. The presentation reports 105 stations built, serving 450+ people with safe water and sanitation.</p></article>
+        <article><h3 class="h3">Safe homes</h3><p>Local crews repair and rebuild homes for widows, older people and single parents, and reinforce homes against cyclones and other disasters.</p></article>
+        <article><h3 class="h3">Food support</h3><p>Food assistance reaches widows and single mothers who have no way to earn a living and no family to help. The presentation reports 65 recipients.</p></article>
       </div>
       <p class="small muted">These historical figures are attributed to SR&amp;C program data shared in November 2026. Local SR&amp;C crews carry out construction, connecting this work to local employment.</p>
     <% } else if (pillar.slug === 'jobs') { %>
       <h2>Why a job first?</h2>
       <p>The presentation estimates that about 9,000 young Solomon Islanders enter the job market each year, while only about 2,100 formal jobs are created. These are national context estimates, not SR&amp;C placement figures.</p>
-      <div class="card">
-        <h3 class="h3">The employment gap</h3>
-        <div class="facts">
-          <div><dt>Young people entering the job market each year</dt><dd>~9,000</dd></div>
-          <div><dt>Formal jobs created each year</dt><dd>~2,100</dd></div>
-        </div>
-        <p class="small muted">Approximate figures cited in the November 2026 presentation from the World Bank's Solomon Islands Economic Update, June 2026.</p>
-      </div>
+      <h3 class="h3">The employment gap</h3>
+      <dl class="fact-strip glance">
+        <div><dt class="fact-label">Young people entering the job market each year</dt><dd class="fact-num">~9,000</dd></div>
+        <div><dt class="fact-label">Formal jobs created each year</dt><dd class="fact-num">~2,100</dd></div>
+      </dl>
+      <p class="small muted">Approximate figures cited in the November 2026 presentation from the World Bank's Solomon Islands Economic Update, June 2026.</p>
       <h2>What SR&amp;C learned from microloans</h2>
       <p>The presentation explains that loans were provided to members who had taken the Church's Starting and Growing a Business class. However, most businesses did not succeed. Many borrowers had never held a job, and business funds were sometimes needed for family expenses.</p>
-      <p><strong>SR&amp;C's evolving approach: a job first, then a business.</strong> The organization is focusing on local employment and businesses it owns, where people can gain work experience before taking on the risks of running a business.</p>
+      <p class="model-line">SR&amp;C's evolving approach: <span>a job first, then a business.</span></p>
+      <p>The organization is focusing on local employment and businesses it owns, where people can gain work experience before taking on the risks of running a business.</p>
       <p class="small muted">The 600+ microloan figure is historical program context, not a count of successful businesses.</p>
     <% } %>
   </div>
-  <aside class="card result-card" aria-labelledby="res-h">
+  <aside class="side-panel" aria-labelledby="res-h">
     <h2 id="res-h" class="h3">Results so far</h2>
     <% if (result) { %>
-      <p class="result-num big"><%= fmtNum(result.value) %><%= result.result_suffix || '' %></p>
+      <p class="feature-num"><%= fmtNum(result.value) %><%= result.result_suffix || '' %></p>
       <p class="result-label"><%= result.result_label %></p>
       <p class="small muted">Starting figure: <%= fmtNum(result.baseline_value || result.value) %><%= result.result_suffix || '' %> · <%= result.baseline_source || 'SR&C program data' %></p>
       <% if (result.entry_count) { %><p class="small muted"><%= result.entry_count %> approved field reports</p><% } %>
-    <% } %>
+    <% } else { %><p class="muted">Results appear here once field reports are approved.</p><% } %>
     <a class="btn btn-accent btn-block" href="/contact?type=donor&from=/our-work/<%= pillar.slug %>">Support this work</a>
   </aside>
 </div></section>
 
-<section class="section band-light" aria-labelledby="proj-h"><div class="container">
-  <h2 id="proj-h">Projects</h2>
-  <div class="grid">
-    <% projects.forEach(function (p) { %>
-      <article class="card">
-        <h3><%= p.name %></h3>
-        <p class="small muted"><%= p.place_name %><%= p.kind === 'business' ? ' · SR&C business' : '' %></p>
-        <p><%= p.summary %></p>
-        <% if (p.served) { %><p class="small"><strong><%= fmtNum(p.served) %></strong> people served (approved reports)</p><% } %>
-      </article>
-    <% }) %>
+<% if (pillar.slug === 'water-shelter' && !lowData) { %>
+<section class="section band-white" aria-labelledby="ba-h"><div class="container">
+  <h2 id="ba-h">One home, before and after</h2>
+  <div class="before-after">
+    <figure><%- include('../partials/photo', { name: 'repair-before', sizes: '(min-width: 760px) 50vw, 100vw' }) %><figcaption><strong>Before.</strong> Bent, rusted sheets that let the rain in.</figcaption></figure>
+    <figure><%- include('../partials/photo', { name: 'repair-after', sizes: '(min-width: 760px) 50vw, 100vw' }) %><figcaption><strong>After.</strong> Rebuilt by a local crew, raised off the ground and dry.</figcaption></figure>
   </div>
-  <% if (!projects.length) { %><p class="small muted">Project updates will appear here as field reports are submitted and approved.</p><% } %>
-  <p><a href="/impact-map?pillar=<%= pillar.slug %>">See these projects on the map →</a></p>
-</div></section>
-
-<% if (story || photos.length) { %>
-<section class="section" aria-labelledby="stories-h"><div class="container">
-  <h2 id="stories-h">Stories and photos</h2>
-  <% if (story) { %>
-    <figure class="story card"><blockquote><p>“<%= story.story_text %>”</p></blockquote>
-    <figcaption class="small muted"><%= story.project_name %> · <%= fmtDate(story.entry_date) %> · shared with consent</figcaption>
-    <p class="small"><a href="/privacy/remove?from=/our-work/<%= pillar.slug %>&amp;kind=story">Is this you? Ask us to remove it</a></p></figure>
-  <% } %>
-  <% if (photos.length && !lowData) { %>
-    <div class="photo-strip"><% photos.forEach(function (ph) { %><img src="/media/photo/<%= ph.photo_id %>" alt="Field photo from <%= ph.project_name %>, shared with consent" loading="lazy"><% }) %></div>
-    <p class="small"><a href="/privacy/remove?from=/our-work/<%= pillar.slug %>&amp;kind=photo">Are you in one of these photos? Ask us to remove it</a></p>
-  <% } else if (!photos.length && pillar.slug === 'water-shelter' && !lowData) { %>
-    <div class="photo-strip"><img src="/img/wash-team.jpg" alt="Community members standing beside a water tank" width="640" height="480" loading="lazy"></div>
-    <p class="small"><a href="/privacy/remove?from=/our-work/<%= pillar.slug %>&amp;kind=photo">Are you in this photo? Ask us to remove it</a></p>
-  <% } else if (!photos.length && pillar.slug !== 'water-shelter') { %>
-    <%- include('../partials/ph-img', { text: pillar.name + ' photos appear here once field photos are approved' }) %>
-  <% } %>
 </div></section>
 <% } %>
 
-<nav class="container pillar-nav section-sm" aria-label="Other pillars">
-  <% pillars.filter(function (p) { return p.slug !== pillar.slug; }).forEach(function (p) { %><a class="btn btn-secondary" href="/our-work/<%= p.slug %>"><%= p.name %> →</a> <% }) %>
-</nav>
+<section class="section<%= pillar.slug === 'water-shelter' && !lowData ? '' : ' band-white' %>" aria-labelledby="proj-h"><div class="container">
+  <div class="row-between section-head">
+    <h2 id="proj-h">Projects</h2>
+    <a class="text-link" href="/impact-map?pillar=<%= pillar.slug %>">See them on the map →</a>
+  </div>
+  <ul class="project-list">
+    <% projects.forEach(function (p) { %>
+      <li>
+        <div>
+          <h3><% if (p.kind === 'business') { %><a href="/our-businesses/<%= p.project_id %>"><%= p.name %></a><% } else { %><%= p.name %><% } %></h3>
+          <p class="small muted"><%= p.place_name %><%= p.kind === 'business' ? ' · SR&C business' : '' %></p>
+        </div>
+        <p><%= p.summary %></p>
+        <p class="project-served"><% if (p.served) { %><strong><%= fmtNum(p.served) %></strong> people served<% } %></p>
+      </li>
+    <% }) %>
+  </ul>
+  <% if (!projects.length) { %><p class="small muted">Project updates will appear here as field reports are submitted and approved.</p><% } %>
+</div></section>
+
+<% if (story) { %>
+<section class="section story-band" aria-labelledby="story-h"><div class="container narrow">
+  <h2 id="story-h" class="visually-hidden">A story from the field</h2>
+  <figure class="story"><blockquote><p>“<%= story.story_text %>”</p></blockquote>
+  <figcaption class="small muted"><%= story.project_name %> · <%= fmtDate(story.entry_date) %> · shared with consent</figcaption>
+  <p class="small"><a href="/privacy/remove?from=/our-work/<%= pillar.slug %>&amp;kind=story">Is this you? Ask us to remove it</a></p></figure>
+</div></section>
+<% } %>
+
+<% if (!lowData && (photos.length || gallery.length)) { %>
+<section class="section" aria-labelledby="photos-h"><div class="container">
+  <h2 id="photos-h">From the field</h2>
+  <ul class="gallery">
+    <% photos.forEach(function (ph) { %><li><img src="/media/photo/<%= ph.photo_id %>" alt="Field photo from <%= ph.project_name %>, shared with consent" loading="lazy"></li><% }) %>
+    <% gallery.slice(0, Math.max(0, 6 - photos.length)).forEach(function (n) { %><li><%- include('../partials/photo', { name: n, sizes: '(min-width: 900px) 33vw, 50vw' }) %></li><% }) %>
+  </ul>
+  <p class="small"><a href="/privacy/remove?from=/our-work/<%= pillar.slug %>&amp;kind=photo">Are you in one of these photos? Ask us to remove it</a></p>
+</div></section>
+<% } %>
+
+<nav class="section band-white" aria-labelledby="more-h"><div class="container">
+  <h2 id="more-h" class="h3">More of our work</h2>
+  <ul class="way-tiles two">
+    <% pillars.filter(function (p) { return p.slug !== pillar.slug; }).forEach(function (p) { var ph = PAGE_PHOTO[p.slug] || PILLAR_PHOTO[p.slug]; %>
+      <li class="way-tile<%= ph && !lowData ? '' : ' no-photo' %>"><a href="/our-work/<%= p.slug %>">
+        <% if (ph && !lowData) { %><%- include('../partials/photo', { name: ph, sizes: '(min-width: 760px) 50vw, 100vw' }) %><% } %>
+        <span class="way-text"><span class="way-name"><%= p.name %></span><span class="way-summary"><%= p.summary %></span></span>
+      </a></li>
+    <% }) %>
+  </ul>
+</div></nav>
 <%- include('../partials/public-bottom') %>

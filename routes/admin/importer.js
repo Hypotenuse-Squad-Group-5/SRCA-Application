@@ -17,8 +17,7 @@ const { requireRole } = require('../../lib/auth');
 const router = express.Router();
 router.use(requireRole('admin'));
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
-const TMP = path.join(__dirname, '..', '..', 'uploads', 'tmp');
-fs.mkdirSync(TMP, { recursive: true });
+const { TMP_DIR: TMP } = require('../../lib/uploads');
 
 const TARGETS = [
   { key: 'project', label: 'Project or business', required: true, guess: /project|site|business|program/i },

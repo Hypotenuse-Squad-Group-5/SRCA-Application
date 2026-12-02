@@ -1,18 +1,26 @@
 <%- include('../partials/public-top', { title }) %>
-<section class="page-hero"><div class="container">
-  <h1>Our Work</h1>
-  <p class="lead">Three pillars, one goal: families who can stand on their own.</p>
-</div></section>
-<section class="section"><div class="container">
-  <div class="grid pillar-cards">
-    <% pillars.forEach(function (p) { var r = results.find(function (x) { return x.pillar_id === p.pillar_id; }); %>
-    <article class="card pillar-card pillar-<%= p.slug %>">
-      <h2 class="h3"><a href="/our-work/<%= p.slug %>"><%= p.name %></a></h2>
-      <p><%= p.summary %></p>
-      <ul class="small"><% contentHelpers.lines(p.program_areas).forEach(function (a) { %><li><%= a %></li><% }) %></ul>
-      <% if (r) { %><p class="pillar-stat"><strong><%= fmtNum(r.value) %></strong> <%= r.result_label %> <span class="small muted">(as of <%= fmtDate(r.as_of) %>)</span></p><% } %>
-    </article>
+<%- include('../partials/page-hero', { title: 'Our Work', lead: 'Three pillars, one goal: families who can stand on their own.', bg: true, photo: PAGE_PHOTO['our-work'] }) %>
+<section class="section" aria-label="Our three pillars"><div class="container">
+  <ol class="feature-rows">
+    <% pillars.forEach(function (p, i) { var r = results.find(function (x) { return x.pillar_id === p.pillar_id; }); var photo = PAGE_PHOTO[p.slug] || PILLAR_PHOTO[p.slug]; %>
+    <li class="feature-row pillar-<%= p.slug %><%= photo && !lowData ? '' : ' no-photo' %>">
+      <% if (photo && !lowData) { %><a class="feature-photo" href="/our-work/<%= p.slug %>" tabindex="-1" aria-hidden="true"><%- include('../partials/photo', { name: photo, sizes: '(min-width: 900px) 45vw, 100vw' }) %></a><% } %>
+      <div class="feature-text">
+        <p class="eyebrow">Pillar <%= i + 1 %></p>
+        <h2><a href="/our-work/<%= p.slug %>"><%= p.name %></a></h2>
+        <p><%= p.summary %></p>
+        <ul class="tag-line"><% contentHelpers.lines(p.program_areas).forEach(function (a) { %><li><%= a %></li><% }) %></ul>
+        <% if (r) { %><p class="feature-stat"><span class="feature-num"><%= fmtNum(r.value) %></span> <span><%= r.result_label %></span> <span class="small muted">as of <%= fmtDate(r.as_of) %></span></p><% } %>
+        <a class="text-link" href="/our-work/<%= p.slug %>">Explore <%= p.short_name %> →</a>
+      </div>
+    </li>
     <% }) %>
-  </div>
+  </ol>
+</div></section>
+<section class="cta-band" aria-labelledby="cta-h"><div class="container narrow center">
+  <h2 id="cta-h">Choose the work you want to support</h2>
+  <p>Tell us which pillar matters to you. A real person at SR&amp;C will reply.</p>
+  <a class="btn btn-accent" href="/contact?type=donor&amp;from=/our-work">Talk to us about giving</a>
+  <%- include('../partials/who-we-help', { variant: 'line' }) %>
 </div></section>
 <%- include('../partials/public-bottom') %>
