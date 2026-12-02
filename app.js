@@ -14,6 +14,7 @@ const db = require('./lib/db');
 const csrf = require('./lib/csrf');
 const fmt = require('./lib/format');
 const { can } = require('./lib/auth');
+const { startOverdueReminderSchedule } = require('./lib/overdueInquiryReminders');
 
 const app = express();
 const isProd = process.env.NODE_ENV === 'production';
@@ -108,3 +109,4 @@ app.use((err, req, res, next) => {
 
 const port = Number(process.env.PORT || 3000);
 app.listen(port, () => console.log(`SR&C running on http://localhost:${port}`));
+startOverdueReminderSchedule();

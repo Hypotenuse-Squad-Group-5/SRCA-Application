@@ -106,9 +106,7 @@ router.post('/bulk', editorOnly, async (req, res) => {
     } else if (action === 'status') {
       const status = req.body.status;
       if (!STATUSES.includes(status) || cur.status === status) continue;
-      await db.query(`UPDATE inquiries SET status = $2::varchar,
-        first_response_at = CASE WHEN $2::varchar <> 'new' AND first_response_at IS NULL THEN now() ELSE first_response_at END
-        WHERE inquiry_id = $1`, [id, status]);
+      await db.query('UPDATE inquiries SET status = $2::varchar WHERE inquiry_id = $1', [id, status]);
       await audit(req, 'inquiry.update', 'inquiry', id, { via: 'bulk', before: { status: cur.status }, after: { status } });
     } else if (action === 'spam' || action === 'not_spam') {
       const spam = action === 'spam';
@@ -182,15 +180,14 @@ router.get('/:id', async (req, res) => {
 
 const back = (req, res) => res.redirect(`/admin/inquiries/${req.params.id}`);
 
-// Status + owner
+// Status + owner. Status changes do not count as a staff response;
+// only the explicit /responded action records first_response_at.
 router.post('/:id/status', editorOnly, async (req, res) => {
   const id = Number(req.params.id);
   const before = await db.one('SELECT status, owner_id FROM inquiries WHERE inquiry_id = $1', [id]);
   const status = STATUSES.includes(req.body.status) ? req.body.status : before.status;
   const owner = req.body.owner_id ? Number(req.body.owner_id) : null;
-  await db.query(`UPDATE inquiries SET status = $2::varchar, owner_id = $3,
-    first_response_at = CASE WHEN $2::varchar <> 'new' AND first_response_at IS NULL THEN now() ELSE first_response_at END
-    WHERE inquiry_id = $1`, [id, status, owner]);
+  await db.query('UPDATE inquiries SET status = $2::varchar, owner_id = $3 WHERE inquiry_id = $1', [id, status, owner]);
   await audit(req, 'inquiry.update', 'inquiry', id, { before, after: { status, owner_id: owner } });
   flash(req, 'Inquiry updated.');
   back(req, res);
