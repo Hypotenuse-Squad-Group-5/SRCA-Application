@@ -7,8 +7,7 @@
   <% } else { %><span class="small muted">CSV export: admins only</span><% } %>
 </div>
 <p class="lead-sm">These are the numbers donors see on the home page, Our Work, the pillar pages and Accountability.
-  They're recounted from <strong>approved</strong> field reports every time a page loads, so nobody can type them in.
-  To change a number, approve, correct or reject the reports behind it.</p>
+  Each total starts with an attributed historical baseline and adds eligible <strong>approved</strong> field reports. Pending reports are excluded. Review reports to update the public total.</p>
 
 <% results.forEach(function (r) {
      var pl = pillars.find(function (p) { return p.pillar_id === r.pillar_id; }) || {};
@@ -21,8 +20,8 @@
   <div class="metric-head">
     <div>
       <h2 id="mh-<%= r.pillar_id %>"><%= r.name %></h2>
-      <p class="metric-big"><span class="metric-num"><%= fmtNum(r.value) %></span> <%= r.result_label %></p>
-      <p class="small muted">As of <%= r.as_of ? fmtDate(r.as_of) : '—' %> · from <%= r.entry_count %> approved report<%= r.entry_count == 1 ? '' : 's' %> ·
+      <p class="metric-big"><span class="metric-num"><%= fmtNum(r.value) %><%= r.result_suffix || '' %></span> <%= r.result_label %></p>
+      <p class="small muted">Baseline <%= fmtNum(r.baseline_value) %> (<%= r.baseline_source || 'not set' %>) · as of <%= r.as_of ? fmtDate(r.as_of) : '—' %> · <%= r.entry_count %> approved report<%= r.entry_count == 1 ? '' : 's' %> ·
         <a href="/our-work/<%= r.slug %>" target="_blank" rel="noopener">See it on the public page</a></p>
     </div>
     <div class="metric-pending">

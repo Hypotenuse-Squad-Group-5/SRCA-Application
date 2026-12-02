@@ -3,11 +3,11 @@
 --
 -- PROVISIONAL: this was drafted from the UI spec so the mockup runs on
 -- real data. The IS 402 normalization work (3NF, ERD) should reshape it.
--- Change the schema ONLY by editing this file + merging a PR, then
--- everyone runs `npm run db:reset`.
---
--- Running this file drops and rebuilds everything. Safe for local dev,
--- NEVER run it against the production RDS database once real data exists.
+-- This file is for creating a NEW, EMPTY database. It drops and rebuilds
+-- tables, so NEVER run it against a database whose data you need to keep.
+-- For changes to an existing database, add a numbered, non-destructive
+-- migration file (db/04_..., db/05_..., etc.) and merge it through a PR.
+-- Teammates apply that migration to their existing local databases.
 -- =====================================================================
 
 -- removal_requests comes from 03_removal_requests.sql; dropped here so a reset starts clean.
@@ -50,6 +50,10 @@ CREATE TABLE pillars (
   program_areas  TEXT         NOT NULL,        -- one per line (could become its own table in 3NF)
   result_metric  VARCHAR(20)  NOT NULL CHECK (result_metric IN ('people_served','employees')),
   result_label   VARCHAR(120) NOT NULL,        -- e.g. 'children and youth kept in school'
+  result_suffix  VARCHAR(5) NOT NULL DEFAULT '',
+  baseline_value INT NOT NULL DEFAULT 0 CHECK (baseline_value >= 0),
+  baseline_as_of DATE,
+  baseline_source VARCHAR(160),
   sort_order     INT          NOT NULL DEFAULT 0,
   is_active      BOOLEAN      NOT NULL DEFAULT TRUE
 );
@@ -298,10 +302,10 @@ CREATE TABLE "session" (
 CREATE INDEX "IDX_session_expire" ON "session" ("expire");
 
 -- ---------------------------------------------------------------------
--- Public results (decision 4): calculated ONLY from approved entries,
--- with an "as of" date. For 'people_served' pillars we sum people served;
--- for 'employees' pillars we take each project's latest approved
--- employee count and add them up (a headcount, not a running total).
+-- Public results: begin with the leadership-provided historical baseline,
+-- then add approved post-baseline reports. The baseline is attributed and
+-- dated separately; it is not fabricated as imported field-entry rows.
+-- For employee counts, the latest approved count per project is used.
 -- ---------------------------------------------------------------------
 CREATE VIEW public_results AS
 WITH approved AS (
@@ -314,12 +318,19 @@ latest_emp AS (
   FROM approved WHERE employees IS NOT NULL
   ORDER BY project_id, entry_date DESC, entry_id DESC
 )
-SELECT pl.pillar_id, pl.slug, pl.name, pl.short_name, pl.result_label, pl.sort_order,
+SELECT pl.pillar_id, pl.slug, pl.name, pl.short_name, pl.result_label, pl.result_suffix, pl.sort_order,
   CASE pl.result_metric
-    WHEN 'people_served' THEN COALESCE((SELECT SUM(people_served) FROM approved a WHERE a.pillar_id = pl.pillar_id), 0)
-    ELSE COALESCE((SELECT SUM(employees) FROM latest_emp l WHERE l.pillar_id = pl.pillar_id), 0)
+    WHEN 'people_served' THEN pl.baseline_value + COALESCE((
+      SELECT SUM(a.people_served)
+      FROM approved a JOIN projects ap ON ap.project_id = a.project_id
+      WHERE a.pillar_id = pl.pillar_id AND a.entry_type = 'people_served' AND a.source = 'field'
+        AND (pl.slug <> 'water-shelter' OR ap.name LIKE 'WASH stations%')
+    ), 0)
+    ELSE GREATEST(pl.baseline_value, COALESCE((SELECT SUM(employees) FROM latest_emp l WHERE l.pillar_id = pl.pillar_id), 0))
   END AS value,
-  (SELECT MAX(COALESCE(a.reviewed_at::date, a.entry_date)) FROM approved a WHERE a.pillar_id = pl.pillar_id) AS as_of,
+  GREATEST(pl.baseline_as_of, (SELECT MAX(COALESCE(a.reviewed_at::date, a.entry_date)) FROM approved a WHERE a.pillar_id = pl.pillar_id AND a.source = 'field')) AS as_of,
+  pl.baseline_value,
+  pl.baseline_source,
   (SELECT COUNT(*) FROM approved a WHERE a.pillar_id = pl.pillar_id) AS entry_count
 FROM pillars pl
 WHERE pl.is_active;

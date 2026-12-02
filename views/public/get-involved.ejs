@@ -1,6 +1,5 @@
 <%- include('../partials/public-top', { title }) %>
-<!-- A7 Get Involved — three paths, each ends at A8 with the inquiry type filled in.
-     No donation or payment forms anywhere (decision 1). -->
+<!-- A7 Get Involved — three paths, each ends at A8 with the inquiry type filled in. -->
 <section class="page-hero"><div class="container">
   <h1>Get Involved</h1>
   <p class="lead"><%= page.intro %></p>
@@ -11,7 +10,7 @@
     <article class="card path" id="donors">
       <h2 class="h3">Donors &amp; funders</h2>
       <p><%= page.donors_text %></p>
-      <ul class="small check-list"><li>Choose a pillar or where help is needed most</li><li>Monthly reports on results</li><li>A named person at SR&amp;C to talk to</li></ul>
+      <ul class="small check-list"><li>Choose a pillar or where help is needed most</li><li>Receive updates as approved results become available</li><li>Connect with a named person at SR&amp;C</li></ul>
       <div class="stack-sm">
         <a class="btn btn-accent btn-block" href="/contact?type=donor&from=/get-involved%23donors">I'm an individual donor</a>
         <a class="btn btn-secondary btn-block" href="/contact?type=funder&from=/get-involved%23donors">I represent a foundation</a>
@@ -20,7 +19,7 @@
     <article class="card path" id="universities">
       <h2 class="h3">Universities</h2>
       <p><%= page.universities_text %></p>
-      <ul class="small check-list"><li>Real problems with real users</li><li>Paired with SR&amp;C staff</li><li>Works on a cheap phone with spotty data</li></ul>
+      <ul class="small check-list"><li>Real problems with real users</li><li>Paired with SR&amp;C staff</li><li>Designed for affordable phones and limited connectivity</li></ul>
       <a class="btn btn-accent btn-block" href="/contact?type=university&from=/get-involved%23universities">Propose a project</a>
     </article>
     <article class="card path" id="businesses">
@@ -30,6 +29,35 @@
       <a class="btn btn-accent btn-block" href="/contact?type=business&from=/get-involved%23businesses">Start a conversation</a>
     </article>
   </div>
-  <p class="center small muted section-sm">Want to volunteer or mentor? <a href="/contact?type=volunteer&from=/get-involved">Tell us</a>.</p>
+</div></section>
+
+<section class="section band-light" aria-labelledby="challenge-title"><div class="container two-col-public">
+  <div>
+    <p class="eyebrow">University and student opportunity</p>
+    <h2 id="challenge-title">The “Anyone, Anywhere” challenge</h2>
+    <p>Develop a social-impact startup or small-business idea that helps Solomon Islanders learn, earn or grow where they are. Technology is welcome but not required. If a solution uses technology, it should work on an affordable phone with unreliable data and power.</p>
+    <h3 class="h3">What a proposal should explain</h3>
+    <ul class="check-list">
+      <li><strong>The person:</strong> Who exactly would benefit?</li>
+      <li><strong>The problem:</strong> What holds that person back today?</li>
+      <li><strong>The solution:</strong> What would you build or start, and why would it work locally?</li>
+      <li><strong>Sustainability and jobs:</strong> How could it pay its way and provide employment?</li>
+      <li><strong>SR&amp;C's role:</strong> How could the organization help launch or support it?</li>
+    </ul>
+  </div>
+  <aside class="card">
+    <h3 class="h3">How ideas are evaluated</h3>
+    <ul class="check-list">
+      <li>Real impact on a real person</li>
+      <li>Fit with local conditions, including connectivity, cost, power and language</li>
+      <li>Sustainability and job creation</li>
+      <li>Feasibility for SR&amp;C or Orchard Charities to support</li>
+    </ul>
+    <p class="small muted">The November 2026 presentation describes this as a student challenge. Dates and prize details in that presentation were specific to its original event and are not presented here as current opportunities.</p>
+    <a class="btn btn-accent btn-block" href="/contact?type=university&from=/get-involved%23universities">Discuss a university project</a>
+  </aside>
+</div></section>
+<section class="section"><div class="container center">
+  <p class="small muted">Want to volunteer or mentor? <a href="/contact?type=volunteer&from=/get-involved">Tell us</a>.</p>
 </div></section>
 <%- include('../partials/public-bottom') %>

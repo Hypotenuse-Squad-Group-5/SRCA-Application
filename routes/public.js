@@ -10,7 +10,6 @@ const fs = require('fs');
 const rateLimit = require('express-rate-limit');
 const db = require('../lib/db');
 const ai = require('../lib/ai');
-const fx = require('../lib/fx');
 const map = require('../lib/map');
 const mailer = require('../lib/mailer');
 const { getPublished, lines, rows, paragraphs } = require('../lib/content');
@@ -66,7 +65,7 @@ async function mapPins() {
         (SELECT ph.photo_id FROM photos ph WHERE ph.entry_id = e.entry_id AND ph.withdrawn_at IS NULL LIMIT 1) AS photo_id
       FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved'
       ORDER BY e.entry_date DESC, e.entry_id DESC LIMIT 1) le ON TRUE
-    WHERE p.is_active AND pl.is_active ORDER BY pl.sort_order, p.name`);
+    WHERE p.is_active AND pl.is_active AND le.entry_date IS NOT NULL ORDER BY pl.sort_order, p.name`);
   return map.pinsFrom(projects);
 }
 
@@ -123,8 +122,10 @@ router.get('/our-work/:slug', async (req, res, next) => {
   const [page, result, projects, story, photos, pillars] = await Promise.all([
     getPublished(`pillar:${pillar.slug}`, res.locals.previewId),
     db.one('SELECT * FROM public_results WHERE pillar_id = $1', [pillar.pillar_id]),
-    db.many(`SELECT p.*, (SELECT SUM(people_served) FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved')::int AS served
-             FROM projects p WHERE p.pillar_id = $1 AND p.is_active ORDER BY p.name`, [pillar.pillar_id]),
+    db.many(`SELECT p.*, (SELECT SUM(people_served) FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved' AND e.entry_type = 'people_served')::int AS served
+             FROM projects p WHERE p.pillar_id = $1 AND p.is_active
+               AND EXISTS (SELECT 1 FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved')
+             ORDER BY p.name`, [pillar.pillar_id]),
     featuredStory(pillar.pillar_id),
     db.many(`SELECT ph.photo_id, p.name AS project_name FROM photos ph JOIN field_entries e ON e.entry_id = ph.entry_id JOIN projects p ON p.project_id = e.project_id
              WHERE p.pillar_id = $1 AND ${PUBLIC_PHOTO} ORDER BY ph.created_at DESC LIMIT 6`, [pillar.pillar_id]),
@@ -164,8 +165,8 @@ router.get('/about', async (req, res) => {
 
 // ---- A6 Accountability (uses the external exchange-rate API) -----------
 router.get('/accountability', async (req, res) => {
-  const [page, rate, results] = await Promise.all([getPublished('accountability', res.locals.previewId), fx.getUsdToSbd(), resultsQ()]);
-  res.render('public/accountability', { title: 'Accountability', page, rate, results });
+  const [page, results] = await Promise.all([getPublished('accountability', res.locals.previewId), resultsQ()]);
+  res.render('public/accountability', { title: 'Accountability', page, results });
 });
 
 // ---- A7 Get Involved -------------------------------------------------------

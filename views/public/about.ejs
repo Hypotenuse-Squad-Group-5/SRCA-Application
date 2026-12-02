@@ -9,6 +9,14 @@
     <%- include('../partials/who-we-help', { variant: 'full' }) %>
     <h2>Our history</h2>
     <% contentHelpers.paragraphs(page.history).forEach(function (p) { %><p><%= p %></p><% }) %>
+    <h2>Our mission in action</h2>
+    <p>SR&amp;C works to bridge the gap between need and opportunity. Its three focus areas are education, clean water and shelter, and job creation. The aim is not only to respond to immediate needs, but to help families build dignity, faith and self-reliance.</p>
+    <h2>Who we serve</h2>
+    <p>SR&amp;C primarily serves members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands. The organization may also assist others in the community when Church leaders direct.</p>
+    <h2>How families are identified</h2>
+    <p>Local Church leaders, Relief Society sisters and ministering visits help identify families who may be most in need. This local approach helps the team understand circumstances and connect support with families.</p>
+    <h2>How the organization operates</h2>
+    <p>SR&amp;C is run by a local team based in Honiara. The November 2026 presentation describes Orchard Charities as its primary funder to date, with plans to broaden its donor base and develop revenue over time.</p>
     <h2>Our founders</h2>
     <% contentHelpers.paragraphs(page.founders).forEach(function (p) { %><p><%= p %></p><% }) %>
     <h2>Board and leadership</h2>
@@ -16,6 +24,19 @@
   </div>
   <aside class="stack">
     <%- include('../partials/ph-img', { text: 'Corey and Janis Lindley (photo from SR&C)' }) %>
+    <div class="card">
+      <h2 class="h3">The Solomon Islands at a glance</h2>
+      <p class="small muted">Context figures cited in the SR&amp;C presentation, drawing on sources including the World Bank, UNDP, IMF, ITU and UN DESA. These are national context figures, not SR&amp;C results.</p>
+      <div class="facts">
+        <div><dt>Population</dt><dd>Approximately 840,000</dd></div>
+        <div><dt>Rural population</dt><dd>About 75%</dd></div>
+        <div><dt>GDP per person</dt><dd>Approximately US$2,300</dd></div>
+        <div><dt>Living below US$3.65/day</dt><dd>61% (last household survey)</dd></div>
+        <div><dt>Connected to the power grid</dt><dd>17%</dd></div>
+        <div><dt>Internet use</dt><dd>Approximately 29%</dd></div>
+      </div>
+      <p class="small muted">The presentation also highlights the country's nearly 1,000 islands, remote communities, and limited roads, power and internet access. Figures have different source years; see the original source publications for definitions and dates.</p>
+    </div>
     <div class="card">
       <h2 class="h3">Legal status</h2>
       <p><%= page.legal_status %></p>
