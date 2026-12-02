@@ -4,7 +4,11 @@
  */
 (function () {
   const mapElement = document.getElementById('impact-map');
-  if (!mapElement || typeof L === 'undefined') return;
+  if (!mapElement) return;
+  if (typeof L === 'undefined') {
+    if (status) status.textContent = 'The interactive map could not load. You can still browse the project list below.';
+    return;
+  }
 
   const status = document.getElementById('map-status');
   const detail = document.getElementById('project-detail');
