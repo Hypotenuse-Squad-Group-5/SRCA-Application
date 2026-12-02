@@ -10,7 +10,6 @@ const fs = require('fs');
 const rateLimit = require('express-rate-limit');
 const db = require('../lib/db');
 const ai = require('../lib/ai');
-const fx = require('../lib/fx');
 const map = require('../lib/map');
 const mailer = require('../lib/mailer');
 const { getPublished, lines, rows, paragraphs } = require('../lib/content');
@@ -164,8 +163,8 @@ router.get('/about', async (req, res) => {
 
 // ---- A6 Accountability (uses the external exchange-rate API) -----------
 router.get('/accountability', async (req, res) => {
-  const [page, rate, results] = await Promise.all([getPublished('accountability', res.locals.previewId), fx.getUsdToSbd(), resultsQ()]);
-  res.render('public/accountability', { title: 'Accountability', page, rate, results });
+  const [page, results] = await Promise.all([getPublished('accountability', res.locals.previewId), resultsQ()]);
+  res.render('public/accountability', { title: 'Accountability', page, results });
 });
 
 // ---- A7 Get Involved -------------------------------------------------------
