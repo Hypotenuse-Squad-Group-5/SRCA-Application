@@ -255,6 +255,7 @@
     fromForm();
     const e = {}; FIELDS.concat(['entry_type']).forEach(f => { e[f] = entry[f] == null ? '' : String(entry[f]); });
     e.story_people = entry.entry_type === 'story' ? entry.story_people.map(p => [p.name, p.is_child, p.guardian]) : [];
+    e.story_consent_confirmed = entry.entry_type === 'story' && entry.story_consent_confirmed === true;
     e.story_consent_confirmed = entry.entry_type === 'story' && entry.story_consent_confirmed;
     e.photos = photos.map(p => [p.client_uuid, p.consent, (p.people || []).map(x => x.name)]);
     return JSON.stringify(e);

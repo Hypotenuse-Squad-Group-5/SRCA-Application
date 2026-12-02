@@ -19,6 +19,7 @@
     <% } %>
     <p class="small muted">Fields marked <span class="req">*</span> are required. We'll reply within 2 business days.</p>
     <form method="post" action="/privacy/remove" novalidate>
+      <%- include('../partials/csrf') %>
       <div class="hp-field" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
 
       <div class="field"><label for="f-requester_name">Your name <span class="req">*</span></label>

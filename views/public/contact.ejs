@@ -40,6 +40,7 @@
     <% } %>
     <p class="small muted">Fields marked <span class="req">*</span> are required.</p>
     <form method="post" action="/contact" id="inquiry-form" novalidate>
+      <%- include('../partials/csrf') %>
       <input type="hidden" name="source_page" value="<%= values.source_page %>">
       <div class="hp-field" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
 
