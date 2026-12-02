@@ -11,7 +11,7 @@
 -- =====================================================================
 
 -- removal_requests comes from 03_removal_requests.sql; dropped here so a reset starts clean.
-DROP TABLE IF EXISTS removal_requests, audit_log, ai_overrides, content_versions, content_items,
+DROP TABLE IF EXISTS inquiry_overdue_reminders, removal_requests, audit_log, ai_overrides, content_versions, content_items,
   import_batches, consent_people, photos, field_entries, inquiry_notes,
   inquiry_extra_contacts, inquiry_support_types, inquiry_pillars, inquiries,
   contacts, projects, pillars, staff_users, "session" CASCADE;
@@ -191,6 +191,16 @@ CREATE TABLE inquiries (
   created_at        TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
 CREATE INDEX ON inquiries (status);
+
+-- One successful overdue reminder per inquiry (prevents repeat emails).
+CREATE TABLE inquiry_overdue_reminders (
+  reminder_id   BIGSERIAL PRIMARY KEY,
+  inquiry_id    INT NOT NULL UNIQUE REFERENCES inquiries(inquiry_id) ON DELETE CASCADE,
+  recipient_id  INT NOT NULL REFERENCES staff_users(user_id),
+  recipient_email VARCHAR(255) NOT NULL,
+  sent_at       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX inquiry_overdue_reminders_sent_at_idx ON inquiry_overdue_reminders (sent_at DESC);
 
 CREATE TABLE inquiry_pillars (           -- multi-select "pillars of interest"
   inquiry_id  INT NOT NULL REFERENCES inquiries(inquiry_id) ON DELETE CASCADE,
