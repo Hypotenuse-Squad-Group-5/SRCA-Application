@@ -32,14 +32,16 @@
 .preview-bar { background: var(--c-warn-tint); color: var(--c-warn); border-bottom: 2px solid var(--c-warn); padding: var(--s-2) var(--s-4); text-align: center; }
 
 /* Hero & page heroes */
-.hero { background: linear-gradient(120deg, var(--c-ok-tint) 0%, var(--c-sunset-tint) 100%); padding: var(--s-6) 0; }
-.hero-grid { display: grid; gap: var(--s-5); align-items: center; }
+.hero { background: linear-gradient(120deg, var(--c-ok-tint) 0%, var(--c-sunset-tint) 100%); }
+.hero-grid { display: grid; width: 100%; gap: 0; align-items: stretch; }
+.hero-text { align-self: center; padding: var(--s-7) max(1rem, calc((100vw - 1120px) / 2)); }
 .hero h1 { font-size: clamp(2rem, 6vw, 3.4rem); }
 .lead { font-size: 1.15rem; max-width: 62ch; }
 .eyebrow { text-transform: uppercase; letter-spacing: .08em; font-size: .8rem; font-weight: 700; color: var(--c-sunset-text); margin-bottom: var(--s-2); font-family: var(--f-body); }
 .eyebrow a { color: inherit; }
 .hero-img { aspect-ratio: 4/3; }
-@media (min-width: 860px) { .hero-grid { grid-template-columns: 1.1fr 1fr; } .hero { padding: var(--s-7) 0; } }
+.hero-photo { display: block; width: 100%; height: auto; aspect-ratio: auto; border-radius: 0; }
+@media (min-width: 860px) { .hero-grid { grid-template-columns: minmax(0, 1fr) min(42vw, 510px); } .hero-text { padding: 5rem 3rem 5rem max(1rem, calc((100vw - 1120px) / 2)); } .hero-photo { height: 100%; max-height: 620px; object-fit: cover; object-position: center bottom; } }
 .page-hero { background: var(--c-ok-tint); padding: var(--s-6) 0 var(--s-5); border-bottom: 1px solid var(--c-line); }
 .page-hero .lead { margin-bottom: 0; }
 .low-data .hero { background: var(--c-ok-tint); }
@@ -76,7 +78,7 @@
 .pillar-nav { display: flex; gap: var(--s-3); flex-wrap: wrap; padding-bottom: var(--s-6); }
 .section-sm { padding-top: var(--s-5); }
 .photo-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--s-3); margin-top: var(--s-4); }
-.photo-strip img { aspect-ratio: 4/3; object-fit: cover; border-radius: 8px; }
+.photo-strip img { width: 100%; height: auto; aspect-ratio: 4/3; object-fit: cover; border-radius: 8px; }
 
 /* Story */
 .story-grid { display: grid; gap: var(--s-5); align-items: center; }
