@@ -135,5 +135,4 @@ INSERT INTO content_versions (item_id, fields, status, note, created_by, publish
  (10, '{"what_it_does":"Raising chickens, pigs and crops to sell in local markets. Poultry demand is high: one supplier imports all the day-old chicks.","stage":"Pilot (6 months) — started","self_sustain_goal":"Sell enough eggs, birds and produce to pay workers and feed costs.","progress_pct":"20"}', 'published', 'Initial content', 2, 2, now());
 
 INSERT INTO audit_log (user_id, action, entity, entity_id, detail, created_at) VALUES
- (1, 'entry.approve', 'field_entry', '8', '{}', CURRENT_DATE - 7),
- (1, 'entry.needs_changes', 'field_entry', '11', '{"reason":"Is 40 the number of students, or families?"}', CURRENT_DATE - 3);
+ (1, 'entry.needs_changes', 'field_entry', '3', '{"reason":"Is 40 the number of students, or families?"}', CURRENT_DATE - 3);
