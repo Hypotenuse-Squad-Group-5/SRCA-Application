@@ -52,6 +52,7 @@
             <% if (p.withdrawn_at) { %><span class="badge badge-bad">Withdrawn</span><% } %>
             <span class="small muted"><%= Math.round(p.bytes / 1024) %> KB<%= p.original_bytes ? ' (was ' + (p.original_bytes / 1048576).toFixed(1) + ' MB)' : '' %></span>
             <% people.forEach(function (c) { %><span class="small">• <%= c.person_name %><%= c.is_child ? ' (child — guardian: ' + c.guardian_name + ')' : '' %>, <%= fmtDate(c.consented_on) %></span><% }) %>
+            <a class="small" href="/admin/stories/photo/<%= p.photo_id %>/consent"><%= can.edit(user) && !p.withdrawn_at ? 'Edit consent' : 'Consent details' %></a>
           </figcaption>
         </figure>
       <% }) %>

@@ -16,6 +16,7 @@ const db = require('../lib/db');
 const csrf = require('../lib/csrf');
 const audit = require('../lib/audit');
 const { requireRole } = require('../lib/auth');
+const { honiaraToday } = require('../lib/format');
 
 const router = express.Router();
 router.use(requireRole('field', 'admin'));
@@ -80,7 +81,7 @@ router.put('/entries/:uuid', async (req, res) => {
   const fields = {
     project_id: project.project_id,
     entry_type: b.entry_type,
-    entry_date: /^\d{4}-\d{2}-\d{2}$/.test(b.entry_date) ? b.entry_date : new Date().toISOString().slice(0, 10),
+    entry_date: /^\d{4}-\d{2}-\d{2}$/.test(b.entry_date) ? b.entry_date : honiaraToday(),
     latitude: numOrNull(b.latitude) == null ? project.latitude : Number(b.latitude),
     longitude: numOrNull(b.longitude) == null ? project.longitude : Number(b.longitude),
     location_source: b.location_source === 'gps' && b.latitude != null ? 'gps' : 'project',
@@ -186,7 +187,7 @@ async function saveStoryConsent(client, entryId, b, user) {
     await client.query(
       `INSERT INTO consent_people (entry_id, person_name, is_child, guardian_name, consented_on, recorded_by) VALUES ($1,$2,$3,$4,$5,$6)`,
       [entryId, String(p.name).slice(0, 120), !!p.is_child, p.is_child ? String(p.guardian || '').slice(0, 120) || null : null,
-       p.date || new Date().toISOString().slice(0, 10), user.user_id]);
+       p.date || honiaraToday(), user.user_id]);
   }
 }
 
@@ -252,7 +253,7 @@ router.put('/photos/:uuid', upload.single('photo'), csrf.check, async (req, res)
         await client.query(
           `INSERT INTO consent_people (photo_id, person_name, is_child, guardian_name, consented_on, recorded_by) VALUES ($1,$2,$3,$4,$5,$6)`,
           [ph.photo_id, String(p.name).slice(0, 120), !!p.is_child, p.is_child ? String(p.guardian).slice(0, 120) : null,
-           req.body.consent_date || new Date().toISOString().slice(0, 10), req.session.user.user_id]);
+           req.body.consent_date || honiaraToday(), req.session.user.user_id]);
       }
     }
     return ph;

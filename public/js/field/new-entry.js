@@ -10,7 +10,9 @@
   const DB = window.FieldDB;
   const { esc, TYPE_LABEL, fmtDate } = window.FieldApp;
   const $ = id => document.getElementById(id);
-  const today = () => new Date().toISOString().slice(0, 10);
+  // The phone's LOCAL date. (toISOString() is UTC, which in the Solomon Islands,
+  // UTC+11, gives yesterday's date every morning before 11 AM.)
+  const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
   const CONSENT = {
     no_people: '<span class="badge badge-ok"><span aria-hidden="true">✓</span> No people</span>',
     consent_recorded: '<span class="badge badge-ok"><span aria-hidden="true">✓</span> Consent recorded</span>',
