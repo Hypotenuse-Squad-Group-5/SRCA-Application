@@ -2,7 +2,7 @@
 <ul class="results">
   <% results.forEach(function (r) { %>
   <li class="result">
-    <span class="result-num"><%= fmtNum(r.value) %></span>
+    <span class="result-num"><%= fmtNum(r.value) %><%= r.result_suffix || '' %></span>
     <span class="result-label"><%= r.result_label %></span>
     <span class="result-asof"><% if (r.baseline_source) { %>Starting figure: <%= r.baseline_source %>. <% } %>As of <%= fmtDate(r.as_of) %></span>
   </li>
