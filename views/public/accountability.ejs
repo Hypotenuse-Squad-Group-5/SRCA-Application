@@ -4,45 +4,58 @@
   <h1>Accountability</h1>
   <p class="lead"><%= page.intro %></p>
 </div></section>
-<section class="section"><div class="container two-col-public">
-  <div>
-    <h2>Where the money goes</h2>
-    <p>SR&C's work focuses on these program areas:</p>
-    <ul class="doc-list">
-      <% contentHelpers.lines(page.money_breakdown).forEach(function (area) { %>
-        <li><%= area %></li>
-      <% }) %>
-    </ul>
-    <p class="small muted"><%= page.breakdown_note %></p>
+<section class="section"><div class="container">
+  <div class="two-col-public">
+    <div>
+      <h2>Where the money goes</h2>
+      <p>SR&amp;C's work is organized around three program areas. The presentation describes its current funding model as primarily supported by Orchard Charities to date, with plans to expand its donor base and generate revenue over time.</p>
+      <div class="grid">
+        <article class="card"><h3 class="h3">Education</h3><p>School fees, education funds, uniforms, books, supplies and mentoring.</p></article>
+        <article class="card"><h3 class="h3">Clean water &amp; shelter</h3><p>WASH stations, home repairs, cyclone reinforcement and food support.</p></article>
+        <article class="card"><h3 class="h3">Job creation</h3><p>Local employment and SR&amp;C-owned business pilots.</p></article>
+      </div>
+      <p class="small muted"><%= page.breakdown_note %></p>
 
-    <h2>Other historical program figures</h2>
-    <ul class="results">
-      <li class="result"><span class="result-num">105</span><span class="result-label">WASH stations built</span><span class="result-asof">SR&C program data, November 2026</span></li>
-      <li class="result"><span class="result-num">65</span><span class="result-label">widows and single mothers receiving food support</span><span class="result-asof">SR&C program data, November 2026</span></li>
-      <li class="result"><span class="result-num">600+</span><span class="result-label">microloans provided to start small businesses</span><span class="result-asof">Historical program figure; the slides describe a shift toward a job-first model</span></li>
-    </ul>
+      <h2>Program results at a glance</h2>
+      <p class="small muted">Historical starting figures attributed to SR&amp;C program data shared in November 2026. These are program figures, not audited financial statements.</p>
+      <div class="results">
+        <article class="result"><span class="result-num">977</span><span class="result-label">children and youth in school this year</span><span class="result-asof">Education</span></article>
+        <article class="result"><span class="result-num">105</span><span class="result-label">WASH stations built</span><span class="result-asof">Clean water</span></article>
+        <article class="result"><span class="result-num">450+</span><span class="result-label">people served with safe water and sanitation</span><span class="result-asof">Clean water</span></article>
+        <article class="result"><span class="result-num">65</span><span class="result-label">widows and single mothers receiving food support</span><span class="result-asof">Food support</span></article>
+        <article class="result"><span class="result-num">110</span><span class="result-label">local employees</span><span class="result-asof">Job creation</span></article>
+        <article class="result"><span class="result-num">600+</span><span class="result-label">historical microloans provided</span><span class="result-asof">Historical program context</span></article>
+      </div>
+      <p class="small muted">The presentation notes that most businesses started through the earlier microloan approach did not succeed. The 600+ figure should not be interpreted as 600 successful businesses.</p>
 
-    <h2>Results we can show</h2>
-    <p class="small muted">Starting figures are attributed to SR&C program data shared in November 2026. New field reports affect these totals only after an administrator approves them.</p>
-    <%- include('../partials/results', { results }) %>
+      <h2>Results that will continue to update</h2>
+      <p class="small muted">The public results below combine the attributed starting figures with new field reports after office approval. Pending reports are not included.</p>
+      <%- include('../partials/results', { results }) %>
+    </div>
+    <aside class="stack">
+      <div class="card">
+        <h2 class="h3">Annual reports</h2>
+        <p>Annual reports are an intended part of this accountability page. The documents have not yet been provided to SR&amp;C's website team, so download links will be added when approved files are available.</p>
+        <ul class="doc-list">
+          <li><strong>Annual report</strong> <span class="small muted">— publication slot reserved; document pending</span></li>
+          <li><strong>Program and impact report</strong> <span class="small muted">— publication slot reserved; document pending</span></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2 class="h3">Governance documents</h2>
+        <p>Governance documents are also planned for publication here. They have not yet been supplied in digital form.</p>
+        <ul class="doc-list">
+          <li><strong>Constitution / governing document</strong> <span class="small muted">— publication slot reserved; document pending</span></li>
+          <li><strong>Board and leadership information</strong> <span class="small muted">— publication slot reserved; approved details pending</span></li>
+          <li><strong>Registration and legal status documents</strong> <span class="small muted">— publication slot reserved; document pending</span></li>
+        </ul>
+        <p class="small">For questions, <a href="/contact?type=funder&from=/accountability">contact our team</a>.</p>
+      </div>
+      <div class="card">
+        <h2 class="h3">Financial transparency</h2>
+        <p>We do not currently have approved financial statements or verified spending allocations to publish. We will add financial reports and supporting documents when they are provided and cleared for public release.</p>
+      </div>
+    </aside>
   </div>
-  <aside class="stack">
-    <div class="card">
-      <h2 class="h3">Annual reports</h2>
-      <% if (contentHelpers.rows(page.reports).length) { %>
-        <ul class="doc-list"><% contentHelpers.rows(page.reports).forEach(function (r) { %><li><% if (r[1]) { %><a href="<%= r[1] %>" download><%= r[0] %></a><% } else { %><%= r[0] %><% } %></li><% }) %></ul>
-      <% } else { %>
-        <p>Annual reports are not currently available in digital form. We will publish reports here when they are ready for public release.</p>
-      <% } %>
-    </div>
-    <div class="card">
-      <h2 class="h3">Governance documents</h2>
-      <% if (contentHelpers.rows(page.governance).length) { %>
-        <ul class="doc-list"><% contentHelpers.rows(page.governance).forEach(function (r) { %><li><% if (r[1]) { %><a href="<%= r[1] %>" download><%= r[0] %></a><% } else { %><%= r[0] %><% } %></li><% }) %></ul>
-      <% } else { %>
-        <p>Governance documents are not currently available in digital form. For questions, <a href="/contact?type=funder&from=/accountability">contact our team</a>.</p>
-      <% } %>
-    </div>
-  </aside>
 </div></section>
 <%- include('../partials/public-bottom') %>
