@@ -1024,12 +1024,18 @@ a.feature-photo:hover img { transform: scale(1.03); }
 }
 
 
-/* Home page map is a still preview: only the map and approved location pins show. */
-.home-map-copy { max-width: 760px; margin: 0 auto var(--s-5); text-align: center; }
+/* Home page map is a still preview beside its short introduction. */
+.home-map-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, .8fr) minmax(0, 1.35fr);
+  align-items: center;
+  gap: clamp(var(--s-4), 4vw, var(--s-7));
+}
+.home-map-copy { max-width: 420px; }
 .home-map-copy h2 { margin-bottom: var(--s-2); }
-.home-map-copy p { margin: 0 auto var(--s-2); }
+.home-map-copy p { margin-bottom: var(--s-3); }
 .home-map-copy .text-link { font-weight: 700; }
-.home-leaflet-map { height: clamp(360px, 43vw, 500px); cursor: default; }
+.home-leaflet-map { height: clamp(300px, 32vw, 390px); cursor: default; border-radius: var(--radius-lg); }
 .home-leaflet-map .leaflet-tile-pane,
 .home-leaflet-map .leaflet-marker-pane { pointer-events: none; }
 .home-map-projects { display: none !important; }
@@ -1048,7 +1054,9 @@ a.feature-photo:hover img { transform: scale(1.03); }
 }
 .home-leaflet-map .island-label-wrap { pointer-events: none; }
 @media (max-width: 900px) {
+  .home-map-layout { grid-template-columns: 1fr; }
+  .home-map-copy { max-width: 680px; }
 }
 @media (max-width: 560px) {
-  .home-leaflet-map { height: 430px; }
+  .home-leaflet-map { height: 320px; }
 }
