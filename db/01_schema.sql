@@ -3,11 +3,11 @@
 --
 -- PROVISIONAL: this was drafted from the UI spec so the mockup runs on
 -- real data. The IS 402 normalization work (3NF, ERD) should reshape it.
--- Change the schema ONLY by editing this file + merging a PR, then
--- everyone runs `npm run db:reset`.
---
--- Running this file drops and rebuilds everything. Safe for local dev,
--- NEVER run it against the production RDS database once real data exists.
+-- This file is for creating a NEW, EMPTY database. It drops and rebuilds
+-- tables, so NEVER run it against a database whose data you need to keep.
+-- For changes to an existing database, add a numbered, non-destructive
+-- migration file (db/04_..., db/05_..., etc.) and merge it through a PR.
+-- Teammates apply that migration to their existing local databases.
 -- =====================================================================
 
 -- removal_requests comes from 03_removal_requests.sql; dropped here so a reset starts clean.
