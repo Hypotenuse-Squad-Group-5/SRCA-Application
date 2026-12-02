@@ -50,7 +50,10 @@
   <% if (photos.length && !lowData) { %>
     <div class="photo-strip"><% photos.forEach(function (ph) { %><img src="/media/photo/<%= ph.photo_id %>" alt="Field photo from <%= ph.project_name %>, shared with consent" loading="lazy"><% }) %></div>
     <p class="small"><a href="/privacy/remove?from=/our-work/<%= pillar.slug %>&amp;kind=photo">Are you in one of these photos? Ask us to remove it</a></p>
-  <% } else if (!photos.length) { %>
+  <% } else if (!photos.length && pillar.slug === 'water-shelter' && !lowData) { %>
+    <div class="photo-strip"><img src="/img/wash-team.jpg" alt="Community members standing beside a water tank" width="640" height="480" loading="lazy"></div>
+    <p class="small"><a href="/privacy/remove?from=/our-work/<%= pillar.slug %>&amp;kind=photo">Are you in this photo? Ask us to remove it</a></p>
+  <% } else if (!photos.length && pillar.slug !== 'water-shelter') { %>
     <%- include('../partials/ph-img', { text: pillar.name + ' photos appear here once field photos are approved' }) %>
   <% } %>
 </div></section>

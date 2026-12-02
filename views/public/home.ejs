@@ -11,7 +11,7 @@
         <a class="btn btn-secondary btn-lg" href="/our-work">See our work</a>
       </div>
     </div>
-    <%- include('../partials/ph-img', { text: 'Families at a new WASH station, Malaita (consented community photo from SR&C)', cls: 'hero-img' }) %>
+    <% if (!lowData) { %><img class="hero-img hero-photo" src="/img/wash-community.jpg" alt="Families and community members gathered beside a water tank" width="1536" height="2048"><% } %>
   </div>
 </section>
 
@@ -57,7 +57,7 @@
 <section class="section" aria-labelledby="story-h">
   <div class="container story-grid">
     <% if (story.photo_id && !lowData) { %><img class="story-img" src="/media/photo/<%= story.photo_id %>" alt="Photo from <%= story.project_name %>, shared with consent" loading="lazy">
-    <% } else { %><%- include('../partials/ph-img', { text: 'Story photo (consented) from ' + story.place_name, cls: 'story-img' }) %><% } %>
+    <% } else if (!lowData) { %><img class="story-img" src="/img/wash-team.jpg" alt="Community members standing beside a water tank" width="640" height="480" loading="lazy"><% } %>
     <figure class="story">
       <h2 id="story-h" class="eyebrow">A story from <%= story.place_name %></h2>
       <blockquote><p>“<%= story.story_text %>”</p></blockquote>
