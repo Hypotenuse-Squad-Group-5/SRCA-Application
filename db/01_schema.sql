@@ -320,7 +320,7 @@ latest_emp AS (
 SELECT pl.pillar_id, pl.slug, pl.name, pl.short_name, pl.result_label, pl.sort_order,
   CASE pl.result_metric
     WHEN 'people_served' THEN pl.baseline_value + COALESCE((SELECT SUM(people_served) FROM approved a WHERE a.pillar_id = pl.pillar_id AND a.entry_type = 'people_served' AND a.source = 'field'), 0)
-    ELSE pl.baseline_value + COALESCE((SELECT SUM(employees) FROM latest_emp l WHERE l.pillar_id = pl.pillar_id AND l.project_id IN (SELECT project_id FROM projects WHERE pillar_id = pl.pillar_id)), 0)
+    ELSE GREATEST(pl.baseline_value, COALESCE((SELECT SUM(employees) FROM latest_emp l WHERE l.pillar_id = pl.pillar_id), 0))
   END AS value,
   GREATEST(pl.baseline_as_of, (SELECT MAX(COALESCE(a.reviewed_at::date, a.entry_date)) FROM approved a WHERE a.pillar_id = pl.pillar_id AND a.source = 'field')) AS as_of,
   pl.baseline_value,
