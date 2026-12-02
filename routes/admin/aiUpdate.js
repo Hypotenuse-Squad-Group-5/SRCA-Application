@@ -14,10 +14,20 @@ router.use(requireRole('admin', 'editor'));
 const iso = d => d.toISOString().slice(0, 10);
 const defaults = () => { const to = new Date(); const from = new Date(); from.setDate(from.getDate() - 30); return { from: iso(from), to: iso(to) }; };
 
-router.get('/', (req, res) => res.render('admin/ai-update', { title: 'AI donor update', period: defaults(), draft: null, sources: [], aiAvailable: true }));
+router.get('/', (req, res) => res.render('admin/ai-update', { title: 'AI donor update', period: defaults(), draft: null, sources: [], aiAvailable: true, error: null }));
+
+function validDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
 
 router.post('/', async (req, res) => {
-  const period = { from: req.body.from || defaults().from, to: req.body.to || defaults().to };
+  const period = { from: req.body.from || '', to: req.body.to || '' };
+  if (!validDate(period.from) || !validDate(period.to) || period.from > period.to) {
+    return res.status(400).render('admin/ai-update', { title: 'AI donor update', period, draft: null, sources: [], aiAvailable: true,
+      error: 'Choose a valid start and end date. The start date must be on or before the end date.' });
+  }
   // Only what the update needs: no consent names, no photos (privacy rule).
   const entries = await db.many(`
     SELECT e.entry_id, e.entry_type, e.entry_date, e.people_served, e.employees, e.monthly_revenue,
@@ -31,10 +41,10 @@ router.post('/', async (req, res) => {
   entries.forEach(e => { e.entry_date_fmt = fmtDate(e.entry_date); });
   let draft = null;
   let aiAvailable = true;
-  try { draft = ai.donorUpdate(entries, fmtDate(period.from), fmtDate(period.to)); }
+  try { draft = await ai.donorUpdate(entries, fmtDate(period.from), fmtDate(period.to)); }
   catch (err) { if (!(err instanceof ai.AiUnavailable)) throw err; aiAvailable = false; }
   await audit(req, 'ai_update.generate', 'donor_update', null, { ...period, entries: entries.length, aiAvailable });
-  res.render('admin/ai-update', { title: 'AI donor update', period, draft, sources: entries, aiAvailable });
+  res.render('admin/ai-update', { title: 'AI donor update', period, draft, sources: entries, aiAvailable, error: null });
 });
 
 // Export the edited text as a file to paste into their email tool.

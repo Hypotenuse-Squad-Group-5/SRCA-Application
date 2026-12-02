@@ -4,10 +4,12 @@
 
 <form method="post" action="/admin/ai-update" class="card filters">
   <%- include('../partials/csrf') %>
-  <div class="field"><label for="from">From</label><input id="from" name="from" type="date" value="<%= period.from %>"></div>
-  <div class="field"><label for="to">To</label><input id="to" name="to" type="date" value="<%= period.to %>"></div>
+  <div class="field"><label for="from">From</label><input id="from" name="from" type="date" value="<%= period.from %>" required></div>
+  <div class="field"><label for="to">To</label><input id="to" name="to" type="date" value="<%= period.to %>" required></div>
   <div><button class="btn btn-sm" type="submit">Draft update</button></div>
 </form>
+
+<% if (error) { %><div class="alert alert-warn" role="alert"><%= error %></div><% } %>
 
 <% if (!aiAvailable) { %>
   <div class="alert alert-warn" role="status"><strong>AI unavailable.</strong> The AI service isn't responding. The <%= sources.length %> approved entries for this period are listed below — you can write the update yourself.</div>

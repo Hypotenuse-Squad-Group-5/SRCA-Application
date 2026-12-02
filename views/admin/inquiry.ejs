@@ -39,7 +39,7 @@
       <% } else if (inq.triage_is_spam) { %>
         <p class="muted">No draft for messages marked as spam.</p>
       <% } else { %>
-        <p class="small muted">AI wrote this first draft. Edit it, send it from your own email, then mark it responded. Nothing is sent from here.</p>
+        <p class="small muted">Review and edit this saved draft, send it from your own email, then mark it responded. Nothing is sent from here. Older drafts may have been created with different AI settings; use New AI draft to regenerate.</p>
       <% } %>
       <form method="post" action="/admin/inquiries/<%= inq.inquiry_id %>/responded">
         <%- include('../partials/csrf') %>
