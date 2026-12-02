@@ -35,7 +35,7 @@
       <% mine.forEach(function (i) { %>
       <li><a href="/admin/inquiries/<%= i.inquiry_id %>"><strong><%= i.full_name %></strong></a> — <%= label('inquiry_type', i.inquiry_type) %>
         <span class="badge"><%= label('inquiry_status', i.status) %></span>
-        <% if (isOverdue(i)) { %><span class="badge badge-bad"><span aria-hidden="true">!</span> Overdue</span><% } %></li>
+        <% if (isOverdue(i)) { %><span class="badge badge-bad"><span aria-hidden="true">!</span> Overdue · <%= i.age %> business days</span><% } %></li>
       <% }) %>
     </ul><% } %>
   </section>
