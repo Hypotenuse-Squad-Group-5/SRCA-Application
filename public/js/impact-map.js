@@ -20,32 +20,71 @@
   let activeFilter = 'all';
   let selectedId = null;
 
+  const preview = mapElement.dataset.preview === 'true';
+  const countryBounds = [[-12.6, 154.4], [-4.7, 168.8]];
   const map = L.map(mapElement, {
-    center: [-9.25, 160.15],
-    zoom: 6,
+    center: [-8.8, 161.3],
+    zoom: 5,
     minZoom: 5,
-    maxZoom: 16,
-    scrollWheelZoom: true,
-    maxBounds: [[-13.2, 154.5], [-4.5, 168.5]],
+    maxZoom: preview ? 5 : 16,
+    dragging: !preview,
+    scrollWheelZoom: !preview,
+    doubleClickZoom: !preview,
+    touchZoom: !preview,
+    boxZoom: !preview,
+    keyboard: !preview,
+    zoomControl: !preview,
+    tap: !preview,
+    maxBounds: [[-13.2, 154.2], [-4.3, 169]],
     maxBoundsViscosity: 0.8
   });
 
   // Keep the view focused on the Solomon Islands, including the eastern Santa Cruz group.
   // These labels are geographic reference points, separate from project markers.
   const islandLabels = [
-    { name: 'Choiseul', coords: [-6.9, 156.9] },
-    { name: 'Shortland Islands', coords: [-7.1, 155.9] },
-    { name: 'Santa Isabel', coords: [-8.0, 159.0] },
-    { name: 'New Georgia', coords: [-8.3, 157.3] },
+    // Northwestern islands and Western Province
+    { name: 'Ontong Java Atoll', coords: [-5.25, 159.75] },
+    { name: 'Choiseul', coords: [-6.75, 156.9] },
+    { name: 'Taro', coords: [-6.7, 156.4] },
+    { name: 'Shortland Islands', coords: [-7.05, 155.85] },
+    { name: 'Treasury Islands', coords: [-7.35, 155.55] },
+    { name: 'Vella Lavella', coords: [-7.75, 156.65] },
+    { name: 'Ranongga', coords: [-8.0, 156.55] },
+    { name: 'Gizo', coords: [-8.1, 156.85] },
+    { name: 'Kolombangara', coords: [-8.0, 157.15] },
+    { name: 'New Georgia', coords: [-8.25, 157.7] },
+    { name: 'Simbo', coords: [-8.3, 156.5] },
+    { name: 'Rendova', coords: [-8.5, 157.35] },
+    { name: 'Vangunu', coords: [-8.65, 158.0] },
+    { name: 'Tetepare', coords: [-8.7, 157.55] },
+    // Isabel and Central Province
+    { name: 'Santa Isabel', coords: [-7.95, 159.1] },
+    { name: 'Buala', coords: [-8.15, 159.6] },
     { name: 'Russell Islands', coords: [-9.0, 159.2] },
-    { name: 'Florida Islands', coords: [-9.0, 160.2] },
-    { name: 'Savo', coords: [-9.1, 159.8] },
-    { name: 'Guadalcanal', coords: [-9.6, 160.1] },
-    { name: 'Malaita', coords: [-8.9, 160.7] },
-    { name: 'Ulawa', coords: [-9.8, 161.9] },
-    { name: 'Makira', coords: [-10.5, 161.9] },
-    { name: 'Rennell', coords: [-11.7, 160.3] },
-    { name: 'Santa Cruz Islands', coords: [-10.7, 166.0] }
+    { name: 'Yandina', coords: [-9.1, 159.22] },
+    { name: 'Nggela / Florida Islands', coords: [-9.0, 160.15] },
+    { name: 'Tulagi', coords: [-9.1, 160.15] },
+    { name: 'Savo', coords: [-9.13, 159.82] },
+    // Main eastern islands
+    { name: 'Guadalcanal', coords: [-9.6, 160.05] },
+    { name: 'Honiara', coords: [-9.43, 159.95] },
+    { name: 'Malaita', coords: [-8.9, 160.75] },
+    { name: 'Auki', coords: [-8.77, 160.7] },
+    { name: 'Sikaiana', coords: [-8.4, 162.9] },
+    { name: 'Ulawa', coords: [-9.95, 161.98] },
+    { name: 'Makira', coords: [-10.55, 161.9] },
+    { name: 'Kirakira', coords: [-10.45, 161.92] },
+    { name: 'Santa Ana / Owaraha', coords: [-10.85, 162.45] },
+    // Southern and far-eastern islands
+    { name: 'Rennell', coords: [-11.65, 160.25] },
+    { name: 'Bellona', coords: [-11.3, 159.8] },
+    { name: 'Nendo / Lata', coords: [-10.72, 165.82] },
+    { name: 'Tinakula', coords: [-10.38, 165.8] },
+    { name: 'Reef Islands', coords: [-10.2, 166.2] },
+    { name: 'Utupua', coords: [-11.25, 166.25] },
+    { name: 'Vanikoro', coords: [-11.65, 166.9] },
+    { name: 'Duff Islands', coords: [-9.85, 167.1] },
+    { name: 'Tikopia', coords: [-12.3, 168.8] }
   ];
   islandLabels.forEach(island => {
     const labelIcon = L.divIcon({
@@ -136,7 +175,7 @@
   function selectProject(project, moveMap) {
     selectedId = String(project.id);
     renderDetail(project);
-    if (moveMap && Number.isFinite(Number(project.lat)) && Number.isFinite(Number(project.lng))) {
+    if (!preview && moveMap && Number.isFinite(Number(project.lat)) && Number.isFinite(Number(project.lng))) {
       map.flyTo([Number(project.lat), Number(project.lng)], Math.max(map.getZoom(), 10), { duration: 0.85 });
     }
     const card = projectsGrid.querySelector('[data-project-id="' + CSS.escape(selectedId) + '"]');
@@ -238,11 +277,9 @@
       applyFilter(activeFilter);
       status.textContent = projects.length + ' project and business locations loaded from approved project records. Select a marker to explore.';
       if (!projects.length) status.textContent = 'No active project locations are available yet.';
-      if (projects.length) {
-        const bounds = L.latLngBounds(projects.filter(p => Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng)))
-          .map(p => [Number(p.lat), Number(p.lng)]));
-        if (bounds.isValid()) map.fitBounds(bounds.pad(0.18), { maxZoom: 7 });
-      }
+      // Keep the complete island chain in view. The home-page preview is fixed;
+      // the full Impact Map can be explored with normal pan and zoom controls.
+      map.fitBounds(countryBounds, { padding: [18, 18], maxZoom: 5, animate: false });
       map.invalidateSize();
     })
     .catch(error => {
