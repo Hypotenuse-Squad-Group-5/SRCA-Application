@@ -42,7 +42,7 @@ jobs:
         run: |
           aws elasticbeanstalk create-application-version \
             --application-name src-web-app \
-            --version-label ${{ github.sha }} \
+            --version-label ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }} \
             --source-bundle S3Bucket=elasticbeanstalk-us-east-1-441214867789,S3Key=deployments/${{ github.sha }}.zip \
             --process
 
@@ -50,4 +50,4 @@ jobs:
         run: |
           aws elasticbeanstalk update-environment \
             --environment-name Src-web-env \
-            --version-label ${{ github.sha }}
+            --version-label ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }} \
