@@ -150,7 +150,7 @@
       <h2 id="hist-h">History</h2>
       <p class="small muted">Other inquiries from <%= inq.email %> (matched by email).</p>
       <ul class="plain-list"><% history.forEach(function (h) { %><li><a href="/admin/inquiries/<%= h.inquiry_id %>"><%= fmtDate(h.created_at) %></a> · <%= label('inquiry_type', h.inquiry_type) %> · <%= label('inquiry_status', h.status) %></li><% }) %>
-        <% if (!history.length) { %><li class="muted">First time this person has contacted SRCA.</li><% } %></ul>
+        <% if (!history.length) { %><li class="muted">First time this person has contacted SR&amp;C.</li><% } %></ul>
     </section>
   </div>
 </div>

@@ -272,7 +272,7 @@ router.post('/privacy/remove', removalLimiter, async (req, res) => {
     await mailer.send({ to: v.email, subject: 'We received your request — Solomon Rise & Care',
       text: `Hi ${v.requester_name.split(' ')[0]},\n\nThank you for telling us. We will look for the ${v.item_kind === 'story' ? 'story' : 'photo'} and contact you within 2 business days.\n\nSolomon Rise & Care` });
   }
-  await mailer.send({ to: 'SRCA admins', subject: `Removal request #${row.request_id}`,
+  await mailer.send({ to: 'SR&C admins', subject: `Removal request #${row.request_id}`,
     text: `${process.env.APP_URL || 'http://localhost:3000'}/admin/stories/requests/${row.request_id}` });
   res.render('public/remove-thanks', { title: 'Request received', days: 2 });
 });

@@ -45,9 +45,13 @@
 /* Stepped form */
 .step-count { font-weight: 600; color: var(--c-muted); margin-bottom: var(--s-2); }
 .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; list-style: none; padding: 0; margin: 0 0 var(--s-4); font-size: .8rem; }
-.steps li { border-top: 5px solid var(--c-line); padding-top: 4px; color: var(--c-muted); }
-.steps li.done { border-color: var(--c-lagoon); }
-.steps li.done::before { content: "✓ "; }
+.steps li { border-top: 5px solid var(--c-line); color: var(--c-muted); }
+.steps li button { all: unset; box-sizing: border-box; display: block; width: 100%; min-height: 36px; padding-top: 4px; cursor: pointer; }
+.steps li button:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 2px; }
+.steps li.done { border-color: var(--c-lagoon); color: var(--c-ink); }
+.steps li.done button::before { content: "✓ "; color: var(--c-lagoon); font-weight: 700; }
+.steps li.warn { border-color: var(--c-warn, #b26b00); color: var(--c-ink); }
+.steps li.warn button::before { content: "! "; font-weight: 700; }
 .steps li.current { border-color: var(--c-sunset); color: var(--c-ink); font-weight: 700; }
 .step-title { font-size: 1.4rem; }
 .info-card p { margin: var(--s-1) 0; }
@@ -114,3 +118,6 @@
 .filter-chips { scrollbar-width: none; }
 .filter-chips::-webkit-scrollbar { display: none; }
 @media (min-width: 600px) { .filter-chips { flex-wrap: wrap; overflow-x: visible; } }
+/* "Not counted" (rejected) entries: calm, not alarming. */
+.reason-calm { background: var(--c-sand); border-left: 3px solid var(--c-line); }
+.reason-calm p { margin: 0 0 var(--s-2); }

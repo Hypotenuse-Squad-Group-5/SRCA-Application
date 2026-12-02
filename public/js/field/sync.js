@@ -17,7 +17,7 @@
 
    PHONE
    - Asks Android to protect saved work from automatic storage cleanup.
-   - Offers "Install SRCA Field" and handles app updates (applied on next open). */
+   - Offers "Install SR&C Field" and handles app updates (applied on next open). */
 (function () {
   const DB = window.FieldDB;
   const REFRESH_AFTER_MS = 10 * 60 * 1000;   // auto-refresh on open only if last sync is older than this
@@ -34,7 +34,8 @@
     pending:       { label: 'Pending review', cls: 'badge badge-info', icon: '◷' },
     approved:      { label: 'Approved',       cls: 'badge badge-ok',   icon: '✓' },
     needs_changes: { label: 'Needs changes',  cls: 'badge badge-bad',  icon: '!' },
-    rejected:      { label: 'Rejected',       cls: 'badge badge-bad',  icon: '✕' },
+    // Rejected work is shown calmly: it usually means "already reported", not "you did it wrong".
+    rejected:      { label: 'Not counted',    cls: 'badge',            icon: '–' },
     conflict:      { label: 'Choose version', cls: 'badge badge-bad',  icon: '⇄' },
   };
   const UNFINISHED = ['draft', 'on_phone', 'uploading', 'conflict'];
@@ -264,7 +265,7 @@
   }
   const isInstalled = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   window.addEventListener('beforeinstallprompt', e => {
-    e.preventDefault();                               // we show our own "Install SRCA Field" button instead
+    e.preventDefault();                               // we show our own "Install SR&C Field" button instead
     FieldApp.installPrompt = e;
     document.dispatchEvent(new CustomEvent('field:installable'));
   });

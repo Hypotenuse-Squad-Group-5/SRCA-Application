@@ -8,6 +8,7 @@ const audit = require('../../lib/audit');
 const flash = require('../../lib/flash');
 const map = require('../../lib/map');
 const { can } = require('../../lib/auth');
+const { REJECT_REASONS, rejectText, historyLine } = require('../../lib/review');
 
 const router = express.Router();
 const editorOnly = (req, res, next) => (can.edit(req.session.user) ? next() : res.status(403).render('admin/forbidden', { title: 'Not allowed' }));
@@ -124,13 +125,46 @@ router.post('/bulk-approve', editorOnly, async (req, res) => {
 
 async function loadEntry(id) {
   return db.one(`
-    SELECT e.*, e.latitude::float AS lat, e.longitude::float AS lng, p.name AS project_name, p.place_name, pl.name AS pillar_name, pl.slug AS pillar_slug,
+    SELECT e.*, e.latitude::float AS lat, e.longitude::float AS lng, p.name AS project_name, p.place_name, p.latitude::float AS proj_lat, p.longitude::float AS proj_lng, pl.name AS pillar_name, pl.slug AS pillar_slug,
            u.full_name AS recorded_by_name, r.full_name AS reviewed_by_name,
            ${CONFLICT_OPEN} AS conflict_open
     FROM field_entries e JOIN projects p ON p.project_id = e.project_id JOIN pillars pl ON pl.pillar_id = p.pillar_id
     JOIN staff_users u ON u.user_id = e.recorded_by LEFT JOIN staff_users r ON r.user_id = e.reviewed_by
     ${CONFLICT_JOIN}
     WHERE e.entry_id = $1`, [id]);
+}
+
+// Straight-line distance in km (haversine) — "recorded 1.2 km from the project".
+function distKm(lat1, lng1, lat2, lng2) {
+  const r = x => x * Math.PI / 180;
+  const a = Math.sin(r(lat2 - lat1) / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(r(lng2 - lng1) / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(a));
+}
+
+// Everything that happened to this entry (and its photos), oldest first:
+// who uploaded it, who corrected it, who approved / sent back / rejected it
+// and why. Read straight from the audit log, so it can't drift.
+async function entryHistory(e, photoIds) {
+  const rows = await db.many(`
+    SELECT a.action, a.detail, a.created_at, u.full_name AS who
+    FROM audit_log a LEFT JOIN staff_users u ON u.user_id = a.user_id
+    WHERE (a.entity = 'field_entry' AND a.entity_id = $1)
+       OR (a.entity = 'photo' AND a.entity_id = ANY($2))
+    ORDER BY a.created_at, a.audit_id`, [String(e.entry_id), photoIds.map(String)]);
+  const lines = rows.map(historyLine);
+  // Entries made before the audit log existed (seed data, imports) still get a first line.
+  if (!rows.some(r => r.action === 'entry.create')) {
+    lines.unshift({ at: e.created_at, who: e.recorded_by_name, text: e.source === 'import' ? 'Imported from a spreadsheet' : 'Recorded', why: null });
+  }
+  return lines;
+}
+
+// The latest review decision (who, when, why) — reviewed_by alone isn't
+// enough, because an office correction also updates it.
+function lastDecision(history) {
+  const decisions = ['entry.approve', 'entry.needs_changes', 'entry.rejected', 'entry.reopen'];
+  for (let i = history.length - 1; i >= 0; i--) if (decisions.includes(history[i].action)) return history[i];
+  return null;
 }
 
 router.get('/:id', async (req, res) => {
@@ -142,7 +176,11 @@ router.get('/:id', async (req, res) => {
   const projects = await db.many('SELECT project_id, name FROM projects WHERE is_active ORDER BY name');
   const pins = map.pinsFrom([{ id: e.entry_id, lat: e.lat, lng: e.lng, label: e.project_name, pillar_slug: e.pillar_slug }]);
   const nextPending = await db.one(`SELECT entry_id FROM field_entries WHERE review_status='pending' AND entry_id <> $1 ORDER BY created_at LIMIT 1`, [e.entry_id]);
-  res.render('admin/entry', { title: `Entry E-${e.entry_id}`, e, photos, consent, projects, map, pins, nextPending });
+  const history = await entryHistory(e, photos.map(p => p.photo_id));
+  res.render('admin/entry', {
+    title: `Entry E-${e.entry_id}`, e, photos, consent, projects, map, pins, nextPending,
+    history, decision: lastDecision(history), REJECT_REASONS, distKm,
+  });
 });
 
 // Edit fields (office corrections). Bumps `version`, so a phone holding an
@@ -172,12 +210,29 @@ router.post('/:id/edit', editorOnly, async (req, res) => {
 router.post('/:id/review', editorOnly, async (req, res) => {
   const id = Number(req.params.id);
   const decision = req.body.decision;
-  const reason = String(req.body.reason || '').trim();
   const e = await loadEntry(id);
+  if (!e) return res.status(404).render('public/error', { title: 'Not found', message: 'No such entry.' });
   if (!['approved', 'needs_changes', 'rejected'].includes(decision)) return res.redirect(`/admin/entries/${id}`);
+  let reason = String(req.body.reason || '').trim().slice(0, 1000);
+  let detail = reason ? { reason } : {};
   if (decision === 'needs_changes' && !reason) {
     flash(req, 'Add a reason so the field worker knows what to fix.', 'bad');
     return res.redirect(`/admin/entries/${id}`);
+  }
+  if (decision === 'rejected') {
+    // Rejecting needs a reason AND the explicit confirm box (no one-click rejects).
+    const code = String(req.body.reject_reason || '');
+    const note = String(req.body.reject_note || '').trim().slice(0, 500);
+    reason = rejectText(code, note);
+    if (!reason) {
+      flash(req, code === 'other' ? 'Explain the reason so the field worker understands why it isn’t counted.' : 'Choose a reason for rejecting.', 'bad');
+      return res.redirect(`/admin/entries/${id}#review`);
+    }
+    if (req.body.confirm_reject !== 'yes') {
+      flash(req, 'Tick the box to confirm. Nothing was changed.', 'bad');
+      return res.redirect(`/admin/entries/${id}#review`);
+    }
+    detail = { reason_code: code, note: note || null, reason, from_status: e.review_status };
   }
   const photosReceived = (await db.one('SELECT COUNT(*)::int n FROM photos WHERE entry_id = $1', [id])).n;
   if (decision === 'approved' && photosReceived < e.photos_expected) {
@@ -186,11 +241,34 @@ router.post('/:id/review', editorOnly, async (req, res) => {
   }
   await db.query(`UPDATE field_entries SET review_status=$2, review_reason=$3, reviewed_by=$4, reviewed_at=now(), updated_at=now() WHERE entry_id=$1`,
     [id, decision, decision === 'approved' ? null : reason || null, req.session.user.user_id]);
-  await audit(req, `entry.${decision === 'approved' ? 'approve' : decision}`, 'field_entry', id, reason ? { reason } : {});
-  const msg = { approved: 'Approved. It now counts in the public results and map.', needs_changes: 'Sent back to the field worker with your reason.', rejected: 'Rejected.' };
+  await audit(req, `entry.${decision === 'approved' ? 'approve' : decision}`, 'field_entry', id, detail);
+  const msg = {
+    approved: 'Approved. It now counts in the public results and map.',
+    needs_changes: 'Sent back to the field worker with your reason.',
+    rejected: `Rejected E-${id}. It won't count anywhere; the field worker sees your reason after their next sync. You can undo this from the entry page.`,
+  };
   flash(req, msg[decision]);
   const next = await db.one(`SELECT entry_id FROM field_entries WHERE review_status='pending' ORDER BY created_at LIMIT 1`);
   res.redirect(next && req.body.go_next ? `/admin/entries/${next.entry_id}` : `/admin/entries/${id}`);
+});
+
+// Undo a decision: put an approved / rejected / sent-back entry back in the
+// Pending queue. Needs a short note (kept in the history).
+router.post('/:id/reopen', editorOnly, async (req, res) => {
+  const id = Number(req.params.id);
+  const note = String(req.body.note || '').trim().slice(0, 300);
+  const e = await db.one('SELECT entry_id, review_status FROM field_entries WHERE entry_id = $1', [id]);
+  if (!e) return res.status(404).render('public/error', { title: 'Not found', message: 'No such entry.' });
+  if (e.review_status === 'pending') return res.redirect(`/admin/entries/${id}`);
+  if (!note) {
+    flash(req, 'Add a short note saying why it goes back to Pending.', 'bad');
+    return res.redirect(`/admin/entries/${id}#review`);
+  }
+  await db.query(`UPDATE field_entries SET review_status='pending', review_reason=NULL, reviewed_by=$2, reviewed_at=now(), updated_at=now() WHERE entry_id=$1`,
+    [id, req.session.user.user_id]);
+  await audit(req, 'entry.reopen', 'field_entry', id, { from_status: e.review_status, note });
+  flash(req, 'Moved back to Pending.');
+  res.redirect(`/admin/entries/${id}`);
 });
 
 module.exports = router;

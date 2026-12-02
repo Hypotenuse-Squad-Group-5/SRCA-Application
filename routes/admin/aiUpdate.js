@@ -40,7 +40,7 @@ router.post('/export', async (req, res) => {
   const text = String(req.body.text || '').replace(/\n?\[AI draft[^\]]*\]\s*$/, '').trim();
   await audit(req, 'ai_update.export', 'donor_update', null, { chars: text.length });
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-  res.setHeader('Content-Disposition', `attachment; filename="srca-donor-update-${new Date().toISOString().slice(0, 10)}.txt"`);
+  res.setHeader('Content-Disposition', `attachment; filename="solomon-rise-care-donor-update-${new Date().toISOString().slice(0, 10)}.txt"`);
   res.send(text);
 });
 

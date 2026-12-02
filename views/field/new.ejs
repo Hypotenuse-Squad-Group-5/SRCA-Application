@@ -9,7 +9,7 @@
 <form id="entry-form" novalidate>
   <p class="step-count" id="step-count" aria-live="polite">Step 1 of 4</p>
   <ol class="steps" aria-label="Steps">
-    <li data-dot="1">Project</li><li data-dot="2">Details</li><li data-dot="3">Photos</li><li data-dot="4">Review</li>
+    <% ['Project', 'Details', 'Photos', 'Review'].forEach(function (s, i) { %><li data-dot="<%= i + 1 %>"><button type="button"><%= s %><span class="visually-hidden" data-dot-state></span></button></li><% }) %>
   </ol>
   <div id="form-errors" role="alert"></div>
 
@@ -101,7 +101,7 @@
         <p class="hint">Type the name of each person shown. Never tick a box without names.</p>
         <div id="photo-people"></div>
         <button type="button" class="btn btn-ghost" id="add-photo-person">＋ Add another person</button>
-        <label class="check"><input type="checkbox" id="photo-confirm"> <span>Each person (and guardian, for a child) agreed that SRCA can use this photo.</span></label>
+        <label class="check"><input type="checkbox" id="photo-confirm"> <span>Each person (and guardian, for a child) agreed that SR&amp;C can use this photo.</span></label>
         <p class="small muted">Date recorded automatically: <span id="consent-date"></span></p>
         <div id="consent-error" class="field-error" role="alert"></div>
         <div class="row"><button type="button" class="btn" id="save-consent">Save consent</button><button type="button" class="btn btn-ghost" id="cancel-consent">Back</button></div>

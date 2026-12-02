@@ -12,7 +12,7 @@ const router = express.Router();
 router.use(['/users', '/audit'], requireRole('admin'));
 const ROLES = ['admin', 'editor', 'viewer', 'field'];
 // Temporary passwords are random and shown ONCE; the admin passes them on.
-const tempPassword = () => 'Srca-' + crypto.randomBytes(4).toString('hex');
+const tempPassword = () => 'SRandC-' + crypto.randomBytes(4).toString('hex');
 
 router.get('/users', async (req, res) => {
   const users = await db.many('SELECT user_id, username, full_name, email, job_title, base_location, role, is_active, last_login_at, (mfa_secret IS NOT NULL) AS has_mfa FROM staff_users ORDER BY is_active DESC, role, full_name');
@@ -63,7 +63,7 @@ router.post('/users/:id/reset', async (req, res) => {
   const u = await db.one('SELECT username FROM staff_users WHERE user_id = $1', [id]);
   const pw = tempPassword();
   const secret = req.body.mfa === 'yes' ? totp.generateSecret() : null;
-  await db.query(`UPDATE staff_users SET password_hash = $2 ${secret ? ', mfa_secret = $3' : ''} WHERE user_id = $1`, secret ? [id, await bcrypt.hash(pw, 10), secret] : [id, await bcrypt.hash(pw, 10)]);
+  await db.query(`UPDATE staff_users SET password_hash = $2 ${secret ? ', mfa_secret = $3, mfa_last_step = NULL' : ''} WHERE user_id = $1`, secret ? [id, await bcrypt.hash(pw, 10), secret] : [id, await bcrypt.hash(pw, 10)]);
   await audit(req, secret ? 'user.reset_password_mfa' : 'user.reset_password', 'staff_user', id);
   req.session.reveal = { username: u.username, password: pw, secret };
   res.redirect('/admin/users');

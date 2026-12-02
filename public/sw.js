@@ -16,14 +16,14 @@
    IndexedDB rule: if you change how entries are STORED on the phone, add
    upgrade code in public/js/field/db.js (onupgradeneeded), or old saved
    entries could break. */
-const VERSION = 'srca-field-v3';
+const VERSION = 'srandc-field-v4';
 const SHELL = [
   '/field', '/field/new', '/field/entries', '/field/conflict', '/field/account',
   '/field/login', '/field/login/help',
   '/css/base.css', '/css/field.css',
   '/js/field/db.js', '/js/field/sync.js', '/js/field/home.js', '/js/field/new-entry.js',
   '/js/field/compress.js', '/js/field/entries.js', '/js/field/conflict.js', '/js/field/account.js', '/js/field/login.js',
-  '/img/icon.svg', '/img/icon-192.png', '/img/icon-512.png', '/manifest.webmanifest',
+  '/img/mark-96.png', '/img/favicon-48.png', '/img/icon-192.png', '/img/icon-512.png', '/manifest.webmanifest',
 ];
 
 // Save every field file we don't have yet. Screens that need sign-in are
@@ -74,7 +74,7 @@ self.addEventListener('fetch', event => {
       if (res.ok && !res.redirected && SHELL.includes(url.pathname)) cache.put(url.pathname, res.clone());
       return res;
     } catch (e) {
-      return new Response('<!doctype html><meta name="viewport" content="width=device-width"><h1>No signal</h1><p>Open SRCA Field once with signal so it can save itself on this phone.</p>',
+      return new Response('<!doctype html><meta name="viewport" content="width=device-width"><h1>No signal</h1><p>Open SR&amp;C Field once with signal so it can save itself on this phone.</p>',
         { headers: { 'Content-Type': 'text/html' } });
     }
   })());

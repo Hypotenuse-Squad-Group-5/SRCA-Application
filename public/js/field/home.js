@@ -39,11 +39,14 @@
     const waiting = onPhone.map(e => item(`/field/entries#${e.client_uuid}`, name(e), `${TYPE_LABEL[e.entry_type]} · ${fmtDate(e.entry_date)}`, statusBadge(e.status)));
     const returned = entries.filter(e => e.status === 'needs_changes')
       .map(e => item(`/field/new?id=${e.client_uuid}`, name(e), `Office says: “${esc(e.review_reason || 'Please check this entry')}”`, statusBadge('needs_changes')));
+    // Rejected ("Not counted") — shown until the worker taps "Got it" on My entries.
+    const notCounted = entries.filter(e => e.status === 'rejected' && e.rejection_seen !== e.reviewed_at)
+      .map(e => item(`/field/entries#${e.client_uuid}`, name(e), `Nothing you need to do. ${esc(e.review_reason || '')}`, statusBadge('rejected')));
     const live = entries.filter(e => e.status === 'approved' && e.updated_at && (Date.now() - new Date(e.updated_at)) < 14 * 864e5)
       .map(e => item(`/field/entries#${e.client_uuid}`, name(e), 'Your report is live', statusBadge('approved')));
     const groups = [
       ['Choose a version', conflicts], ['Drafts not finished', drafts], ['Saved on phone, not uploaded yet', waiting],
-      ['Returned by the office', returned], ['Recently approved', live],
+      ['Returned by the office', returned], ['Not counted (no action needed)', notCounted], ['Recently approved', live],
     ].filter(g => g[1].length);
     $('attention').innerHTML = groups.length
       ? groups.map(([h, list]) => `<h3 class="attn-group">${h}</h3><ul class="entry-list">${list.join('')}</ul>`).join('')
@@ -68,13 +71,13 @@
   }
 
   function renderInstall() {
-    const show = FieldApp.installPrompt && !FieldApp.isInstalled() && !localStorage.getItem('srca-install-dismissed');
+    const show = FieldApp.installPrompt && !FieldApp.isInstalled() && !localStorage.getItem('srandc-install-dismissed');
     $('install-card').innerHTML = show ? `<div class="card install-card">
-        <p><strong>Install SRCA Field on this phone</strong><br><span class="small">Opens straight to your reports and works with no signal.</span></p>
+        <p><strong>Install SR&amp;C Field on this phone</strong><br><span class="small">Opens straight to your reports and works with no signal.</span></p>
         <div class="row"><button type="button" class="btn btn-sm" id="install-btn">Install</button><button type="button" class="btn btn-ghost btn-sm" id="install-later">Not now</button></div></div>` : '';
     if (!show) return;
     $('install-btn').addEventListener('click', async () => { await FieldApp.install(); renderInstall(); });
-    $('install-later').addEventListener('click', () => { try { localStorage.setItem('srca-install-dismissed', '1'); } catch (e) { /* ignore */ } renderInstall(); });
+    $('install-later').addEventListener('click', () => { try { localStorage.setItem('srandc-install-dismissed', '1'); } catch (e) { /* ignore */ } renderInstall(); });
   }
 
   function item(href, title, sub, badge) {

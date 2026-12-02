@@ -1,5 +1,5 @@
 // =====================================================================
-// SRCA — Solomon Rise & Care  ·  Node + Express + EJS + PostgreSQL
+// SR&C — Solomon Rise & Care  ·  Node + Express + EJS + PostgreSQL
 // Entry point. Run locally with `npm run dev`; Beanstalk runs `npm start`.
 // =====================================================================
 require('dotenv').config({ quiet: true });
@@ -64,7 +64,7 @@ app.get('/health', (req, res) => res.send('ok'));   // Beanstalk health check
 // Sessions are stored in Postgres so every Beanstalk instance shares them.
 app.use(session({
   store: new PgSession({ pool: db.pool, tableName: 'session' }),
-  name: 'srca.sid',
+  name: 'srandc.sid',
   secret: process.env.SESSION_SECRET || 'dev-only-change-me',
   resave: false,
   saveUninitialized: false,
@@ -107,4 +107,4 @@ app.use((err, req, res, next) => {
 });
 
 const port = Number(process.env.PORT || 3000);
-app.listen(port, () => console.log(`SRCA running on http://localhost:${port}`));
+app.listen(port, () => console.log(`SR&C running on http://localhost:${port}`));

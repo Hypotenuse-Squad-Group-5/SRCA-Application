@@ -3,7 +3,7 @@
    offline (spec decision 5). No fixed queue limit: capacity is the
    phone's storage. */
 (function () {
-  const DB_NAME = 'srca-field';
+  const DB_NAME = 'srandc-field';
   let dbPromise;
 
   function open() {

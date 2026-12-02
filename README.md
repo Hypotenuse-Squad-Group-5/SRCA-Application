@@ -1,6 +1,6 @@
-# SRCA — Solomon Rise & Care (INTEX Fall 2026)
+# SR&C — Solomon Rise & Care (INTEX Fall 2026)
 
-Public site for donors and partners, an **offline-first field app** for SRCA staff in the Solomon Islands, and an **admin site** for the Honiara office. All three run from one **Node + Express + EJS + PostgreSQL** app.
+Public site for donors and partners, an **offline-first field app** for SR&C staff in the Solomon Islands, and an **admin site** for the Honiara office. All three run from one **Node + Express + EJS + PostgreSQL** app.
 
 > The core idea: results shown publicly come **only** from data that field staff record and an admin approves — never from text typed into a page.
 
@@ -11,12 +11,12 @@ Public site for donors and partners, an **offline-first field app** for SRCA sta
 You need **Node 20+** and **PostgreSQL** (the server pgAdmin connects to).
 
 ```bash
-git clone <our repo> && cd srca-intex
+git clone <our repo> && cd SRCA-Application
 npm install
 cp .env.example .env          # then put YOUR local Postgres password in .env
 ```
 
-Create an empty database called `srca` (pgAdmin → Databases → Create, or `createdb srca`), then:
+Create an empty database called `srandc` (pgAdmin → Databases → Create, or `createdb srandc`), then:
 
 ```bash
 npm run db:reset              # builds every table + sample data from /db/*.sql
@@ -126,7 +126,7 @@ Acceptance test (from the brief): 10 entries with photos in airplane mode → re
 
 **Offline field app.** Every entry saves to the phone first (IndexedDB), then `sync.js` uploads it. That's one path whether online or offline. Each entry and photo gets an ID made on the phone, so re-sending after a dropped connection **updates instead of duplicating**. Photos upload one at a time, so an interrupted upload resumes at the next photo.
 
-**Installable app.** `/field` is a Progressive Web App: "Install SRCA Field" (Account screen or home card) adds an icon that opens straight to `/field`. Field screens load from the phone (cache-first), so normal use costs zero data. **Team rule: when you change any field-app file, bump `VERSION` in `public/sw.js`.** Phones pick up the update next time they open with signal, and it switches on the next open (or "Restart now"). While developing, tick DevTools → Application → Service Workers → "Update on reload".
+**Installable app.** `/field` is a Progressive Web App: "Install SR&C Field" (Account screen or home card) adds an icon that opens straight to `/field`. Field screens load from the phone (cache-first), so normal use costs zero data. **Team rule: when you change any field-app file, bump `VERSION` in `public/sw.js`.** Phones pick up the update next time they open with signal, and it switches on the next open (or "Restart now"). While developing, tick DevTools → Application → Service Workers → "Update on reload".
 
 **Shared phones.** Who is signed in comes from the server, and every entry on the phone is tagged with its owner. Workers only see and upload their own entries; other accounts' unfinished work shows on the home screen as counts only. Sign-out works with no signal (the phone locks at once; the server session is cleared when signal returns) and warns about unfinished work, which stays on that phone. Field screens contain nothing personal, so a saved copy never shows one worker's details to the next.
 
@@ -162,18 +162,33 @@ HTTPS redirect, Helmet security headers with a strict Content-Security-Policy (n
 - **RDS PostgreSQL:** run `db/01_schema.sql` and `02_seed.sql` once against RDS (e.g. from pgAdmin connected through a bastion, or `ALLOW_REMOTE_RESET=yes npm run db:reset` from a machine that can reach it). After real data exists, **never** reset RDS again; make schema changes with `ALTER TABLE` scripts.
 - **Sessions are stored in Postgres**, so multiple instances across AZs work. Don't change this to memory.
 - **Before launch:** move photo storage from local disk (`/uploads`) to **S3**. Beanstalk instances are replaced over time and don't share disks. It's one function in `routes/fieldApi.js` and one in `routes/public.js`.
+- **Database changes after the first load** come as numbered migration files (`db/03_…`, `db/04_…`, `db/05_…`). Each is safe to run on an existing database; run each new one once on RDS in pgAdmin.
 - Bump `VERSION` in `public/sw.js` whenever field-app files change, so phones pick up the update.
 - MFA uses an authenticator app (Google/Microsoft Authenticator, Authy). Ideally each worker keeps it on their own phone; if every worker's codes live on one shared field phone, MFA protects less.
 - Field data waiting on a phone is not encrypted. The app hides it from other accounts, but someone with the phone and technical skill could read it. Train workers to upload when they can.
+
+### Accounts SR&C must own (handoff draft — IS 404, please finish)
+
+If SR&C adopts this build, every outside service it depends on must be in **SR&C's name**, on a plan they can pay for themselves (no student-only credits or perks). Costs are estimates for a small nonprofit site; confirm before the handoff.
+
+| Service | What it does here | Account SR&C creates | Est. monthly cost | To switch it over |
+|---|---|---|---|---|
+| AWS (Elastic Beanstalk, RDS Postgres, Secrets Manager, S3 later) | Runs the site and stores the data | AWS account in SR&C's name | IS 404 cost estimate | Recreate the environment from this README, or transfer the account |
+| Domain + DNS (Route 53 or a registrar) | `https://` web address | Registrar account | ~$1–2 (domain ~$12–20/yr) | Transfer the domain to SR&C's registrar account |
+| Email sending (Amazon SES) | Inquiry auto-replies and staff alerts | Inside SR&C's AWS account; needs SR&C's own domain (SPF/DKIM/DMARC) | ~$0 at this volume | Verify the domain in SES |
+| Map images (Esri World Street Map, used by Leaflet) | Street map on the Impact Map and the admin entry page | Free ArcGIS Location Platform account (API key) — or switch to OpenStreetMap-based tiles | $0 at this traffic | Put the key in config; keep the map attribution visible |
+| AI model API (`AI_MODE=live`) | Inquiry triage, reply drafts, donor-update drafts | API account + key | Usage-based, small | Put SR&C's key in Secrets Manager |
+| GitHub | Code and auto-deploy (`.github/workflows/deploy.yml`) | GitHub organization | $0 | Transfer the repo to SR&C's organization |
+| Authenticator apps | Staff MFA codes | None (free apps on staff phones) | $0 | — |
 
 ---
 
 ## 7. Known gaps / open questions
 
 - **Named contact people** on Contact/footer are `[Name TBD]` placeholders. Ask the client who should be named.
-- **Board & leadership** names, **annual reports**, **governance files**, and the **"where the money goes" split** are placeholders waiting on SRCA.
+- **Board & leadership** names, **annual reports**, **governance files**, and the **"where the money goes" split** are placeholders waiting on SR&C.
 - **Photos** are labeled placeholders. Drop the client's consented photos into `public/img` and reference them.
 - **Map outlines** are simplified and Temotu isn't shown. Pins use real coordinates.
-- **Email** (auto-reply + staff alert) logs to the console. Production: Amazon SES from SRCA's own domain with SPF/DKIM/DMARC.
+- **Email** (auto-reply + staff alert) logs to the console. Production: Amazon SES from SR&C's own domain with SPF/DKIM/DMARC.
 - **Pijin toggle** is a visual placeholder only (per spec).
 - **Schema is a draft.** IS 402's 3NF work should drive the final version. JSONB in `content_versions` is a deliberate, documented exception.
