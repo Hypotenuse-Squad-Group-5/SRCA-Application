@@ -1,7 +1,7 @@
 -- =====================================================================
 -- Migration 03 — Photo / story removal requests
 --
--- Anyone can ask SRCA to take a photo or story about them (or their child)
+-- Anyone can ask SR&C to take a photo or story about them (or their child)
 -- off the public site. The public form saves a request here; staff track
 -- it in Admin → Stories & consent → Removal requests, and withdraw the item.
 --

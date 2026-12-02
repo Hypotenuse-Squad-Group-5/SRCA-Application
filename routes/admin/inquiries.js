@@ -46,7 +46,7 @@ async function listInquiries(q, me) {
   else if (/^\d+$/.test(q.owner || '')) add('i.owner_id = ?', Number(q.owner));
   if (q.spam === 'only') where.push('i.triage_is_spam');
   else if (q.spam !== 'show') where.push('NOT COALESCE(i.triage_is_spam, false)');
-  // Received-date range, in Honiara time (where SRCA works).
+  // Received-date range, in Honiara time (where SR&C works).
   if (DATE_RE.test(q.from || '')) add(`(i.created_at AT TIME ZONE 'Pacific/Guadalcanal')::date >= ?`, q.from);
   if (DATE_RE.test(q.to || '')) add(`(i.created_at AT TIME ZONE 'Pacific/Guadalcanal')::date <= ?`, q.to);
   if (q.q) {
@@ -143,7 +143,7 @@ router.get('/export.csv', async (req, res) => {
   const csv = [cols.join(','), ...rows.map(r => cols.map(c => cell(r[c])).join(','))].join('\r\n');
   await audit(req, 'crm.export', 'inquiries', null, { rows: rows.length, filters: req.query });
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-  res.setHeader('Content-Disposition', `attachment; filename="srca-inquiries-${new Date().toISOString().slice(0, 10)}.csv"`);
+  res.setHeader('Content-Disposition', `attachment; filename="solomon-rise-care-inquiries-${new Date().toISOString().slice(0, 10)}.csv"`);
   res.send('﻿' + csv);
 });
 

@@ -2,7 +2,7 @@
 <h1 class="step-title">My entries</h1>
 <fieldset class="filter-chips">
   <legend class="visually-hidden">Show entries</legend>
-  <% [['all','All'],['draft','Draft'],['on_phone','On phone'],['uploading','Uploading'],['pending','Pending review'],['approved','Approved'],['needs_changes','Needs changes']].forEach(function (f, i) { %>
+  <% [['all','All'],['draft','Draft'],['on_phone','On phone'],['uploading','Uploading'],['pending','Pending review'],['approved','Approved'],['needs_changes','Needs changes'],['rejected','Not counted']].forEach(function (f, i) { %>
     <label class="chip"><input type="radio" name="filter" value="<%= f[0] %>" <%= i === 0 ? 'checked' : '' %>><span><%= f[1] %></span></label>
   <% }) %>
 </fieldset>

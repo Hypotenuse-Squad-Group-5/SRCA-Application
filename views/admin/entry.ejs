@@ -1,4 +1,4 @@
-<%- include('../partials/admin-top', { title }) %>
+<%- include('../partials/admin-top', { title, leaflet: e.lat != null && e.lng != null }) %>
 <p><a href="/admin/entries">← Review queue</a></p>
 <div class="row-between page-head">
   <h1>E-<%= e.entry_id %> · <%= e.project_name %></h1>
@@ -12,7 +12,12 @@
   </div>
 <% } %>
 <% if (missing > 0) { %><div class="alert alert-warn"><strong>Photos still uploading:</strong> <%= photos.length %> of <%= e.photos_expected %> have arrived. The phone keeps trying when it has signal.</div><% } %>
-<% if (e.review_reason) { %><div class="alert alert-bad"><strong>Reason given to field worker:</strong> <%= e.review_reason %></div><% } %>
+<% if (e.review_status === 'rejected') { %>
+  <div class="alert alert-bad"><strong>Rejected<%= decision ? ' by ' + decision.who + ' · ' + fmtDateTime(decision.at) : '' %>.</strong> Not counted anywhere.
+    <% if (e.review_reason) { %><br>The field worker sees: “<%= e.review_reason %>”<% } %></div>
+<% } else if (e.review_reason) { %>
+  <div class="alert alert-bad"><strong>Sent back<%= decision ? ' by ' + decision.who + ' · ' + fmtDateTime(decision.at) : '' %>.</strong> The field worker sees: “<%= e.review_reason %>”</div>
+<% } %>
 
 <div class="detail-grid">
   <div class="stack">
@@ -67,31 +72,100 @@
   <div class="stack">
     <section class="card" aria-labelledby="loc-h">
       <h2 id="loc-h">Location</h2>
-      <%- include('../partials/map-svg', { map, pins, small: true, mapId: 'entry' }) %>
+      <% var hasPoint = e.lat != null && e.lng != null; var showProject = e.location_source !== 'project' && e.proj_lat != null && e.proj_lng != null; %>
+      <% if (hasPoint) { %>
+      <%# Real street map (Leaflet, same tiles as the public Impact Map). Hidden until the script draws it; the simple map below is the no-JS / no-signal fallback. %>
+      <div id="entry-map" class="entry-map" hidden role="img"
+           aria-label="Street map showing where E-<%= e.entry_id %> was recorded<%= showProject ? ' and the project location' : '' %>"
+           data-lat="<%= e.lat %>" data-lng="<%= e.lng %>" data-label="E-<%= e.entry_id %> · <%= e.project_name %>"
+           <% if (showProject) { %>data-proj-lat="<%= e.proj_lat %>" data-proj-lng="<%= e.proj_lng %>" data-proj-label="<%= e.project_name %> (project location)"<% } %>></div>
+      <% } %>
+      <div id="entry-map-fallback"><%- include('../partials/map-svg', { map, pins, small: true, mapId: 'entry' }) %></div>
       <p class="small"><%= e.location_source === 'gps' ? 'GPS' : e.location_source === 'import' ? 'From imported record' : 'Project location (no GPS)' %>: <%= e.lat?.toFixed(4) %>, <%= e.lng?.toFixed(4) %> · <%= e.place_name %></p>
+      <% if (showProject && hasPoint) { var km = distKm(e.lat, e.lng, e.proj_lat, e.proj_lng); %>
+        <p class="small map-legend"><span class="key key-entry" aria-hidden="true"></span> Where it was recorded
+          <span class="key key-project" aria-hidden="true"></span> Project location
+          · <strong><%= km < 1 ? Math.round(km * 1000) + ' m' : km.toFixed(1) + ' km' %></strong> apart<%= km > 25 ? ' — check this is the right project' : '' %></p>
+      <% } %>
     </section>
 
-    <section class="card review-box" aria-labelledby="rev-h">
+    <section class="card review-box" id="review" aria-labelledby="rev-h">
       <h2 id="rev-h">Review</h2>
+      <% if (decision) { %><p class="small decision-line"><strong><%= decision.text %></strong> by <%= decision.who %> · <%= fmtDateTime(decision.at) %></p><% } %>
       <% if (!can.edit(user)) { %><p class="muted">Viewers can't review entries.</p>
-      <% } else { %>
+      <% } else { var st = e.review_status; %>
       <p class="small muted">Approved entries feed the public results, pillar pages and map.</p>
+      <% if (st !== 'approved') { %>
       <form method="post" action="/admin/entries/<%= e.entry_id %>/review">
         <%- include('../partials/csrf') %>
         <input type="hidden" name="go_next" value="1">
         <button class="btn btn-block" name="decision" value="approved" type="submit" <%= missing > 0 ? 'aria-disabled=true' : '' %>><span aria-hidden="true">✓</span> Approve</button>
         <% if (missing > 0) { %><p class="small muted">Approve unlocks when all photos arrive.</p><% } %>
-        <button class="btn btn-secondary btn-block" type="button" data-reveal="reason-box"><span aria-hidden="true">!</span> Needs changes…</button>
-        <div id="reason-box" hidden>
-          <div class="field"><label for="reason">What should they fix? <span class="req">*</span></label>
-            <textarea id="reason" name="reason" rows="3" placeholder="The field worker sees this on their phone."></textarea></div>
-          <button class="btn btn-block" name="decision" value="needs_changes" type="submit">Send back</button>
-        </div>
-        <button class="btn btn-danger btn-block" name="decision" value="rejected" type="submit"><span aria-hidden="true">✕</span> Reject</button>
       </form>
+      <% } %>
+
+      <% if (st !== 'needs_changes') { %>
+      <details class="decide">
+        <summary class="btn btn-secondary btn-block"><span aria-hidden="true">!</span> Needs changes…</summary>
+        <form method="post" action="/admin/entries/<%= e.entry_id %>/review">
+          <%- include('../partials/csrf') %>
+          <input type="hidden" name="go_next" value="1">
+          <div class="field"><label for="reason">What should they fix? <span class="req">*</span></label>
+            <textarea id="reason" name="reason" rows="3" required maxlength="1000" placeholder="The field worker sees this on their phone."></textarea></div>
+          <button class="btn btn-block" name="decision" value="needs_changes" type="submit">Send back</button>
+        </form>
+      </details>
+      <% } %>
+
+      <% if (st !== 'rejected') { %>
+      <details class="decide decide-danger">
+        <summary class="btn btn-danger btn-block"><span aria-hidden="true">✕</span> Reject…</summary>
+        <form method="post" action="/admin/entries/<%= e.entry_id %>/review">
+          <%- include('../partials/csrf') %>
+          <input type="hidden" name="decision" value="rejected">
+          <p class="small">Rejected entries never count. <strong>Wrong project or wrong numbers?</strong> Use “Save corrections” instead, so the work still counts.</p>
+          <fieldset class="field">
+            <legend>Why isn't it counted? <span class="req">*</span></legend>
+            <% Object.keys(REJECT_REASONS).forEach(function (k) { var r = REJECT_REASONS[k]; %>
+              <label class="radio-row"><input type="radio" name="reject_reason" value="<%= k %>" required>
+                <span><%= r.label %><% if (r.field) { %><br><span class="small muted">Field worker sees: “<%= r.field %>”</span><% } %></span></label>
+            <% }) %>
+          </fieldset>
+          <div class="field"><label for="reject_note">Note for the field worker <span class="small muted">(needed for “Other”)</span></label>
+            <textarea id="reject_note" name="reject_note" rows="2" maxlength="500" placeholder="e.g. Mary already reported this visit as E-41."></textarea></div>
+          <label class="check-row"><input type="checkbox" name="confirm_reject" value="yes" required>
+            <span>Yes, reject E-<%= e.entry_id %>. It won't count, and the field worker will see the reason.</span></label>
+          <button class="btn btn-danger btn-block" type="submit">Reject E-<%= e.entry_id %></button>
+        </form>
+      </details>
+      <% } %>
+
+      <% if (st !== 'pending') { %>
+      <details class="decide">
+        <summary class="btn btn-ghost btn-block">Undo: move back to Pending…</summary>
+        <form method="post" action="/admin/entries/<%= e.entry_id %>/reopen">
+          <%- include('../partials/csrf') %>
+          <div class="field"><label for="reopen-note">Why? <span class="req">*</span></label>
+            <input id="reopen-note" name="note" required maxlength="300" placeholder="e.g. Rejected by mistake"></div>
+          <button class="btn btn-secondary btn-block" type="submit">Move back to Pending</button>
+        </form>
+      </details>
+      <% } %>
       <% if (nextPending) { %><p class="small"><a href="/admin/entries/<%= nextPending.entry_id %>">Skip to next pending →</a></p><% } %>
       <% } %>
     </section>
+
+    <section class="card" aria-labelledby="hist-h">
+      <h2 id="hist-h">History</h2>
+      <ol class="history">
+        <% history.forEach(function (h) { %>
+          <li><span class="small muted"><%= fmtDateTime(h.at) %></span>
+            <span><strong><%= h.text %></strong> · <%= h.who %></span>
+            <% if (h.why) { %><span class="small">“<%= h.why %>”</span><% } %></li>
+        <% }) %>
+      </ol>
+    </section>
   </div>
 </div>
-<%- include('../partials/admin-bottom', { scripts: ['admin'] }) %>
+<% if (e.lat != null && e.lng != null) { %><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script><% } %>
+<%- include('../partials/admin-bottom', { scripts: ['admin', 'admin-map'] }) %>

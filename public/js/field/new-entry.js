@@ -52,7 +52,9 @@
     }
     toForm();
     renderPhotos();
-    show(1);
+    markSaved(null);
+    // Reopening a draft: start at the first step that still needs something.
+    show(existing ? firstIncomplete() : 1);
     locate();
   }
 
@@ -164,11 +166,7 @@
   function show(n) {
     step = n;
     document.querySelectorAll('[data-step]').forEach(s => { s.hidden = Number(s.dataset.step) !== n; });
-    document.querySelectorAll('[data-dot]').forEach(d => {
-      const k = Number(d.dataset.dot);
-      d.className = k < n ? 'done' : k === n ? 'current' : '';
-      if (k === n) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current');
-    });
+    renderDots();
     $('step-count').textContent = `Step ${n} of 4`;
     $('back').hidden = n === 1;
     $('next').hidden = n === 4;
@@ -202,6 +200,42 @@
     if (list.length) $('form-errors').scrollIntoView({ block: 'start' });
   }
 
+  // ------------------------------------------------- progress (step dots)
+  // Each step shows what's really done, not just "steps before this one":
+  // ✓ complete · ! needs something · plain = not started. Tap a step to go there.
+  function stepStates() {
+    const errs = errorsFor(2);
+    const has = n => errs.some(e => e[0] === n);
+    const started2 = !!(entry.entry_type || entry.people_served != null || entry.employees != null || entry.story_text);
+    const needConsent = photos.some(p => p.consent === 'needs_consent');
+    return {
+      1: has(1) ? '' : 'done',
+      2: has(2) ? (started2 ? 'warn' : '') : 'done',
+      3: needConsent ? 'warn' : (photos.length || (!has(1) && !has(2)) ? 'done' : ''),
+      4: '',
+    };
+  }
+  const STATE_TEXT = { done: 'done', warn: 'needs something', '': 'not done yet' };
+  function renderDots() {
+    const st = stepStates();
+    document.querySelectorAll('[data-dot]').forEach(d => {
+      const k = Number(d.dataset.dot);
+      d.className = [k === step ? 'current' : '', st[k]].filter(Boolean).join(' ');
+      const btn = d.querySelector('button');
+      if (k === step) btn.setAttribute('aria-current', 'step'); else btn.removeAttribute('aria-current');
+      d.querySelector('[data-dot-state]').textContent = k === step ? ' (this step)' : k === 4 ? '' : ' (' + STATE_TEXT[st[k]] + ')';
+    });
+  }
+  function firstIncomplete() {
+    const st = stepStates();
+    for (const k of [1, 2, 3]) if (st[k] !== 'done') return k;
+    return 4;
+  }
+  document.querySelectorAll('[data-dot] button').forEach(b => b.addEventListener('click', () => {
+    fromForm();
+    show(Number(b.closest('[data-dot]').dataset.dot));
+  }));
+
   $('next').addEventListener('click', async () => {
     const errs = errorsFor(step).filter(e => e[0] <= step);
     if (errs.length) return showErrors(errs);
@@ -211,6 +245,33 @@
   $('back').addEventListener('click', () => { fromForm(); show(step - 1); });
 
   // --------------------------------------------------------------- saving
+  // "Save draft" is only active when something changed since the last save,
+  // so its state tells the worker at a glance whether the phone has it.
+  let savedSnap = null;
+  function snapshot() {
+    fromForm();
+    const e = {}; FIELDS.concat(['entry_type']).forEach(f => { e[f] = entry[f] == null ? '' : String(entry[f]); });
+    e.story_people = entry.entry_type === 'story' ? entry.story_people.map(p => [p.name, p.is_child, p.guardian]) : [];
+    e.photos = photos.map(p => [p.client_uuid, p.consent, (p.people || []).map(x => x.name)]);
+    return JSON.stringify(e);
+  }
+  function markSaved(when) {
+    savedSnap = snapshot();
+    refreshSaveButton(when);
+  }
+  function refreshSaveButton(justSaved) {
+    const changed = snapshot() !== savedSnap;
+    const btn = $('save-draft');
+    btn.disabled = !changed;
+    btn.textContent = changed ? 'Save draft' : (saved ? 'Saved ✓' : 'Save draft');
+    btn.title = changed ? '' : saved ? 'No changes since the last save' : 'Nothing to save yet';
+    if (changed) $('draft-saved').textContent = saved ? 'Changes not saved yet.' : '';
+    else if (justSaved) $('draft-saved').textContent = 'Draft saved on phone at ' + justSaved.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.';
+    renderDots();
+  }
+  // Re-check after every keystroke / choice anywhere in the form.
+  ['input', 'change'].forEach(ev => $('entry-form').addEventListener(ev, () => refreshSaveButton(null)));
+
   async function save(quiet) {
     fromForm();
     entry.updated_at = new Date().toISOString();
@@ -220,14 +281,17 @@
     try {
       await DB.put('entries', entry);
       saved = true;
-      if (!quiet) $('draft-saved').textContent = 'Draft saved on phone at ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.';
+      markSaved(new Date());
       if (!location.search.includes(entry.client_uuid)) history.replaceState(null, '', '/field/new?id=' + entry.client_uuid);
     } catch (err) {
       $('form-errors').innerHTML = `<div class="alert alert-bad" role="alert"><strong>Couldn't save.</strong> The phone may be full. ${esc(err.message)}</div>`;
       throw err;
     }
   }
-  $('save-draft').addEventListener('click', () => save(false));
+  $('save-draft').addEventListener('click', async () => {
+    await save(false);
+    $('save-draft').focus();   // keep focus on the (now "Saved ✓") button
+  });
 
   // ---------------------------------------------------------------- photos
   $('photo-input').addEventListener('change', async e => {
@@ -250,7 +314,7 @@
       renderPhotos();
       openConsent(photo);
     } catch (err) {
-      $('photo-status').innerHTML = `<div class="alert alert-bad" role="alert">Couldn't add that photo. ${esc(err.message)}</div>`;
+      $('photo-status').innerHTML = `<div class="alert alert-bad" role="alert"><strong>Couldn't add that photo.</strong> ${esc(err.friendly ? err.message : 'Try another photo, or take a new one.')}</div>`;
     }
   });
 
@@ -333,6 +397,7 @@
     $('consent-panel').hidden = true;
     consentPhoto = null;
     renderPhotos();
+    refreshSaveButton(null);
     if (step === 4) review();
   }
 

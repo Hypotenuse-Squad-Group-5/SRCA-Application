@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><%= typeof title !== 'undefined' && title ? title + ' · ' : '' %>Solomon Rise &amp; Care</title>
 <meta name="description" content="Solomon Rise & Care helps families in the Solomon Islands rise with dignity, faith and self-reliance.">
-<link rel="icon" href="/img/favicon-srca.png" type="image/png" sizes="128x128">
+<link rel="icon" href="/img/favicon-48.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 <% if (typeof webFont !== 'undefined' && webFont && !lowData) { %>
 <!-- One web font for headings on the public site only. Skipped in low-data mode. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,6 +17,6 @@
 <link rel="stylesheet" href="/css/base.css">
 <% (typeof css !== 'undefined' ? css : []).forEach(function (f) { %><link rel="stylesheet" href="/css/<%= f %>.css">
 <% }) %>
-<% if (typeof manifest !== 'undefined' && manifest) { %><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0a6b70"><% } %>
+<% if (typeof manifest !== 'undefined' && manifest) { %><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#01122f"><% } %>
 <% if (typeof csrfToken !== 'undefined' && !(typeof noCsrf !== 'undefined' && noCsrf)) { %><meta name="csrf-token" content="<%= csrfToken %>"><% } %>
 </head>

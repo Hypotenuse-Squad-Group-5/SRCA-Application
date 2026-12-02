@@ -58,9 +58,21 @@ function door(base) {
     const code = String(req.body.code || '').replace(/\s/g, '');
     // MFA_DEV_BYPASS_CODE exists ONLY for local development. Never set it on AWS.
     const devBypass = process.env.NODE_ENV !== 'production' && process.env.MFA_DEV_BYPASS_CODE && code === process.env.MFA_DEV_BYPASS_CODE;
-    if (!user || !(devBypass || totp.verify(user.mfa_secret, code))) {
+    const step = user && !devBypass ? totp.matchStep(user.mfa_secret, code) : null;
+    if (!user || !(devBypass || step !== null)) {
       return view(res, 401, { step: 'mfa', title: 'Enter your code', username: user?.username || '',
         error: 'That code didn\'t work. Codes change every 30 seconds — try the newest one.' });
+    }
+    if (!devBypass) {
+      // One use per code: only accept a step newer than the last one used.
+      // Atomic, so two sign-ins racing with the same code can't both win.
+      const fresh = await db.one(`UPDATE staff_users SET mfa_last_step = $2
+        WHERE user_id = $1 AND (mfa_last_step IS NULL OR mfa_last_step < $2) RETURNING user_id`, [user.user_id, step]);
+      if (!fresh) {
+        await audit(req, 'auth.mfa_code_reused', 'staff_user', user.user_id, {});
+        return view(res, 401, { step: 'mfa', title: 'Enter your code', username: user.username,
+          error: 'That code was already used. Wait for the next code in your app (up to 30 seconds), then enter it.' });
+      }
     }
     const returnTo = req.session.returnTo;
     // New session id after login (prevents session fixation attacks). This also

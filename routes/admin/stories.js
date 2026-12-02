@@ -155,7 +155,7 @@ router.get('/export.csv', async (req, res) => {
   const csv = [cols.map(c => cell(c[1])).join(','), ...rows.map(r => cols.map(c => cell(r[c[0]])).join(','))].join('\r\n');
   await audit(req, 'consent.export', 'consent_register', null, { rows: rows.length });
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-  res.setHeader('Content-Disposition', `attachment; filename="srca-consent-register-${new Date().toISOString().slice(0, 10)}.csv"`);
+  res.setHeader('Content-Disposition', `attachment; filename="solomon-rise-care-consent-register-${new Date().toISOString().slice(0, 10)}.csv"`);
   res.send('﻿' + csv);
 });
 

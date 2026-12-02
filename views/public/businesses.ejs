@@ -2,14 +2,14 @@
 <!-- A4 Our Businesses — "a job first, then a business." -->
 <section class="page-hero"><div class="container">
   <h1>Our Businesses</h1>
-  <p class="lead">After 600+ microloans, we learned most borrowers had never held a job. Now SRCA starts and runs businesses itself, so people learn to hold a job first.</p>
+  <p class="lead">After 600+ microloans, we learned most borrowers had never held a job. Now SR&amp;C starts and runs businesses itself, so people learn to hold a job first.</p>
   <% if (jobs) { %><p><strong class="result-num inline"><%= fmtNum(jobs.value) %></strong> <%= jobs.result_label %> <span class="small muted">(as of <%= fmtDate(jobs.as_of) %>)</span></p><% } %>
 </div></section>
 <section class="section"><div class="container stack">
   <% businesses.forEach(function (b) { var pct = Math.max(0, Math.min(100, Number(b.profile.progress_pct) || 0)); %>
   <article class="card business" id="b-<%= b.project_id %>" aria-labelledby="bh-<%= b.project_id %>">
     <div class="business-grid">
-      <%- include('../partials/ph-img', { text: b.name + ' — photo coming from SRCA' }) %>
+      <%- include('../partials/ph-img', { text: b.name + ' — photo coming from SR&C' }) %>
       <div>
         <p class="eyebrow"><%= b.profile.stage %></p>
         <h2 id="bh-<%= b.project_id %>"><%= b.name %></h2>

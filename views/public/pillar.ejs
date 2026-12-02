@@ -30,7 +30,7 @@
     <% projects.forEach(function (p) { %>
       <article class="card">
         <h3><%= p.name %></h3>
-        <p class="small muted"><%= p.place_name %><%= p.kind === 'business' ? ' · SRCA business' : '' %></p>
+        <p class="small muted"><%= p.place_name %><%= p.kind === 'business' ? ' · SR&C business' : '' %></p>
         <p><%= p.summary %></p>
         <% if (p.served) { %><p class="small"><strong><%= fmtNum(p.served) %></strong> people served (approved reports)</p><% } %>
       </article>

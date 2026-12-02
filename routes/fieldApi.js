@@ -51,7 +51,7 @@ router.get('/bootstrap', async (req, res) => {
     SELECT e.client_uuid, e.entry_id, e.project_id, e.entry_type, e.entry_date, e.latitude::float AS latitude,
            e.longitude::float AS longitude, e.location_source, e.people_served, e.employees, e.hours_worked,
            e.monthly_revenue::float AS monthly_revenue, e.story_text, e.note, e.review_status, e.review_reason,
-           e.version, e.photos_expected, e.updated_at,
+           e.reviewed_at, e.version, e.photos_expected, e.updated_at,
            (SELECT COUNT(*)::int FROM photos ph WHERE ph.entry_id = e.entry_id) AS photos_received
     FROM field_entries e
     WHERE e.recorded_by = $1 AND e.source = 'field'

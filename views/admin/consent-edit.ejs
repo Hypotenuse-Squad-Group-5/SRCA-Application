@@ -12,7 +12,7 @@
 </div>
 <p class="muted"><a href="/admin/entries/<%= item.entry_id %>">Field entry E-<%= item.entry_id %></a> · <%= item.project_name %> · <%= fmtDate(item.entry_date) %></p>
 <% if (errors.length) { %><div class="alert alert-bad" role="alert"><strong>Not saved.</strong><ul><% errors.forEach(function (e) { %><li><%= e %></li><% }) %></ul></div><% } %>
-<% if (item.withdrawn_at) { %><div class="alert alert-warn">Withdrawn items can't be edited. The record below is kept for SRCA's files.</div><% } %>
+<% if (item.withdrawn_at) { %><div class="alert alert-warn">Withdrawn items can't be edited. The record below is kept for SR&amp;C's files.</div><% } %>
 
 <div class="detail-grid">
   <form method="post" action="/admin/stories/<%= kind %>/<%= id %>/consent" class="card">

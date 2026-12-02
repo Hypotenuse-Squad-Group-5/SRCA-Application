@@ -1,5 +1,5 @@
 -- =====================================================================
--- SRCA (Solomon Rise & Care) — database schema  (DRAFT v0.1, mockup)
+-- SR&C (Solomon Rise & Care) — database schema  (DRAFT v0.1, mockup)
 --
 -- PROVISIONAL: this was drafted from the UI spec so the mockup runs on
 -- real data. The IS 402 normalization work (3NF, ERD) should reshape it.
@@ -30,13 +30,14 @@ CREATE TABLE staff_users (
   password_hash  VARCHAR(100) NOT NULL,        -- bcrypt, never plain text
   role           VARCHAR(10)  NOT NULL CHECK (role IN ('admin','editor','viewer','field')),
   mfa_secret     VARCHAR(64),                  -- base32 TOTP secret (authenticator app)
+  mfa_last_step  BIGINT,                       -- last 30-second step used to sign in (blocks re-using a code)
   is_active      BOOLEAN      NOT NULL DEFAULT TRUE,
   last_login_at  TIMESTAMPTZ,
   created_at     TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
 
 -- ---------------------------------------------------------------------
--- Pillars are DATA, not hard-coded (decision 3), so SRCA can rename/add.
+-- Pillars are DATA, not hard-coded (decision 3), so SR&C can rename/add.
 -- result_* columns say how the public headline result is calculated
 -- from approved field entries (decision 4).
 -- ---------------------------------------------------------------------
@@ -270,6 +271,7 @@ CREATE TABLE audit_log (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX ON audit_log (created_at DESC);
+CREATE INDEX audit_log_entity_idx ON audit_log (entity, entity_id);   -- entry history + conflict lookups
 
 -- ---------------------------------------------------------------------
 -- Sessions live in Postgres (connect-pg-simple), NOT in server memory:
