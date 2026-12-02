@@ -19,19 +19,19 @@ INSERT INTO staff_users (username, full_name, email, job_title, base_location, p
  ('peter',  'Peter Ramo',     'peter@srandc.example',   'Field Officer',             'Kirakira, Makira', '$2b$10$ZT3NAcVuE1fd1dHX9U4KeO.d/yeP3fqZn6ZYeQ/xq3chANEG9PJ6C', 'field',  'JBSWY3DPEHPK3PXP');
 
 -- ---------- Pillars (decision 3) --------------------------------------
-INSERT INTO pillars (slug, name, short_name, summary, program_areas, result_metric, result_label, sort_order) VALUES
+INSERT INTO pillars (slug, name, short_name, summary, program_areas, result_metric, result_label, baseline_value, baseline_as_of, baseline_source, sort_order) VALUES
  ('education', 'Education', 'Education',
   'Families in the Solomon Islands pay school fees. We help children stay in school from nursery to Form 7.',
   E'School fees, nursery to Form 7\nUniforms, books and supplies for families with no income\nMentoring for school and spiritual growth',
-  'people_served', 'children and youth kept in school', 1),
+  'people_served', 'children and youth in school this year', 977, '2026-11-30', 'SR&C program data, November 2026 slides', 1),
  ('water-shelter', 'Clean water & shelter', 'Water & shelter',
   'Safe water, toilets and safer homes, built by local SR&C crews, plus food for those with no one to help.',
   E'WASH stations: water tank, toilet, shower and sink\nHome repair and cyclone reinforcement\nFood support for widows and single mothers\nHumanitarian aid after disasters',
-  'people_served', 'people with clean water, safer homes or food', 2),
+  'people_served', 'people served with safe water and sanitation', 450, '2026-11-30', 'SR&C program data, November 2026 slides (450+)', 2),
  ('jobs', 'Job creation', 'Job creation',
   'A job first, then a business. SR&C hires locally and is starting businesses it owns.',
   E'Local SR&C building and program crews\nSR&C-owned businesses (café / shave ice, farming)\nLearning to hold a job before running a business',
-  'employees', 'local jobs', 3);
+  'employees', 'local employees', 110, '2026-11-30', 'SR&C program data, November 2026 slides', 3);
 
 -- ---------- Projects & businesses (map pins) ---------------------------
 INSERT INTO projects (pillar_id, name, kind, summary, place_name, latitude, longitude, start_date) VALUES
@@ -46,37 +46,14 @@ INSERT INTO projects (pillar_id, name, kind, summary, place_name, latitude, long
  (3, 'Café / shave ice shop (pilot)',      'business', 'A café and shave ice shop run by the SR&C women''s team.',                'Honiara (site TBD)',   -9.42700, 159.94800, '2026-12-01'),
  (3, 'Farming & gardens (pilot)',          'business', 'Chickens, pigs and crops grown to sell in local markets.',                'Guadalcanal Plains',   -9.45500, 160.15000, '2026-12-01');
 
--- ---------- Historical totals (approved) -------------------------------
--- The client's existing records live on paper and in Excel. These rows
--- stand in for an import of those records so public results are
--- calculated from data, matching the deck: 977 children in school,
--- 450+ people served by 105 WASH stations, 65 widows & single mothers
--- receiving food, 110 local employees.
-INSERT INTO import_batches (file_name, row_count, imported_by, created_at)
-VALUES ('SR&C program records Nov 2026.xlsx', 7, 1, CURRENT_DATE - 14);
-
-INSERT INTO field_entries (client_uuid, project_id, entry_type, entry_date, latitude, longitude, location_source,
-  people_served, employees, note, recorded_by, review_status, reviewed_by, reviewed_at, source, import_batch_id, created_at)
-VALUES
- (gen_random_uuid(), 1, 'people_served', CURRENT_DATE - 20, -9.43300, 159.95500, 'import', 612, NULL, 'Imported: students on school-fee support, 2026 school year', 1, 'approved', 1, CURRENT_DATE - 13, 'import', 1, CURRENT_DATE - 14),
- (gen_random_uuid(), 2, 'people_served', CURRENT_DATE - 20, -8.76800, 160.70300, 'import', 290, NULL, 'Imported: students on school-fee support, 2026 school year', 1, 'approved', 1, CURRENT_DATE - 13, 'import', 1, CURRENT_DATE - 14),
- (gen_random_uuid(), 3, 'people_served', CURRENT_DATE - 20, -8.10000, 156.84000, 'import',  75, NULL, 'Imported: students on school-fee support, 2026 school year', 1, 'approved', 1, CURRENT_DATE - 13, 'import', 1, CURRENT_DATE - 14),
- (gen_random_uuid(), 4, 'people_served', CURRENT_DATE - 20, -8.80000, 160.73000, 'import', 255, NULL, 'Imported: 58 WASH stations completed to date', 1, 'approved', 1, CURRENT_DATE - 13, 'import', 1, CURRENT_DATE - 14),
- (gen_random_uuid(), 5, 'people_served', CURRENT_DATE - 20, -9.47000, 160.08000, 'import', 195, NULL, 'Imported: 47 WASH stations completed to date', 1, 'approved', 1, CURRENT_DATE - 13, 'import', 1, CURRENT_DATE - 14),
- (gen_random_uuid(), 7, 'people_served', CURRENT_DATE - 20, -9.44000, 159.97000, 'import',  65, NULL, 'Imported: widows and single mothers on food support', 1, 'approved', 1, CURRENT_DATE - 13, 'import', 1, CURRENT_DATE - 14),
- (gen_random_uuid(), 8, 'business_metrics', CURRENT_DATE - 20, -9.42800, 159.96500, 'import', NULL, 110, 'Imported: local employees on payroll', 1, 'approved', 1, CURRENT_DATE - 13, 'import', 1, CURRENT_DATE - 14);
+-- ---------- Historical baseline --------------------------------------
+-- Slide figures are retained as attributed pillar baselines above.
+-- They are NOT fabricated as imported/approved field-entry rows.
+-- Subsequent field reports update totals only after admin approval.
 
 -- ---------- Recent field entries (sample) -----------------------------
--- Approved story with consent -> feeds the featured story on Home.
-INSERT INTO field_entries (client_uuid, project_id, entry_type, entry_date, latitude, longitude, people_served, story_text, note,
-  recorded_by, review_status, reviewed_by, reviewed_at, created_at)
-VALUES
- ('11111111-1111-4111-8111-111111111111', 4, 'story', CURRENT_DATE - 9, -8.79120, 160.72040, 7,
-  'Before the tank, my daughters walked to the stream twice a day before school. Now we have clean water at home, and they are never late. The crew who built it are young men from our own ward, and now they have work too.',
-  'SAMPLE STORY — replace with a real consented story from SR&C.',
-  4, 'approved', 1, CURRENT_DATE - 7, CURRENT_DATE - 9);
-INSERT INTO consent_people (entry_id, person_name, consented_on, recorded_by)
-VALUES (currval('field_entries_entry_id_seq'), 'Esther Ramofafia (sample name)', CURRENT_DATE - 9, 4);
+-- These are demo workflow entries only. They must not be treated as
+-- historical SR&C program records or public impact stories.
 
 -- Pending: waits in the admin review queue (C4).
 INSERT INTO field_entries (client_uuid, project_id, entry_type, entry_date, latitude, longitude, people_served, note, recorded_by, created_at)
@@ -158,6 +135,5 @@ INSERT INTO content_versions (item_id, fields, status, note, created_by, publish
  (10, '{"what_it_does":"Raising chickens, pigs and crops to sell in local markets. Poultry demand is high: one supplier imports all the day-old chicks.","stage":"Pilot (6 months) — started","self_sustain_goal":"Sell enough eggs, birds and produce to pay workers and feed costs.","progress_pct":"20"}', 'published', 'Initial content', 2, 2, now());
 
 INSERT INTO audit_log (user_id, action, entity, entity_id, detail, created_at) VALUES
- (1, 'import.create', 'import_batch', '1', '{"rows":7,"file":"SR&C program records Nov 2026.xlsx"}', CURRENT_DATE - 14),
  (1, 'entry.approve', 'field_entry', '8', '{}', CURRENT_DATE - 7),
  (1, 'entry.needs_changes', 'field_entry', '11', '{"reason":"Is 40 the number of students, or families?"}', CURRENT_DATE - 3);
