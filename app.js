@@ -40,7 +40,7 @@ app.use(helmet({
       styleSrc: ["'self'", 'https://fonts.googleapis.com', 'https://unpkg.com'],
       styleSrcAttr: ["'unsafe-inline'"],
       fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-      imgSrc: ["'self'", 'data:', 'blob:', 'https://*.basemaps.cartocdn.com'],
+      imgSrc: ["'self'", 'data:', 'blob:', 'https://server.arcgisonline.com'],
       connectSrc: ["'self'"],
       workerSrc: ["'self'"],
       upgradeInsecureRequests: isProd ? [] : null,
