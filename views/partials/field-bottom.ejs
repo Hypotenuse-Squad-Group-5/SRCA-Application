@@ -5,6 +5,7 @@
   <a href="/field/entries" <%- path === '/entries' ? 'aria-current="page"' : '' %>><span aria-hidden="true">≡</span>My entries</a>
   <a href="/field/account" <%- path === '/account' ? 'aria-current="page"' : '' %>><span aria-hidden="true">◉</span>Account</a>
 </nav>
+<p class="small" style="text-align:center; padding: 0.5rem 1rem;"><a href="/privacy">Privacy Policy</a></p>
 <script src="/js/field/db.js"></script>
 <script src="/js/field/sync.js"></script>
 <% (typeof scripts !== 'undefined' ? scripts : []).forEach(function (s) { %><script src="/js/field/<%= s %>.js"></script>
