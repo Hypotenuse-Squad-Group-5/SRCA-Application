@@ -54,6 +54,9 @@ app.use(compression());
 
 app.use(express.urlencoded({ extended: false, limit: '200kb' }));
 app.use(express.json({ limit: '1mb' }));
+// Express 5 leaves req.body undefined when a POST has no body at all (bots,
+// broken clients). Give every request at least {} so form handlers never crash.
+app.use((req, res, next) => { if (req.body === undefined) req.body = {}; next(); });
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: isProd ? '7d' : 0 }));
 app.get('/health', (req, res) => res.send('ok'));   // Beanstalk health check
 

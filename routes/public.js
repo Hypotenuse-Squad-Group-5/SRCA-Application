@@ -221,6 +221,62 @@ router.post('/contact', inquiryLimiter, async (req, res) => {
 
 router.get('/privacy', (req, res) => res.render('public/privacy', { title: 'Privacy policy' }));
 
+// ---- Photo / story removal request ------------------------------------------
+// The privacy policy promises anyone can ask us to take down a photo or story
+// about them (or their child). This form saves a request for staff
+// (Admin → Stories & consent → Removal requests). Same spam protection as the
+// inquiry form: rate limit + hidden honeypot field.
+const RELATIONSHIPS = { me: 'It\'s me', my_child: 'My child, or someone I care for', family: 'A family member', other: 'Someone else' };
+const KINDS = { photo: 'A photo', story: 'A story', not_sure: 'Not sure' };
+const removalLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: true, legacyHeaders: false,
+  handler: (req, res) => res.status(429).render('public/error', { title: 'Please wait', message: 'Too many requests from this connection. Please try again in an hour, or call our office.' }) });
+
+const safeFrom = v => (String(v || '').startsWith('/') && !String(v).startsWith('//') ? String(v).slice(0, 300) : '');
+
+router.get('/privacy/remove', (req, res) => {
+  res.render('public/remove-request', {
+    title: 'Ask us to remove a photo or story', RELATIONSHIPS, KINDS, errors: {},
+    values: { where_seen: safeFrom(req.query.from), item_kind: KINDS[req.query.kind] ? req.query.kind : '' },
+  });
+});
+
+router.post('/privacy/remove', removalLimiter, async (req, res) => {
+  const b = req.body;
+  const v = {
+    requester_name: String(b.requester_name || '').trim().slice(0, 120),
+    email: String(b.email || '').trim().toLowerCase().slice(0, 255),
+    phone: String(b.phone || '').trim().slice(0, 40),
+    relationship: b.relationship, item_kind: b.item_kind,
+    where_seen: String(b.where_seen || '').trim().slice(0, 300),
+    description: String(b.description || '').trim().slice(0, 3000),
+    consent: b.consent === 'yes',
+  };
+  const days = res.locals.footer.replyDays;
+  if (b.website) return res.render('public/remove-thanks', { title: 'Request received', days: 2 });   // honeypot: pretend success
+  const e = {};
+  if (!v.requester_name) e.requester_name = 'Add your name.';
+  if (!v.email && !v.phone) e.email = 'Add an email address or a phone number so we can reply.';
+  if (v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) e.email = 'Add an email address like name@example.com.';
+  if (!RELATIONSHIPS[v.relationship]) e.relationship = 'Tell us who is in the photo or story.';
+  if (!KINDS[v.item_kind]) e.item_kind = 'Choose photo, story or not sure.';
+  if (!v.description) e.description = 'Describe what it shows, so we can find it.';
+  if (!v.consent) e.consent = 'We need your permission to contact you about this request.';
+  if (Object.keys(e).length) {
+    return res.status(400).render('public/remove-request', { title: 'Ask us to remove a photo or story', RELATIONSHIPS, KINDS, errors: e, values: v });
+  }
+  const row = await db.one(`
+    INSERT INTO removal_requests (requester_name, email, phone, relationship, item_kind, where_seen, description)
+    VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING request_id`,
+    [v.requester_name, v.email || null, v.phone || null, v.relationship, v.item_kind, v.where_seen || null, v.description]);
+  if (v.email) {
+    await mailer.send({ to: v.email, subject: 'We received your request — Solomon Rise & Care',
+      text: `Hi ${v.requester_name.split(' ')[0]},\n\nThank you for telling us. We will look for the ${v.item_kind === 'story' ? 'story' : 'photo'} and contact you within 2 business days.\n\nSolomon Rise & Care` });
+  }
+  await mailer.send({ to: 'SRCA admins', subject: `Removal request #${row.request_id}`,
+    text: `${process.env.APP_URL || 'http://localhost:3000'}/admin/stories/requests/${row.request_id}` });
+  res.render('public/remove-thanks', { title: 'Request received', days: 2 });
+});
+
 // Low-data mode: a COOKIE remembers the choice for a year (IS 403 cookie use).
 router.post('/preferences/low-data', (req, res) => {
   const on = req.body.lowdata === '1';

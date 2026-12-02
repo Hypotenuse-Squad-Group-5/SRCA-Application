@@ -1,0 +1,84 @@
+<%- include('../partials/admin-top', { title }) %>
+<p><a href="/admin/stories/requests">← Removal requests</a></p>
+<div class="row-between page-head">
+  <h1>Removal request #<%= r.request_id %></h1>
+  <div class="row">
+    <span class="badge <%= r.status === 'done' ? 'badge-ok' : r.status === 'not_found' ? '' : 'badge-warn' %>"><%= REQ_STATUSES[r.status] %></span>
+    <% if (r.overdue) { %><span class="badge badge-bad"><span aria-hidden="true">!</span> Overdue — <%= r.age %> business days</span><% } %>
+  </div>
+</div>
+
+<div class="detail-grid">
+  <div class="stack">
+    <section class="card" aria-labelledby="req-h">
+      <h2 id="req-h">What they asked</h2>
+      <p class="message"><%= r.description %></p>
+      <dl class="dl">
+        <div><dt>About</dt><dd><%= KIND[r.item_kind] %></dd></div>
+        <div><dt>Who is in it</dt><dd><%= RELATIONSHIP[r.relationship] %></dd></div>
+        <div><dt>Seen on</dt><dd><% if (r.where_seen && r.where_seen.startsWith('/')) { %><a href="<%= r.where_seen %>" target="_blank" rel="noopener"><%= r.where_seen %> ↗</a><% } else { %><%= r.where_seen || '—' %><% } %></dd></div>
+        <div><dt>Received</dt><dd><%= fmtDateTime(r.created_at) %></dd></div>
+      </dl>
+    </section>
+
+    <form method="post" action="/admin/stories/requests/<%= r.request_id %>" class="card">
+      <%- include('../partials/csrf') %>
+      <% var ro = !can.edit(user); var current = r.photo_id ? 'photo:' + r.photo_id : r.entry_id ? 'story:' + r.entry_id : ''; %>
+      <h2>Find it and remove it</h2>
+      <p class="small muted">Everything below is on the public site right now. Pick the one this request is about.</p>
+      <fieldset class="field">
+        <legend class="visually-hidden">Matching item</legend>
+        <% if (photos.length) { %><h3 class="h-small">Photos</h3>
+        <div class="photo-grid">
+          <% photos.forEach(function (p) { %>
+          <label class="photo-card pick">
+            <img src="/media/photo/<%= p.photo_id %>" alt="Photo P-<%= p.photo_id %> from <%= p.project_name %>" loading="lazy">
+            <span class="check"><input type="radio" name="match" value="photo:<%= p.photo_id %>" <%= current === 'photo:' + p.photo_id ? 'checked' : '' %> <%= ro ? 'disabled' : '' %>>
+              <span><strong>P-<%= p.photo_id %></strong> · <%= p.project_name %><br><span class="small muted"><%= p.pillar %> · <%= fmtDate(p.entry_date) %><%= p.people ? ' · ' + p.people : ' · no people recorded' %></span></span></span>
+          </label>
+          <% }) %>
+        </div><% } %>
+        <% if (stories.length) { %><h3 class="h-small">Stories</h3>
+        <% stories.forEach(function (st) { %>
+          <label class="check"><input type="radio" name="match" value="story:<%= st.entry_id %>" <%= current === 'story:' + st.entry_id ? 'checked' : '' %> <%= ro ? 'disabled' : '' %>>
+            <span><strong>E-<%= st.entry_id %></strong> · <%= st.project_name %> · <%= fmtDate(st.entry_date) %><br>
+              <span class="small">“<%= (st.story_text || '').slice(0, 140) %><%= (st.story_text || '').length > 140 ? '…' : '' %>”</span><br>
+              <span class="small muted">Consent: <%= st.people || '—' %></span></span></label>
+        <% }) %><% } %>
+        <% if (!photos.length && !stories.length) { %><p class="muted">Nothing is on the public site right now.</p><% } %>
+        <% if (current && !photos.some(function (p) { return 'photo:' + p.photo_id === current; }) && !stories.some(function (s) { return 'story:' + s.entry_id === current; })) { %>
+          <p class="small">Matched to <strong><%= current.replace('photo:', 'photo P-').replace('story:', 'story E-') %></strong> (no longer public).</p>
+          <input type="hidden" name="match" value="<%= current %>">
+        <% } %>
+      </fieldset>
+      <% if (!ro) { %>
+      <label class="check"><input type="checkbox" name="withdraw" value="yes"> <span><strong>Withdraw it now</strong> — take the chosen item off the public site and mark this request done.</span></label>
+      <div class="field"><label for="status">Status</label><select id="status" name="status">
+        <% Object.keys(REQ_STATUSES).forEach(function (k) { %><option value="<%= k %>" <%= r.status === k ? 'selected' : '' %>><%= REQ_STATUSES[k] %></option><% }) %></select></div>
+      <div class="field"><label for="resolution_note">Notes (staff only)</label><textarea id="resolution_note" name="resolution_note" rows="3" placeholder="e.g. Called her on 5 Dec, confirmed which photo"><%= r.resolution_note || '' %></textarea></div>
+      <button class="btn" type="submit">Save</button>
+      <% } else { %><p class="muted">Viewers can't change requests.</p><% } %>
+    </form>
+  </div>
+
+  <div class="stack">
+    <section class="card" aria-labelledby="who-h">
+      <h2 id="who-h">Contact</h2>
+      <p><strong><%= r.requester_name %></strong></p>
+      <ul class="plain-list">
+        <% if (r.email) { %><li><a href="mailto:<%= r.email %>?subject=<%= encodeURIComponent('Your request to Solomon Rise & Care') %>"><%= r.email %></a></li><% } %>
+        <% if (r.phone) { %><li><a href="tel:<%= r.phone.replace(/[^\d+]/g, '') %>"><%= r.phone %></a></li><% } %>
+      </ul>
+      <p class="small muted">Tell them once it's removed. We promised a reply within <%= REMOVAL_DAYS %> business days.</p>
+    </section>
+    <section class="card" aria-labelledby="hist-h">
+      <h2 id="hist-h">History</h2>
+      <ul class="timeline">
+        <% history.forEach(function (h) { %><li><strong><%= h.full_name %></strong> <span class="small muted"><%= fmtDateTime(h.created_at) %></span>
+          <p class="small"><%= REQ_STATUSES[h.detail.before && h.detail.before.status] || '' %> → <%= REQ_STATUSES[h.detail.after && h.detail.after.status] || '' %><%= h.detail.withdrew ? ' · withdrew ' + h.detail.withdrew : '' %><%= h.detail.note ? ' · “' + h.detail.note + '”' : '' %></p></li><% }) %>
+        <% if (!history.length) { %><li class="muted">No changes yet.</li><% } %>
+      </ul>
+    </section>
+  </div>
+</div>
+<%- include('../partials/admin-bottom') %>
