@@ -21,9 +21,12 @@ const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHe
 
 // Where to go after signing in. "?fresh=1" tells the field app on the phone
 // "a new sign-in just happened — ask the server who this is".
-function home(user, inApp) {
-  if (user.role === 'field' || (inApp && user.role === 'admin')) return '/field?fresh=1';
-  return '/admin';
+// Where to land after signing in. Field staff go to the field app; office
+// staff always go to the admin site, even from the field-app sign-in page
+// (that's where you are right after a field worker signs out on a shared
+// computer). Admins can still open the field app from the admin sidebar.
+function home(user) {
+  return user.role === 'field' ? '/field?fresh=1' : '/admin';
 }
 
 function door(base) {
@@ -35,7 +38,7 @@ function door(base) {
   // The field door always shows the form: after a logout on a shared phone the
   // old session may not be cleared yet (no signal), and signing in replaces it anyway.
   router.get(base, (req, res) => {
-    if (!inApp && req.session.user) return res.redirect(home(req.session.user, false));
+    if (!inApp && req.session.user) return res.redirect(home(req.session.user));
     view(res, 200, { signedOut: req.query.signedout === '1' });
   });
 
@@ -83,7 +86,7 @@ function door(base) {
       req.session.cookie.maxAge = user.role === 'field' ? FIELD_SESSION_MS : STAFF_SESSION_MS;
       await db.query('UPDATE staff_users SET last_login_at = now() WHERE user_id = $1', [user.user_id]);
       await audit(req, 'auth.login', 'staff_user', user.user_id, { role: user.role, door: inApp ? 'field_app' : 'office' });
-      const next = !inApp && returnTo && !returnTo.startsWith('/api') && !returnTo.startsWith('/field') ? returnTo : home(user, inApp);
+      const next = !inApp && returnTo && !returnTo.startsWith('/api') && !returnTo.startsWith('/field') ? returnTo : home(user);
       req.session.save(() => res.redirect(next));
     });
   });

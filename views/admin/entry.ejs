@@ -11,6 +11,13 @@
     A phone upload was based on an older version. The server kept the office's version and did not accept that upload. The field worker needs to choose “Keep my version” or “Keep office version” on their phone.
   </div>
 <% } %>
+<% if (far && e.review_status !== 'approved' && e.review_status !== 'rejected') { %>
+  <div class="alert alert-bad far-alert" role="alert">
+    <strong><span aria-hidden="true">⚠</span> Recorded <%= Math.round(km) %> km away from <%= e.project_name %>.</strong>
+    Entries more than <%= FAR_KM %> km from their project usually mean the wrong project was picked.
+    Check the map, fix the project with “Save corrections” if needed, or tick “I checked the location” to approve it anyway.
+  </div>
+<% } %>
 <% if (missing > 0) { %><div class="alert alert-warn"><strong>Photos still uploading:</strong> <%= photos.length %> of <%= e.photos_expected %> have arrived. The phone keeps trying when it has signal.</div><% } %>
 <% if (e.review_status === 'rejected') { %>
   <div class="alert alert-bad"><strong>Rejected<%= decision ? ' by ' + decision.who + ' · ' + fmtDateTime(decision.at) : '' %>.</strong> Not counted anywhere.
@@ -82,10 +89,11 @@
       <% } %>
       <div id="entry-map-fallback"><%- include('../partials/map-svg', { map, pins, small: true, mapId: 'entry' }) %></div>
       <p class="small"><%= e.location_source === 'gps' ? 'GPS' : e.location_source === 'import' ? 'From imported record' : 'Project location (no GPS)' %>: <%= e.lat?.toFixed(4) %>, <%= e.lng?.toFixed(4) %> · <%= e.place_name %></p>
-      <% if (showProject && hasPoint) { var km = distKm(e.lat, e.lng, e.proj_lat, e.proj_lng); %>
+      <% if (km != null) { var kmText = km < 1 ? Math.round(km * 1000) + ' m' : km < 100 ? km.toFixed(1) + ' km' : Math.round(km) + ' km'; %>
         <p class="small map-legend"><span class="key key-entry" aria-hidden="true"></span> Where it was recorded
           <span class="key key-project" aria-hidden="true"></span> Project location
-          · <strong><%= km < 1 ? Math.round(km * 1000) + ' m' : km.toFixed(1) + ' km' %></strong> apart<%= km > 25 ? ' — check this is the right project' : '' %></p>
+          · <strong><%= kmText %></strong> apart</p>
+        <% if (far) { %><p class="far-note"><strong><span aria-hidden="true">⚠</span> <%= kmText %> from the project.</strong> Approving needs a location check.</p><% } %>
       <% } %>
     </section>
 
@@ -93,60 +101,81 @@
       <h2 id="rev-h">Review</h2>
       <% if (decision) { %><p class="small decision-line"><strong><%= decision.text %></strong> by <%= decision.who %> · <%= fmtDateTime(decision.at) %></p><% } %>
       <% if (!can.edit(user)) { %><p class="muted">Viewers can't review entries.</p>
-      <% } else { var st = e.review_status; %>
+      <% } else { var st = e.review_status; var fe = function (f) { return form.form === f ? form.error : null; }; var fv = form.values || {}; %>
       <p class="small muted">Approved entries feed the public results, pillar pages and map.</p>
+
       <% if (st !== 'approved') { %>
-      <form method="post" action="/admin/entries/<%= e.entry_id %>/review">
+      <form method="post" action="/admin/entries/<%= e.entry_id %>/review" id="approve">
         <%- include('../partials/csrf') %>
         <input type="hidden" name="go_next" value="1">
+        <% if (far) { %>
+          <label class="check-row check-row-warn<%= fe('approve') ? ' has-error' : '' %>"><input type="checkbox" name="location_checked" value="yes" required <%- fe('approve') ? 'aria-invalid="true" aria-describedby="approve-err" autofocus' : '' %>>
+            <span><strong>I checked the location.</strong> It was recorded <%= Math.round(km) %> km from the project, and it still belongs to <%= e.project_name %>.</span></label>
+          <% if (fe('approve')) { %><p class="field-error" id="approve-err"><%= fe('approve') %></p><% } %>
+        <% } %>
         <button class="btn btn-block" name="decision" value="approved" type="submit" <%= missing > 0 ? 'aria-disabled=true' : '' %>><span aria-hidden="true">✓</span> Approve</button>
         <% if (missing > 0) { %><p class="small muted">Approve unlocks when all photos arrive.</p><% } %>
       </form>
       <% } %>
 
       <% if (st !== 'needs_changes') { %>
-      <details class="decide">
-        <summary class="btn btn-secondary btn-block"><span aria-hidden="true">!</span> Needs changes…</summary>
+      <details class="decide" id="changes" <%= fe('changes') ? 'open' : '' %>>
+        <summary class="btn btn-secondary btn-block"><span aria-hidden="true">!</span> Needs changes <span class="chev" aria-hidden="true"></span></summary>
         <form method="post" action="/admin/entries/<%= e.entry_id %>/review">
           <%- include('../partials/csrf') %>
           <input type="hidden" name="go_next" value="1">
           <div class="field"><label for="reason">What should they fix? <span class="req">*</span></label>
-            <textarea id="reason" name="reason" rows="3" required maxlength="1000" placeholder="The field worker sees this on their phone."></textarea></div>
+            <textarea id="reason" name="reason" rows="3" required maxlength="1000" placeholder="The field worker sees this on their phone." <%- fe('changes') ? 'aria-invalid="true" aria-describedby="changes-err" autofocus' : '' %>></textarea>
+            <% if (fe('changes')) { %><p class="field-error" id="changes-err"><%= fe('changes') %></p><% } %></div>
           <button class="btn btn-block" name="decision" value="needs_changes" type="submit">Send back</button>
         </form>
       </details>
       <% } %>
 
-      <% if (st !== 'rejected') { %>
-      <details class="decide decide-danger">
-        <summary class="btn btn-danger btn-block"><span aria-hidden="true">✕</span> Reject…</summary>
-        <form method="post" action="/admin/entries/<%= e.entry_id %>/review">
+      <% if (st !== 'rejected') { var re = fe('reject') || {}; %>
+      <details class="decide decide-danger" id="reject" <%= fe('reject') ? 'open' : '' %>>
+        <summary class="btn btn-danger btn-block"><span aria-hidden="true">✕</span> Reject <span class="chev" aria-hidden="true"></span></summary>
+        <form method="post" action="/admin/entries/<%= e.entry_id %>/review" data-reject-form>
           <%- include('../partials/csrf') %>
           <input type="hidden" name="decision" value="rejected">
           <p class="small">Rejected entries never count. <strong>Wrong project or wrong numbers?</strong> Use “Save corrections” instead, so the work still counts.</p>
-          <fieldset class="field">
+          <fieldset class="field<%= re.field === 'reason' ? ' has-error' : '' %>" <%- re.field === 'reason' ? 'aria-describedby="reject-reason-err"' : '' %>>
             <legend>Why isn't it counted? <span class="req">*</span></legend>
+            <% if (re.field === 'reason') { %><p class="field-error" id="reject-reason-err"><%= re.text %></p><% } %>
             <% Object.keys(REJECT_REASONS).forEach(function (k) { var r = REJECT_REASONS[k]; %>
-              <label class="radio-row"><input type="radio" name="reject_reason" value="<%= k %>" required>
+              <label class="radio-row"><input type="radio" name="reject_reason" value="<%= k %>" required <%= fv.code === k ? 'checked' : '' %>>
                 <span><%= r.label %><% if (r.field) { %><br><span class="small muted">Field worker sees: “<%= r.field %>”</span><% } %></span></label>
             <% }) %>
           </fieldset>
-          <div class="field"><label for="reject_note">Note for the field worker <span class="small muted">(needed for “Other”)</span></label>
-            <textarea id="reject_note" name="reject_note" rows="2" maxlength="500" placeholder="e.g. Mary already reported this visit as E-41."></textarea></div>
-          <label class="check-row"><input type="checkbox" name="confirm_reject" value="yes" required>
+          <div class="field<%= re.field === 'note' ? ' has-error' : '' %>">
+            <label for="reject_note">Note for the field worker <span class="small muted" data-note-hint>(optional — required for “Other reason”)</span></label>
+            <textarea id="reject_note" name="reject_note" rows="2" maxlength="500" placeholder="e.g. Mary already reported this visit as E-41." <%= fv.code === 'other' ? 'required' : '' %> <%- re.field === 'note' ? 'aria-invalid="true" aria-describedby="reject-note-err" autofocus' : '' %>><%= fv.note || '' %></textarea>
+            <% if (re.field === 'note') { %><p class="field-error" id="reject-note-err"><%= re.text %></p><% } %>
+          </div>
+          <label class="check-row<%= re.field === 'confirm' ? ' has-error' : '' %>"><input type="checkbox" name="confirm_reject" value="yes" required <%- re.field === 'confirm' ? 'aria-invalid="true" aria-describedby="reject-confirm-err" autofocus' : '' %>>
             <span>Yes, reject E-<%= e.entry_id %>. It won't count, and the field worker will see the reason.</span></label>
+          <% if (re.field === 'confirm') { %><p class="field-error" id="reject-confirm-err"><%= re.text %></p><% } %>
           <button class="btn btn-danger btn-block" type="submit">Reject E-<%= e.entry_id %></button>
         </form>
       </details>
       <% } %>
 
       <% if (st !== 'pending') { %>
-      <details class="decide">
-        <summary class="btn btn-ghost btn-block">Undo: move back to Pending…</summary>
+      <details class="decide decide-undo" id="undo" <%= fe('undo') ? 'open' : '' %>>
+        <summary class="btn btn-ghost btn-block undo-summary"><span aria-hidden="true">↺</span> Undo this decision <span class="chev" aria-hidden="true"></span></summary>
         <form method="post" action="/admin/entries/<%= e.entry_id %>/reopen">
           <%- include('../partials/csrf') %>
-          <div class="field"><label for="reopen-note">Why? <span class="req">*</span></label>
-            <input id="reopen-note" name="note" required maxlength="300" placeholder="e.g. Rejected by mistake"></div>
+          <p class="small">Moves E-<%= e.entry_id %> back to <strong>Pending review</strong><%= st === 'approved' ? ' and takes it out of the public results until it is approved again' : '' %>. The field worker sees it as “Pending review” after their next sync.</p>
+          <div class="field">
+            <label for="reopen-note">Why? <span class="req">*</span> <span class="small muted">(kept in the History)</span></label>
+            <div class="quick-picks" role="group" aria-label="Common reasons">
+              <% [st === 'rejected' ? 'Rejected by mistake' : st === 'approved' ? 'Approved by mistake' : 'Sent back by mistake', 'Needs a second look', 'New information from the field'].forEach(function (q) { %>
+                <button type="button" class="chip-btn" data-fill="reopen-note" data-text="<%= q %>"><%= q %></button>
+              <% }) %>
+            </div>
+            <textarea id="reopen-note" name="note" rows="2" required maxlength="300" placeholder="Or write your own reason" <%- fe('undo') ? 'aria-invalid="true" aria-describedby="undo-err" autofocus' : '' %>></textarea>
+            <% if (fe('undo')) { %><p class="field-error" id="undo-err"><%= fe('undo') %></p><% } %>
+          </div>
           <button class="btn btn-secondary btn-block" type="submit">Move back to Pending</button>
         </form>
       </details>

@@ -150,3 +150,23 @@ pre { white-space: pre-wrap; font-size: .8rem; max-width: 420px; }
 /* Logo mark on the navy sidebar sits on a white tile (its blue half would vanish on navy). */
 .mark-tile { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; background: #fff; border-radius: 8px; flex: none; }
 .mark-tile img { width: 32px; height: 32px; }
+
+/* Each decision button opens its own small form: the chevron says so. */
+.review-box .decide > summary { display: flex; align-items: center; justify-content: center; gap: .4em; }
+.review-box .chev { display: inline-block; width: .55em; height: .55em; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform .15s ease; margin-left: .2em; }
+.review-box .decide[open] > summary .chev { transform: rotate(-135deg) translateY(-2px); }
+.review-box .decide-undo > summary { border: 1px dashed var(--c-line); }
+.review-box .decide-undo[open] > summary { border-style: solid; background: var(--c-lagoon-tint); }
+.review-box .decide-undo > form { border-left-color: var(--c-lagoon); background: var(--c-lagoon-tint); padding: var(--s-3); border-radius: 0 8px 8px 0; }
+.review-box textarea { width: 100%; }
+.quick-picks { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-1) 0 var(--s-2); }
+.chip-btn { border: 1px solid var(--c-lagoon); background: #fff; color: var(--c-lagoon-dark); border-radius: 999px; padding: .3em .8em; font: inherit; font-size: .85rem; min-height: 32px; cursor: pointer; }
+.chip-btn:hover, .chip-btn[aria-pressed="true"] { background: var(--c-lagoon); color: #fff; }
+/* Inline errors: shown where the problem is, not only at the top of the page. */
+.has-error textarea, .has-error input[type=text], textarea[aria-invalid="true"] { border-color: var(--c-bad); box-shadow: 0 0 0 2px var(--c-bad-tint); }
+fieldset.has-error, .check-row.has-error { outline: 2px solid var(--c-bad); outline-offset: 4px; border-radius: 4px; }
+.review-box .field-error { margin: var(--s-1) 0 var(--s-2); }
+/* Far-from-project warning */
+.check-row-warn { background: var(--c-warn-tint); border: 2px solid var(--c-warn); }
+.far-note { background: var(--c-bad-tint); border-left: 4px solid var(--c-bad); padding: var(--s-2) var(--s-3); margin: var(--s-2) 0 0; font-size: .9rem; }
+.far-alert strong { font-size: 1.05rem; }

@@ -8,7 +8,7 @@ const audit = require('../../lib/audit');
 const flash = require('../../lib/flash');
 const map = require('../../lib/map');
 const { can } = require('../../lib/auth');
-const { REJECT_REASONS, rejectText, historyLine } = require('../../lib/review');
+const { REJECT_REASONS, rejectText, historyLine, FAR_KM, entryDistance } = require('../../lib/review');
 
 const router = express.Router();
 const editorOnly = (req, res, next) => (can.edit(req.session.user) ? next() : res.status(403).render('admin/forbidden', { title: 'Not allowed' }));
@@ -95,17 +95,19 @@ router.post('/bulk-approve', editorOnly, async (req, res) => {
   const back = '/admin/entries' + (req.body.back && String(req.body.back).startsWith('?') ? req.body.back : '');
   if (!ids.length) { flash(req, 'Tick at least one entry first.', 'warn'); return res.redirect(back); }
   const rows = await db.many(`
-    SELECT e.entry_id, e.review_status, e.photos_expected,
+    SELECT e.entry_id, e.review_status, e.photos_expected, e.location_source,
+           e.latitude::float AS lat, e.longitude::float AS lng, p.latitude::float AS proj_lat, p.longitude::float AS proj_lng,
            (SELECT COUNT(*)::int FROM photos ph WHERE ph.entry_id = e.entry_id) AS photos_received,
            ${CONFLICT_OPEN} AS conflict_open
-    FROM field_entries e ${CONFLICT_JOIN}
+    FROM field_entries e JOIN projects p ON p.project_id = e.project_id ${CONFLICT_JOIN}
     WHERE e.entry_id = ANY($1)`, [ids]);
   const approved = [];
-  const skipped = { photos: [], conflict: [], notPending: [] };
+  const skipped = { photos: [], conflict: [], notPending: [], far: [] };
   for (const r of rows) {
     if (r.review_status !== 'pending') { skipped.notPending.push(r.entry_id); continue; }
     if (r.photos_received < r.photos_expected) { skipped.photos.push(r.entry_id); continue; }
     if (r.conflict_open) { skipped.conflict.push(r.entry_id); continue; }
+    if ((entryDistance(r) ?? 0) > FAR_KM) { skipped.far.push(r.entry_id); continue; }
     const upd = await db.query(`UPDATE field_entries SET review_status='approved', review_reason=NULL, reviewed_by=$2, reviewed_at=now(), updated_at=now()
                                 WHERE entry_id=$1 AND review_status='pending'`, [r.entry_id, req.session.user.user_id]);
     if (upd.rowCount) {
@@ -117,6 +119,7 @@ router.post('/bulk-approve', editorOnly, async (req, res) => {
   const notes = [];
   if (skipped.photos.length) notes.push(`${skipped.photos.length} still waiting for photos (${list(skipped.photos)})`);
   if (skipped.conflict.length) notes.push(`${skipped.conflict.length} with a phone conflict to resolve first (${list(skipped.conflict)})`);
+  if (skipped.far.length) notes.push(`${skipped.far.length} recorded more than ${FAR_KM} km from the project, open each to check the location (${list(skipped.far)})`);
   if (skipped.notPending.length) notes.push(`${skipped.notPending.length} no longer pending (${list(skipped.notPending)})`);
   flash(req, `Approved ${approved.length} entr${approved.length === 1 ? 'y' : 'ies'}.` + (notes.length ? ' Skipped: ' + notes.join('; ') + '.' : ''),
     notes.length ? 'warn' : 'ok');
@@ -134,11 +137,11 @@ async function loadEntry(id) {
     WHERE e.entry_id = $1`, [id]);
 }
 
-// Straight-line distance in km (haversine) — "recorded 1.2 km from the project".
-function distKm(lat1, lng1, lat2, lng2) {
-  const r = x => x * Math.PI / 180;
-  const a = Math.sin(r(lat2 - lat1) / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(r(lng2 - lng1) / 2) ** 2;
-  return 6371 * 2 * Math.asin(Math.sqrt(a));
+// A review form that failed its check comes back OPEN, with the error next
+// to the field and what was typed still there (kept for one page view).
+function formBack(req, id, form, error, values = {}) {
+  req.session.reviewForm = { entry: id, form, error, values };
+  return `/admin/entries/${id}#${form}`;
 }
 
 // Everything that happened to this entry (and its photos), oldest first:
@@ -177,9 +180,13 @@ router.get('/:id', async (req, res) => {
   const pins = map.pinsFrom([{ id: e.entry_id, lat: e.lat, lng: e.lng, label: e.project_name, pillar_slug: e.pillar_slug }]);
   const nextPending = await db.one(`SELECT entry_id FROM field_entries WHERE review_status='pending' AND entry_id <> $1 ORDER BY created_at LIMIT 1`, [e.entry_id]);
   const history = await entryHistory(e, photos.map(p => p.photo_id));
+  const km = entryDistance(e);
+  let form = req.session.reviewForm;
+  if (form) delete req.session.reviewForm;
+  if (!form || form.entry !== e.entry_id) form = { values: {} };
   res.render('admin/entry', {
     title: `Entry E-${e.entry_id}`, e, photos, consent, projects, map, pins, nextPending,
-    history, decision: lastDecision(history), REJECT_REASONS, distKm,
+    history, decision: lastDecision(history), REJECT_REASONS, km, far: km != null && km > FAR_KM, FAR_KM, form,
   });
 });
 
@@ -216,21 +223,21 @@ router.post('/:id/review', editorOnly, async (req, res) => {
   let reason = String(req.body.reason || '').trim().slice(0, 1000);
   let detail = reason ? { reason } : {};
   if (decision === 'needs_changes' && !reason) {
-    flash(req, 'Add a reason so the field worker knows what to fix.', 'bad');
-    return res.redirect(`/admin/entries/${id}`);
+    return res.redirect(formBack(req, id, 'changes', 'Write what they should fix. The field worker sees this on their phone.'));
   }
   if (decision === 'rejected') {
     // Rejecting needs a reason AND the explicit confirm box (no one-click rejects).
     const code = String(req.body.reject_reason || '');
     const note = String(req.body.reject_note || '').trim().slice(0, 500);
+    const values = { code: REJECT_REASONS[code] ? code : '', note };
     reason = rejectText(code, note);
     if (!reason) {
-      flash(req, code === 'other' ? 'Explain the reason so the field worker understands why it isn’t counted.' : 'Choose a reason for rejecting.', 'bad');
-      return res.redirect(`/admin/entries/${id}#review`);
+      return res.redirect(formBack(req, id, 'reject', code === 'other'
+        ? { field: 'note', text: 'You chose “Other reason”, so write a note. The field worker sees your note instead of a standard reason.' }
+        : { field: 'reason', text: 'Choose why it isn’t counted.' }, values));
     }
     if (req.body.confirm_reject !== 'yes') {
-      flash(req, 'Tick the box to confirm. Nothing was changed.', 'bad');
-      return res.redirect(`/admin/entries/${id}#review`);
+      return res.redirect(formBack(req, id, 'reject', { field: 'confirm', text: 'Tick this box to confirm. Nothing has been changed yet.' }, values));
     }
     detail = { reason_code: code, note: note || null, reason, from_status: e.review_status };
   }
@@ -238,6 +245,16 @@ router.post('/:id/review', editorOnly, async (req, res) => {
   if (decision === 'approved' && photosReceived < e.photos_expected) {
     flash(req, `Still waiting for ${e.photos_expected - photosReceived} photo(s) to upload. Approve once they arrive.`, 'warn');
     return res.redirect(`/admin/entries/${id}`);
+  }
+  if (decision === 'approved') {
+    // Recorded far from the project? A person must confirm they checked it.
+    const km = entryDistance(e);
+    if (km != null && km > FAR_KM) {
+      if (req.body.location_checked !== 'yes') {
+        return res.redirect(formBack(req, id, 'approve', `Tick “I checked the location” first. This entry was recorded ${Math.round(km)} km from the project.`));
+      }
+      detail = { location_checked: true, distance_km: Math.round(km) };
+    }
   }
   await db.query(`UPDATE field_entries SET review_status=$2, review_reason=$3, reviewed_by=$4, reviewed_at=now(), updated_at=now() WHERE entry_id=$1`,
     [id, decision, decision === 'approved' ? null : reason || null, req.session.user.user_id]);
@@ -261,8 +278,7 @@ router.post('/:id/reopen', editorOnly, async (req, res) => {
   if (!e) return res.status(404).render('public/error', { title: 'Not found', message: 'No such entry.' });
   if (e.review_status === 'pending') return res.redirect(`/admin/entries/${id}`);
   if (!note) {
-    flash(req, 'Add a short note saying why it goes back to Pending.', 'bad');
-    return res.redirect(`/admin/entries/${id}#review`);
+    return res.redirect(formBack(req, id, 'undo', 'Say why it goes back to Pending. This note is kept in the History.'));
   }
   await db.query(`UPDATE field_entries SET review_status='pending', review_reason=NULL, reviewed_by=$2, reviewed_at=now(), updated_at=now() WHERE entry_id=$1`,
     [id, req.session.user.user_id]);

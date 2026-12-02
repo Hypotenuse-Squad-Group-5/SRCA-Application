@@ -17,6 +17,28 @@
     const f = el.querySelector('textarea, input');
     if (f) f.focus();
   }));
+  // Entry review: quick-pick reasons fill the note box (you can still edit it).
+  document.querySelectorAll('[data-fill]').forEach(btn => btn.addEventListener('click', () => {
+    const box = document.getElementById(btn.dataset.fill);
+    box.value = btn.dataset.text;
+    box.dispatchEvent(new Event('input'));
+    box.focus();
+  }));
+  // Reject: choosing "Other reason" makes the note required, and says so
+  // right there, so the browser stops the form before it is sent.
+  const rejectForm = document.querySelector('[data-reject-form]');
+  if (rejectForm) {
+    const note = rejectForm.querySelector('#reject_note');
+    const hint = rejectForm.querySelector('[data-note-hint]');
+    const sync = () => {
+      const other = (rejectForm.querySelector('input[name=reject_reason]:checked') || {}).value === 'other';
+      note.required = other;
+      hint.textContent = other ? '(required — the field worker reads this instead of a standard reason)' : '(optional — required for “Other reason”)';
+      hint.classList.toggle('field-error', other);
+    };
+    rejectForm.addEventListener('change', sync);
+    sync();
+  }
   // Bulk selection (field entries + inquiries): "select all", a live count,
   // and bulk buttons that only enable once something is ticked.
   const rows = [...document.querySelectorAll('[data-row-check]')];

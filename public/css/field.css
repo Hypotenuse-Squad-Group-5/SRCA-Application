@@ -45,13 +45,13 @@
 /* Stepped form */
 .step-count { font-weight: 600; color: var(--c-muted); margin-bottom: var(--s-2); }
 .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; list-style: none; padding: 0; margin: 0 0 var(--s-4); font-size: .8rem; }
-.steps li { border-top: 5px solid var(--c-line); color: var(--c-muted); }
+.steps li { border-top: 5px solid var(--c-line); color: var(--c-muted); padding: 0; text-align: left; }   /* padding/text-align: the "done" class here must not pick up the .done (sent!) screen styles */
 .steps li button { all: unset; box-sizing: border-box; display: block; width: 100%; min-height: 36px; padding-top: 4px; cursor: pointer; }
 .steps li button:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 2px; }
 .steps li.done { border-color: var(--c-lagoon); color: var(--c-ink); }
-.steps li.done button::before { content: "✓ "; color: var(--c-lagoon); font-weight: 700; }
+.steps li.done button::before { content: "✓"; margin-right: .3em; color: var(--c-lagoon); font-weight: 700; }
 .steps li.warn { border-color: var(--c-warn, #b26b00); color: var(--c-ink); }
-.steps li.warn button::before { content: "! "; font-weight: 700; }
+.steps li.warn button::before { content: "!"; margin-right: .3em; font-weight: 700; }
 .steps li.current { border-color: var(--c-sunset); color: var(--c-ink); font-weight: 700; }
 .step-title { font-size: 1.4rem; }
 .info-card p { margin: var(--s-1) 0; }
@@ -121,3 +121,9 @@
 /* "Not counted" (rejected) entries: calm, not alarming. */
 .reason-calm { background: var(--c-sand); border-left: 3px solid var(--c-line); }
 .reason-calm p { margin: 0 0 var(--s-2); }
+/* A finished step fills in and its ✓ pops in once — a small "that worked" moment. */
+.steps li { transition: border-color .25s ease; }
+@media (prefers-reduced-motion: no-preference) {
+  .steps li.done button::before { display: inline-block; animation: step-pop .35s ease-out; }
+}
+@keyframes step-pop { 0% { transform: scale(.3); opacity: 0; } 70% { transform: scale(1.3); } 100% { transform: scale(1); opacity: 1; } }
