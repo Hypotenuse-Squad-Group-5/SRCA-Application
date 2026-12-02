@@ -26,8 +26,35 @@
     minZoom: 5,
     maxZoom: 16,
     scrollWheelZoom: true,
-    maxBounds: [[-13.2, 153.5], [-4.5, 165.2]],
+    maxBounds: [[-13.2, 154.5], [-4.5, 168.5]],
     maxBoundsViscosity: 0.8
+  });
+
+  // Keep the view focused on the Solomon Islands, including the eastern Santa Cruz group.
+  // These labels are geographic reference points, separate from project markers.
+  const islandLabels = [
+    { name: 'Choiseul', coords: [-6.9, 156.9] },
+    { name: 'Shortland Islands', coords: [-7.1, 155.9] },
+    { name: 'Santa Isabel', coords: [-8.0, 159.0] },
+    { name: 'New Georgia', coords: [-8.3, 157.3] },
+    { name: 'Russell Islands', coords: [-9.0, 159.2] },
+    { name: 'Florida Islands', coords: [-9.0, 160.2] },
+    { name: 'Savo', coords: [-9.1, 159.8] },
+    { name: 'Guadalcanal', coords: [-9.6, 160.1] },
+    { name: 'Malaita', coords: [-8.9, 160.7] },
+    { name: 'Ulawa', coords: [-9.8, 161.9] },
+    { name: 'Makira', coords: [-10.5, 161.9] },
+    { name: 'Rennell', coords: [-11.7, 160.3] },
+    { name: 'Santa Cruz Islands', coords: [-10.7, 166.0] }
+  ];
+  islandLabels.forEach(island => {
+    const labelIcon = L.divIcon({
+      className: 'island-label-wrap',
+      html: '<span class="island-label">' + island.name + '</span>',
+      iconSize: [0, 0],
+      iconAnchor: [0, 0]
+    });
+    L.marker(island.coords, { icon: labelIcon, interactive: false, keyboard: false, zIndexOffset: -100 }).addTo(map);
   });
 
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
