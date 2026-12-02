@@ -36,10 +36,10 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'"],
-      styleSrc: ["'self'", 'https://fonts.googleapis.com'],
+      scriptSrc: ["'self'", 'https://unpkg.com'],
+      styleSrc: ["'self'", 'https://fonts.googleapis.com', 'https://unpkg.com'],
       fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-      imgSrc: ["'self'", 'data:', 'blob:'],
+      imgSrc: ["'self'", 'data:', 'blob:', 'https://*.tile.openstreetmap.org'],
       connectSrc: ["'self'"],
       workerSrc: ["'self'"],
       upgradeInsecureRequests: isProd ? [] : null,
@@ -90,6 +90,7 @@ app.use(csrf.checkUnlessMultipart);
 
 app.use('/', require('./routes/auth'));
 app.use('/', require('./routes/public'));
+app.use('/api/impact-map', require('./routes/impactMapApi'));
 app.use('/field', require('./routes/field'));
 app.use('/api/field', require('./routes/fieldApi'));
 app.use('/admin', require('./routes/admin'));
