@@ -5,6 +5,15 @@
 <svg class="si-map<%= typeof small !== 'undefined' && small ? ' si-map-small' : '' %>" viewBox="0 0 <%= map.W %> <%= map.H %>" role="<%= typeof linkPins !== 'undefined' && linkPins ? 'group' : 'img' %>" aria-labelledby="map-title-<%= typeof mapId !== 'undefined' ? mapId : 'm' %>">
   <title id="map-title-<%= typeof mapId !== 'undefined' ? mapId : 'm' %>">Map of the Solomon Islands<%= pins.length ? ' with ' + pins.length + ' location' + (pins.length > 1 ? 's' : '') : '' %> (simplified, placeholder outlines)</title>
   <rect width="100%" height="100%" class="sea"/>
+  <% if (typeof small === 'undefined' || !small) { %>
+    <g class="map-sea-decor" aria-hidden="true">
+      <circle cx="7%" cy="23%" r="2.5"/><circle cx="16%" cy="78%" r="3"/>
+      <circle cx="88%" cy="20%" r="2.5"/><circle cx="94%" cy="69%" r="3"/>
+      <circle cx="72%" cy="88%" r="2"/>
+      <text x="8%" y="43%">✦</text><text x="91%" y="43%">✧</text>
+      <text x="25%" y="16%">〰</text><text x="78%" y="74%">〰</text>
+    </g>
+  <% } %>
   <% map.islands.forEach(function (i) { %><path d="<%= i.d %>" class="land"/><% }) %>
   <% map.islands.forEach(function (i) { if (i.label) { %><text x="<%= i.label[0] %>" y="<%= i.label[1] %>" class="island-label"><%= i.name %></text><% } }) %>
   <% pins.forEach(function (p) { %>

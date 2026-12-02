@@ -838,3 +838,261 @@ a.feature-photo:hover img { transform: scale(1.03); }
   .next-steps li { display: grid; grid-template-columns: 1.6rem 1fr; border-top-width: 1px; }
   .next-steps li::before { margin: 0; font-size: 1.1rem; }
 }
+
+
+/* Softer, friendlier map and accountability details. */
+.map-preview {
+  overflow: hidden;
+  border: 1px solid #d5e2d8;
+  border-radius: 22px;
+  background: #e8f1ee;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.map-preview:hover, .map-preview:focus-visible {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px rgba(20, 41, 75, .12);
+}
+.map-preview .si-map { border-radius: 22px; }
+.si-map .sea { fill: #dcecf0; }
+.si-map .land { fill: #f7f1df; stroke: #9eb9a8; stroke-width: 1.4; }
+.si-map .pin path { stroke: #fff; stroke-width: 2; }
+.si-map .pin-education path { fill: #6f9b70; }
+.si-map .pin-water-shelter path { fill: #6598b5; }
+.si-map .pin-jobs path { fill: #d2ae58; }
+.impact-map-layout .map-panel, .impact-map-layout .project-detail {
+  border-color: #d7e3dc;
+  border-radius: 22px;
+  box-shadow: 0 10px 28px rgba(30, 66, 65, .07);
+}
+.leaflet-map { border-radius: 16px; background: #dcecf0; }
+.impact-marker {
+  width: 21px; height: 21px;
+  border: 3px solid #fff;
+  border-radius: 50% 50% 50% 12%;
+  box-shadow: 0 3px 10px rgba(25, 55, 68, .24);
+}
+.project-detail {
+  background: linear-gradient(160deg, #fff 0%, #fbfcf8 100%);
+}
+.detail-topline { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+.project-tag {
+  display:inline-flex; align-items:center; gap:6px;
+  border-radius:999px; padding:6px 11px;
+  background:#e9f1e8; color:#3d6845; font-size:.78rem; font-weight:700;
+}
+.project-tag::before { content:"✿"; font-size:.9rem; }
+.tag-water-shelter { background:#eaf2f7; color:#315f7c; }
+.tag-jobs { background:#fbf2df; color:#82652b; }
+.project-kind {
+  border:1px solid #e1e7df; border-radius:999px;
+  padding:5px 10px; color:var(--c-muted); font-size:.76rem;
+}
+.detail-title { font-size:clamp(1.55rem, 3vw, 2rem); line-height:1.15; margin-bottom:7px; }
+.detail-place { color:#55766c; font-weight:650; margin-bottom:12px; }
+.detail-summary { font-size:1.02rem; line-height:1.65; }
+.detail-gallery { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin:18px 0; }
+.detail-gallery img { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:14px; }
+.detail-update {
+  margin-top:18px; padding:17px; border-radius:16px;
+  background:#f0f5ed; border:1px solid #e0eadc;
+}
+.detail-update .eyebrow { color:#456c4c; }
+.detail-metrics { font-weight:750; color:#315f50; }
+.detail-story { font-family:var(--f-head); font-size:1.08rem; color:#344d4a; }
+.map-project-card { border-color:#dce5dd; border-radius:18px; }
+.map-project-card.is-selected { border-color:#6f9b70; box-shadow:0 0 0 3px rgba(111,155,112,.16); }
+.map-project-card .map-card-photo { border-radius:16px 16px 0 0; }
+.map-project-card-body { padding:18px; }
+.accountability-pillars article {
+  padding:18px; border:1px solid var(--c-line); border-radius:16px;
+  background:var(--c-surface);
+}
+.accountability-facts { margin-top:22px; }
+.accountability-facts li { padding:18px 12px 18px 0; }
+.accountability-note {
+  margin-top:22px; padding:16px 18px;
+  border-radius:14px; background:#f5f7f1; border:1px solid #e0e7dc;
+}
+.accountability-note summary { cursor:pointer; color:var(--c-navy-ink); font-weight:700; }
+.accountability-note p { margin:12px 0 0; }
+.accountability-docs > div { padding:18px; border:1px solid var(--c-line); border-radius:16px; }
+.accountability-docs .doc-list li { display:grid; gap:5px; padding:12px 0; }
+@media (prefers-reduced-motion: reduce) {
+  .map-preview, .map-project-card { transition:none; }
+}
+
+.impact-marker { position:relative; }
+.impact-marker::after {
+  content:""; position:absolute; width:5px; height:5px;
+  border-radius:50%; background:rgba(255,255,255,.9);
+  top:5px; left:5px;
+}
+.detail-empty .detail-spark { border-radius:16px 16px 16px 5px; transform:rotate(-5deg); }
+.map-project-card .project-tag::before { content:"✿"; }
+
+
+/* Home-page map preview: a small illustrated invitation to explore. */
+.map-preview {
+  position: relative;
+  isolation: isolate;
+}
+.map-preview::after {
+  content: "✦  Explore the islands";
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  z-index: 1;
+  padding: 9px 14px;
+  border: 1px solid rgba(255,255,255,.85);
+  border-radius: 999px;
+  background: rgba(255,255,255,.94);
+  color: #315f50;
+  font-size: .82rem;
+  font-weight: 750;
+  letter-spacing: .01em;
+  box-shadow: 0 4px 14px rgba(25,55,68,.12);
+  pointer-events: none;
+}
+.map-preview .si-map .island-label {
+  paint-order: stroke;
+  stroke: #f7f1df;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.impact-map-layout .project-detail {
+  scroll-margin-top: 100px;
+}
+.impact-map-layout .project-detail:focus-within {
+  outline: 2px solid rgba(111,155,112,.28);
+  outline-offset: 3px;
+}
+.impact-marker-wrap { cursor: pointer; }
+.impact-marker { transition: transform .18s ease, box-shadow .18s ease; }
+.impact-marker-wrap:hover .impact-marker,
+.impact-marker-wrap:focus .impact-marker {
+  transform: scale(1.2);
+  box-shadow: 0 4px 14px rgba(25,55,68,.32);
+}
+@media (prefers-reduced-motion: reduce) {
+  .impact-marker { transition: none; }
+}
+
+
+/* A little more playful detail on the home-page island illustration.
+   Keep the existing lift-and-shadow hover treatment on the whole map. */
+.map-preview {
+  background: #dcecf0;
+}
+.map-preview .si-map .sea {
+  fill: #dcecf0;
+}
+.map-preview .si-map .land {
+  fill: #f8f2df;
+  stroke: #91b6a2;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 3px 2px rgba(66, 111, 100, .12));
+}
+.map-preview .si-map .island-label {
+  fill: #54766b;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+.map-preview .si-map .pin path {
+  stroke: #fff;
+  stroke-width: 2.2;
+  filter: drop-shadow(0 2px 2px rgba(39, 70, 75, .2));
+}
+.map-preview .si-map .pin circle {
+  fill: #fff;
+  stroke: rgba(255,255,255,.85);
+}
+.map-sea-decor { pointer-events: none; }
+.map-sea-decor circle {
+  fill: rgba(255,255,255,.72);
+  stroke: rgba(111,155,112,.18);
+  stroke-width: 1;
+}
+.map-sea-decor text {
+  fill: rgba(255,255,255,.92);
+  font-size: 18px;
+  font-weight: 700;
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-preview:hover, .map-preview:focus-visible { transform: none; }
+}
+
+
+/* Home page map is a still preview beside its short introduction. */
+.home-map-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, .8fr) minmax(0, 1.35fr);
+  align-items: center;
+  gap: clamp(var(--s-4), 4vw, var(--s-7));
+}
+.home-map-copy { max-width: 420px; }
+.home-map-copy h2 { margin-bottom: var(--s-2); }
+.home-map-copy p { margin-bottom: var(--s-3); }
+.home-map-copy .text-link { font-weight: 700; }
+.home-leaflet-map { height: clamp(300px, 32vw, 390px); cursor: default; border-radius: var(--radius-lg); }
+.home-leaflet-map .leaflet-tile-pane,
+.home-leaflet-map .leaflet-marker-pane { pointer-events: none; }
+.home-map-projects { display: none !important; }
+.home-leaflet-map .island-label {
+  display: inline-block;
+  white-space: nowrap;
+  padding: 2px 5px;
+  border: 1px solid rgba(255,255,255,.8);
+  border-radius: 5px;
+  background: rgba(255,255,255,.86);
+  color: #315f50;
+  font-size: 10px;
+  font-weight: 750;
+  line-height: 1.25;
+  box-shadow: 0 1px 4px rgba(30,55,60,.12);
+}
+.home-leaflet-map .island-label-wrap { pointer-events: none; }
+@media (max-width: 900px) {
+  .home-map-layout { grid-template-columns: 1fr; }
+  .home-map-copy { max-width: 680px; }
+}
+@media (max-width: 560px) {
+  .home-leaflet-map { height: 320px; }
+}
+
+
+/* Keep the interactive Impact Map cards and panels square-cornered. */
+.impact-map-layout .map-panel,
+.impact-map-layout .project-detail,
+.impact-map-layout .map-project-card,
+.impact-map-layout .map-project-card .map-card-photo,
+.impact-map-layout .detail-gallery img,
+.impact-map-layout .detail-update,
+.impact-map-layout .detail-no-photo,
+.impact-map-layout .detail-note,
+.map-project-grid .map-project-card {
+  border-radius: 0 !important;
+}
+
+
+/* Make the home map preview an obvious, keyboard-accessible link. */
+.home-map-link {
+  display: block;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+.home-map-link:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px rgba(20, 55, 70, .16);
+}
+.home-map-link:focus-visible {
+  outline: 3px solid var(--gold, #d6ad45);
+  outline-offset: 4px;
+}
+.home-map-link .home-leaflet-map { cursor: pointer; }
+@media (prefers-reduced-motion: reduce) {
+  .home-map-link { transition: none; }
+  .home-map-link:hover { transform: none; }
+}
