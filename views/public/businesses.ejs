@@ -2,10 +2,15 @@
 <!-- A4 Our Businesses — "a job first, then a business." -->
 <section class="page-hero"><div class="container">
   <h1>Our Businesses</h1>
-  <p class="lead">After 600+ microloans, we learned most borrowers had never held a job. Now SR&amp;C starts and runs businesses itself, so people learn to hold a job first.</p>
-  <% if (jobs) { %><p><strong class="result-num inline"><%= fmtNum(jobs.value) %></strong> <%= jobs.result_label %> <span class="small muted">(as of <%= fmtDate(jobs.as_of) %>)</span></p><% } %>
+  <p class="lead">SR&amp;C is exploring businesses it owns and operates to create local jobs, build work experience and, over time, generate revenue that can support its mission.</p>
+  <% if (jobs) { %><p><strong class="result-num inline"><%= fmtNum(jobs.value) %></strong> <%= jobs.result_label %> <span class="small muted">(starting figure, <%= fmtDate(jobs.as_of) %>)</span></p><% } %>
 </div></section>
 <section class="section"><div class="container stack">
+  <div class="card">
+    <h2 class="h3">A job first, then a business</h2>
+    <p>SR&amp;C's presentation reflects on lessons from 600+ historical microloans: most of the businesses started with those loans did not succeed, and many borrowers had never held a job. The newer approach is to create employment through SR&amp;C-run businesses so people can gain experience and skills first.</p>
+    <p class="small muted">The 600+ figure is historical program context, not a count of successful businesses.</p>
+  </div>
   <% businesses.forEach(function (b) { var pct = Math.max(0, Math.min(100, Number(b.profile.progress_pct) || 0)); %>
   <article class="card business" id="b-<%= b.project_id %>" aria-labelledby="bh-<%= b.project_id %>">
     <div class="business-grid">
@@ -22,10 +27,17 @@
         <p class="label">Progress toward paying its own way: <%= pct %>%</p>
         <progress class="progress" max="100" value="<%= pct %>" aria-label="Progress toward self-sustaining"><%= pct %>%</progress>
         <p class="small muted">Goal: <%= b.profile.self_sustain_goal %></p>
+        <p class="small muted">The November 2026 presentation describes this as a six-month pilot; location planning, rent quotes and financial forecasting were still underway.</p>
       </div>
     </div>
   </article>
   <% }) %>
+  <article class="card">
+    <p class="eyebrow">Possible future pilot · Not yet confirmed</p>
+    <h2 class="h3">World Vision HER Project</h2>
+    <p>The presentation also identifies a possible partnership in Makira Province: women making and selling reusable sanitary pads, paired with menstrual health education for girls.</p>
+    <p class="small muted">This is a proposed opportunity described in the November 2026 presentation, not a confirmed or operating SR&amp;C business.</p>
+  </article>
   <div class="card center">
     <h2 class="h3">Want to supply, buy from or mentor one of our businesses?</h2>
     <a class="btn btn-accent" href="/contact?type=business&from=/our-businesses">Talk to us</a>
