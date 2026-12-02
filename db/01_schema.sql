@@ -50,6 +50,7 @@ CREATE TABLE pillars (
   program_areas  TEXT         NOT NULL,        -- one per line (could become its own table in 3NF)
   result_metric  VARCHAR(20)  NOT NULL CHECK (result_metric IN ('people_served','employees')),
   result_label   VARCHAR(120) NOT NULL,        -- e.g. 'children and youth kept in school'
+  result_suffix  VARCHAR(5) NOT NULL DEFAULT '',
   baseline_value INT NOT NULL DEFAULT 0 CHECK (baseline_value >= 0),
   baseline_as_of DATE,
   baseline_source VARCHAR(160),
@@ -317,7 +318,7 @@ latest_emp AS (
   FROM approved WHERE employees IS NOT NULL
   ORDER BY project_id, entry_date DESC, entry_id DESC
 )
-SELECT pl.pillar_id, pl.slug, pl.name, pl.short_name, pl.result_label, pl.sort_order,
+SELECT pl.pillar_id, pl.slug, pl.name, pl.short_name, pl.result_label, pl.result_suffix, pl.sort_order,
   CASE pl.result_metric
     WHEN 'people_served' THEN pl.baseline_value + COALESCE((SELECT SUM(people_served) FROM approved a WHERE a.pillar_id = pl.pillar_id AND a.entry_type = 'people_served' AND a.source = 'field'), 0)
     ELSE GREATEST(pl.baseline_value, COALESCE((SELECT SUM(employees) FROM latest_emp l WHERE l.pillar_id = pl.pillar_id), 0))
