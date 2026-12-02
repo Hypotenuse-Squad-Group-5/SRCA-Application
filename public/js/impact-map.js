@@ -121,7 +121,7 @@
       const tag = make('span', 'project-tag tag-' + safePillar(project.pillar_slug), project.pillar_name || 'Project');
       eyebrow.append(tag, document.createTextNode(project.kind === 'business' ? ' · Local business' : ' · Project'));
       body.append(eyebrow, make('h3', '', project.label), make('p', 'small muted', project.place_name), make('p', '', project.summary));
-      if (project.photos && project.photos.length) {
+      if (!lowData && project.photos && project.photos.length) {
         const img = document.createElement('img');
         img.className = 'map-card-photo';
         img.src = '/media/photo/' + encodeURIComponent(project.photos[0].photo_id);
