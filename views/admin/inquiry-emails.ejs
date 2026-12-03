@@ -1,0 +1,137 @@
+<%- include('../partials/admin-top', { title }) %>
+<%
+  var isDefault = activeKey === 'default';
+  var isCustom = isDefault || activeTemplate.use_custom;
+  var typeTitle = isDefault ? 'Default confirmation email' : label('inquiry_type', activeKey);
+%>
+<div class="page-head">
+  <p class="eyebrow">Administration · Inquiries</p>
+  <h1>Inquiry confirmation emails</h1>
+  <p class="muted">Customize the automatic confirmation email sent when someone submits the public inquiry form. Each inquiry type uses the <strong>Default</strong> wording unless you enable custom wording for that type.</p>
+</div>
+
+<% if (sesStatus.configured) { %>
+  <div class="alert alert-ok" role="status">
+    <p><strong>Amazon SES is enabled</strong> (<%= sesStatus.region %>) · sending from <code><%= sesStatus.fromEmail %></code> via the server's EC2 IAM role.</p>
+    <p class="small">While SES is in sandbox mode, confirmation emails only deliver to verified SES email addresses. Inquiries from unverified visitors are still saved normally in the database and logged safely without errors.</p>
+  </div>
+<% } else { %>
+  <div class="alert alert-warn" role="status">
+    <p><strong>Amazon SES is not active yet — running in local log mode.</strong></p>
+    <p class="small">Set both <code>AWS_REGION</code> (e.g. <code>us-east-1</code>) and <code>SES_FROM_EMAIL</code> in your Elastic Beanstalk environment properties to send real emails. Right now, confirmation emails are printed to the server log instead.</p>
+  </div>
+<% } %>
+
+<nav class="tabs" aria-label="Confirmation email template by inquiry type">
+  <a href="/admin/inquiry-emails?type=default" <%- isDefault ? 'aria-current="page"' : '' %>>Default email</a>
+  <% inquiryTypes.forEach(function (t) { var item = byKey[t]; %>
+    <a href="/admin/inquiry-emails?type=<%= t %>" <%- activeKey === t ? 'aria-current="page"' : '' %>>
+      <%= label('inquiry_type', t) %>
+      <% if (item && item.use_custom) { %> <span class="badge badge-info">Custom</span><% } %>
+    </a>
+  <% }) %>
+</nav>
+
+<div class="detail-grid">
+  <section class="card" aria-labelledby="template-heading">
+    <div class="row-between">
+      <h2 id="template-heading"><%= typeTitle %></h2>
+      <% if (activeTemplate.updated_at) { %>
+        <span class="small muted">Last saved <%= fmtDateTime(activeTemplate.updated_at) %><% if (activeTemplate.updated_by_name) { %> by <%= activeTemplate.updated_by_name %><% } %></span>
+      <% } %>
+    </div>
+
+    <% if (isDefault) { %>
+      <p class="small muted">Sent to every inquiry type that does not have custom wording turned on.</p>
+    <% } else { %>
+      <p class="small muted">Sent when a visitor selects <strong><%= label('inquiry_type', activeKey) %></strong> in the “I am…” dropdown on the Contact page.</p>
+    <% } %>
+
+    <form method="post" action="/admin/inquiry-emails/<%= activeKey %>" id="email-template-form" data-dirty>
+      <%- include('../partials/csrf') %>
+
+      <% if (!isDefault) { %>
+        <fieldset class="email-mode-group">
+          <legend>Which wording should <%= label('inquiry_type', activeKey) %> inquiries receive?</legend>
+          <label class="radio-row">
+            <input type="radio" name="mode" value="default" <%= !isCustom ? 'checked' : '' %> data-email-mode>
+            <span><strong>Use the Default email</strong><br><span class="small muted">Automatically matches whatever is saved on the “Default email” tab.</span></span>
+          </label>
+          <label class="radio-row">
+            <input type="radio" name="mode" value="custom" <%= isCustom ? 'checked' : '' %> data-email-mode>
+            <span><strong>Use custom wording for <%= label('inquiry_type', activeKey) %></strong><br><span class="small muted">Send a tailored subject and message only for this inquiry type.</span></span>
+          </label>
+        </fieldset>
+
+        <div class="live-value email-default-preview" data-default-preview <%= isCustom ? 'hidden' : '' %>>
+          <p class="small"><strong>Currently sending (from Default email):</strong></p>
+          <p class="small"><strong>Subject:</strong> <%= defaultTemplate.subject %></p>
+          <pre><%= defaultTemplate.body %></pre>
+        </div>
+      <% } %>
+
+      <div data-custom-fields>
+        <div class="field">
+          <label for="f-subject">Email subject <span class="req">*</span></label>
+          <input id="f-subject" name="subject" type="text" maxlength="<%= limits.subject %>" value="<%= activeTemplate.subject %>" required>
+        </div>
+
+        <div class="field">
+          <label for="f-body">Email body <span class="req">*</span></label>
+          <textarea id="f-body" name="body" rows="9" maxlength="<%= limits.body %>" required><%= activeTemplate.body %></textarea>
+          <span class="hint">Plain text email. Line breaks are preserved as written.</span>
+        </div>
+      </div>
+
+      <div class="row">
+        <button class="btn" type="submit" data-needs-change>Save changes</button>
+        <span class="small muted" data-dirty-note hidden>No unsaved changes.</span>
+      </div>
+    </form>
+
+    <% if (isDefault || isCustom) { %>
+      <form method="post" action="/admin/inquiry-emails/<%= activeKey %>/reset" class="email-reset-form">
+        <%- include('../partials/csrf') %>
+        <details class="discard-confirm">
+          <summary class="toggle-summary toggle-sm toggle-danger">
+            <span><%= isDefault ? 'Restore original wording…' : 'Reset to Default email…' %></span>
+          </summary>
+          <p class="small"><%= isDefault ? 'This replaces the Default email subject and body with the original Solomon Rise and Care wording.' : 'This turns off custom wording for ' + label('inquiry_type', activeKey) + ' and restores the Default email.' %></p>
+          <button class="btn btn-danger-solid btn-sm" type="submit">Yes, reset</button>
+        </details>
+      </form>
+    <% } %>
+  </section>
+
+  <aside class="stack">
+    <section class="card">
+      <h2 class="h3">Optional placeholders</h2>
+      <p class="small muted">Your default wording works as-is without placeholders. If you want to personalize an email, you can include any of these tokens in the subject or body:</p>
+      <dl class="email-placeholders">
+        <% placeholders.forEach(function (p) { %>
+          <div>
+            <dt><code><%= p.token %></code></dt>
+            <dd class="small muted"><%= p.description %></dd>
+          </div>
+        <% }) %>
+      </dl>
+    </section>
+
+    <section class="card">
+      <h2 class="h3">Summary across all inquiry types</h2>
+      <ul class="plain-list small">
+        <% inquiryTypes.forEach(function (t) { var item = byKey[t]; %>
+          <li class="row-between">
+            <a href="/admin/inquiry-emails?type=<%= t %>"><%= label('inquiry_type', t) %></a>
+            <% if (item && item.use_custom) { %>
+              <span class="badge badge-info">Custom</span>
+            <% } else { %>
+              <span class="badge">Default</span>
+            <% } %>
+          </li>
+        <% }) %>
+      </ul>
+    </section>
+  </aside>
+</div>
+<%- include('../partials/admin-bottom') %>

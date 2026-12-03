@@ -384,3 +384,13 @@ tr[hidden] { display: none !important; }
 .project-pin-new { display: block; width: 20px; height: 20px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--c-sunset); border: 3px solid var(--c-navy); box-shadow: 0 2px 6px rgba(0,0,0,.35); }
 .legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; background: var(--c-lagoon); vertical-align: 1px; }
 .dot-education { background: #6f9b70; } .dot-water-shelter { background: #2f6fa5; } .dot-jobs { background: var(--c-sunset); }
+
+/* Admin → Inquiry confirmation emails */
+.email-mode-group { border: 1px solid var(--c-line); border-radius: 4px; padding: var(--s-3) var(--s-4); margin: var(--s-3) 0; background: #fbfaf7; }
+.email-mode-group legend { font-weight: 700; padding: 0 var(--s-1); }
+.email-default-preview { background: var(--c-sand); border: 1px solid var(--c-line); border-radius: 4px; padding: var(--s-3) var(--s-4); margin-bottom: var(--s-4); }
+.email-default-preview pre { max-width: none; margin: var(--s-2) 0 0; }
+.email-reset-form { margin-top: var(--s-4); padding-top: var(--s-3); border-top: 1px solid var(--c-line); }
+.email-placeholders { display: grid; gap: var(--s-2); margin: 0; }
+.email-placeholders dt { font-weight: 600; }
+.email-placeholders dd { margin: 0; }

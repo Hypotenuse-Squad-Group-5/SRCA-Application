@@ -14,6 +14,7 @@ const map = require('../lib/map');
 const fx = require('../lib/fx');
 const photoStore = require('../lib/photoStore');
 const mailer = require('../lib/mailer');
+const inquiryEmails = require('../lib/inquiryEmails');
 const { getPublished, people, helpers: contentHelpers } = require('../lib/content');
 const fmt = require('../lib/format');
 const { GIVING_RANGES, COUNTRIES, US_STATES, LABELS } = fmt;
@@ -365,8 +366,13 @@ router.post('/contact', inquiryLimiter, async (req, res) => {
   // wait for them, and a mail problem is logged, never shown (lib/mailer.js).
   if (!triage.is_spam) {
     const appUrl = process.env.APP_URL || 'http://localhost:3000';
-    mailer.deliver({ to: v.email, subject: 'We received your message — Solomon Rise & Care',
-      text: `Hi ${v.full_name.split(' ')[0]},\n\nThank you for contacting Solomon Rise & Care. ${owner ? owner.full_name : 'Someone from our team'} will reply within ${replyDays} business days.\n\nRising Together, Caring Forever.` });
+    const confirmation = await inquiryEmails.buildConfirmationEmail({
+      inquiryType: v.inquiry_type,
+      fullName: v.full_name,
+      organization: v.is_individual ? '' : v.organization,
+      replyDays,
+    });
+    mailer.deliver({ to: v.email, subject: confirmation.subject, text: confirmation.text });
     // The suggested owner, or every admin if nobody was suggested.
     const alertTo = owner ? [owner] : staff.filter(s => s.role === 'admin');
     for (const s of alertTo) {

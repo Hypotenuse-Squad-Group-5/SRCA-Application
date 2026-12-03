@@ -34,6 +34,7 @@ router.get('/', async (req, res) => {
 });
 
 router.use('/inquiries', require('./inquiries'));
+router.use('/inquiry-emails', require('./inquiryEmails'));
 router.use('/entries', require('./entries'));
 router.use('/metrics', require('./metrics'));
 router.use('/content', require('./content'));
