@@ -1246,8 +1246,7 @@ a.feature-photo:hover img { transform: scale(1.03); }
 .about-story > h2:first-child { margin-top: 0; }
 .leadership-text { max-width: 760px; }
 
-/* Board and leadership: one card per person (initials, name, role, short bio).
-   Names come from Content → About; update 15 filled the empty template cards. */
+/* Board and leadership: simple placeholders until SR&C confirms profiles. */
 .leadership-profile-grid {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--s-4); margin: var(--s-5) 0 var(--s-6);
@@ -1266,17 +1265,6 @@ a.feature-photo:hover img { transform: scale(1.03); }
   margin: 0; color: var(--c-muted); font-size: .72rem;
   font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
 }
-/* Cards now hold a name, role and bio, so the initials sit at the top, not centred. */
-.leadership-profile-card { align-items: flex-start; }
-.leadership-template-note {
-  max-width: 760px; margin: var(--s-5) 0 var(--s-3); padding: var(--s-3) var(--s-4);
-  border-left: 3px solid var(--c-gold, #c49a42); background: var(--c-sand, #f4efe2);
-  color: var(--c-navy-ink); font-size: .94rem;
-}
-.leadership-template-note + .leadership-profile-grid { margin-top: 0; }
-.leadership-profile-card h3 { margin: 0; font-size: 1.1rem; }
-.leadership-profile-role { margin: .2rem 0 .65rem; color: var(--c-lagoon, #1d4f91); font-weight: 600; }
-.leadership-profile-card p:last-child { margin-bottom: 0; color: var(--c-muted); font-size: .9rem; }
 @media (max-width: 760px) {
   .leadership-profile-grid { grid-template-columns: 1fr; }
 }
