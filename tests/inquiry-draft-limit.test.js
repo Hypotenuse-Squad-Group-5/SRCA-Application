@@ -21,3 +21,13 @@ test('disabled AI does not reserve an attempt; provider failure preserves the ol
   process.env.AI_MODE='off';await assert.rejects(drafts.generate({inquiry_id:3}),ai.AiUnavailable);assert.equal(reservations,0);
   process.env.AI_MODE='gemini';ai.draftReply=async()=>{throw new ai.AiUnavailable()};await assert.rejects(drafts.generate({inquiry_id:3}),ai.AiUnavailable);assert.equal(reservations,1);assert.equal(saves,0);
 });
+
+test('revision preferences and unsaved text reach generation and consume the existing allowance', async () => {
+  process.env.AI_MODE='gemini'; let received, saved;
+  db.one=async()=>({ai_reply_generation_count:2});
+  db.query=async(sql,params)=>{saved=params};
+  ai.draftReply=async(inq, owner, options)=>{received=options;return 'Revised draft';};
+  const options={style:'shorter',request:'Keep the question',currentDraft:'Unsaved edit'};
+  const result=await drafts.generate({inquiry_id:7},'Staff',options);
+  assert.deepEqual(received,options);assert.deepEqual(saved,[7,'Revised draft']);assert.equal(result.count,2);
+});

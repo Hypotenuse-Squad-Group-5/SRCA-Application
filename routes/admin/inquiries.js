@@ -5,6 +5,8 @@ const express = require('express');
 const db = require('../../lib/db');
 const ai = require('../../lib/ai');
 const inquiryDrafts = require('../../lib/inquiryDrafts');
+const privacy = require('../../lib/aiPrivacy');
+const owners = require('../../lib/inquiryOwners');
 const audit = require('../../lib/audit');
 const flash = require('../../lib/flash');
 const { can } = require('../../lib/auth');
@@ -46,7 +48,8 @@ async function listInquiries(q, me) {
   else if (q.owner === 'me') add('i.owner_id = ?', Number(me));
   else if (/^\d+$/.test(q.owner || '')) add('i.owner_id = ?', Number(q.owner));
   if (q.spam === 'only') where.push('i.triage_is_spam');
-  else if (q.spam !== 'show') where.push('NOT COALESCE(i.triage_is_spam, false)');
+  else if (q.spam === 'review') where.push('COALESCE(i.triage_is_spam, false) AND NOT COALESCE(i.triage_by_staff, false)');
+  else if (q.spam !== 'show') where.push('NOT (COALESCE(i.triage_is_spam, false) AND COALESCE(i.triage_by_staff, false))');
   // Received-date range, in Honiara time (where SR&C works).
   if (DATE_RE.test(q.from || '')) add(`(i.created_at AT TIME ZONE 'Pacific/Guadalcanal')::date >= ?`, q.from);
   if (DATE_RE.test(q.to || '')) add(`(i.created_at AT TIME ZONE 'Pacific/Guadalcanal')::date <= ?`, q.to);
@@ -73,7 +76,7 @@ async function listInquiries(q, me) {
 
 const lookups = async () => ({
   pillars: await db.many('SELECT pillar_id, short_name, slug FROM pillars WHERE is_active ORDER BY sort_order'),
-  staff: await db.many("SELECT user_id, full_name, role FROM staff_users WHERE is_active AND role <> 'field' ORDER BY full_name"),
+  staff: await db.many("SELECT user_id, full_name, role FROM staff_users WHERE is_active AND role IN ('admin','editor') ORDER BY full_name"),
 });
 
 // C2 — list with filters
@@ -90,20 +93,19 @@ router.post('/bulk', editorOnly, async (req, res) => {
   const back = '/admin/inquiries' + (String(req.body.back || '').startsWith('?') ? req.body.back : '');
   const action = req.body.action;
   if (!ids.length) { flash(req, 'Tick at least one inquiry first.', 'warn'); return res.redirect(back); }
-  if (action === 'assign' && req.body.owner_id &&
-      !(await db.one("SELECT 1 FROM staff_users WHERE user_id = $1 AND is_active AND role <> 'field'", [Number(req.body.owner_id)]))) {
-    flash(req, 'That person can\'t own inquiries.', 'bad');
-    return res.redirect(back);
-  }
-  let changed = 0;
+  let changed = 0, unavailable = 0;
   for (const id of ids) {
-    const cur = await db.one('SELECT inquiry_id, status, owner_id, triage_is_spam FROM inquiries WHERE inquiry_id = $1', [id]);
+    const cur = await db.one('SELECT inquiry_id, status, owner_id, triage_is_spam, triage_by_staff FROM inquiries WHERE inquiry_id = $1', [id]);
     if (!cur) continue;
     if (action === 'assign') {
-      const owner = req.body.owner_id ? Number(req.body.owner_id) : null;
-      if (cur.owner_id === owner) continue;
-      await db.query('UPDATE inquiries SET owner_id = $2 WHERE inquiry_id = $1', [id, owner]);
-      await audit(req, 'inquiry.update', 'inquiry', id, { via: 'bulk', before: { owner_id: cur.owner_id }, after: { owner_id: owner } });
+      try {
+        const result = await owners.assign({ inquiryId: id, ownerId: req.body.owner_id ? Number(req.body.owner_id) : null, actorId: req.session.user.user_id });
+        if (!result.changed) continue;
+        await audit(req, 'inquiry.update', 'inquiry', id, { via: 'bulk', ...result });
+      } catch (err) {
+        if (!(err instanceof owners.OwnerUnavailable)) throw err;
+        unavailable++; continue;
+      }
     } else if (action === 'status') {
       const status = req.body.status;
       if (!STATUSES.includes(status) || cur.status === status) continue;
@@ -111,7 +113,7 @@ router.post('/bulk', editorOnly, async (req, res) => {
       await audit(req, 'inquiry.update', 'inquiry', id, { via: 'bulk', before: { status: cur.status }, after: { status } });
     } else if (action === 'spam' || action === 'not_spam') {
       const spam = action === 'spam';
-      if (Boolean(cur.triage_is_spam) === spam) continue;
+      if (Boolean(cur.triage_is_spam) === spam && cur.triage_by_staff) continue;
       await db.query('UPDATE inquiries SET triage_is_spam = $2, triage_by_staff = TRUE WHERE inquiry_id = $1', [id, spam]);
       await db.query('INSERT INTO ai_overrides (inquiry_id, field_name, ai_value, staff_value, user_id) VALUES ($1,$2,$3,$4,$5)',
         [id, 'spam', cur.triage_is_spam == null ? null : String(cur.triage_is_spam), String(spam), req.session.user.user_id]);
@@ -123,8 +125,8 @@ router.post('/bulk', editorOnly, async (req, res) => {
     changed++;
   }
   const what = { assign: 'Owner updated', status: 'Status updated', spam: 'Marked as spam', not_spam: 'Marked as not spam' }[action];
-  const same = ids.length - changed;
-  flash(req, `${what} on ${changed} inquir${changed === 1 ? 'y' : 'ies'}.` + (same ? ` ${same} already had that value.` : ''));
+  const same = ids.length - changed - unavailable;
+  flash(req, `${what} on ${changed} inquir${changed === 1 ? 'y' : 'ies'}.` + (same ? ` ${same} already had that value.` : '') + (unavailable ? ` ${unavailable} skipped because the owner was invalid or unavailable.` : ''));
   res.redirect(back);
 });
 
@@ -162,10 +164,13 @@ router.get('/:id', async (req, res) => {
 
   // AI draft reply: generated on first view and stored, so it isn't re-billed every visit.
   let aiAvailable = true;
-  let draft = inq.ai_draft_reply;
+  const savedEdit = req.session.emailDraftEdit;
+  const revisionState = savedEdit && savedEdit.inquiryId === inq.inquiry_id ? savedEdit : null;
+  if (revisionState) delete req.session.emailDraftEdit;
+  let draft = revisionState ? revisionState.currentDraft : inq.ai_draft_reply;
   try {
-    if (!draft && !inq.triage_is_spam && can.edit(req.session.user) && inq.ai_reply_generation_count < inquiryDrafts.LIMIT) {
-      const generated = await inquiryDrafts.generate({ ...inq, pillars: pillarsChosen.map(p => p.short_name), support_types: supports.map(s => s.support_type) }, inq.owner_name || req.session.user.full_name);
+    if (!draft && !revisionState && !(inq.triage_is_spam && inq.triage_by_staff) && can.edit(req.session.user) && inq.ai_reply_generation_count < inquiryDrafts.LIMIT) {
+      const generated = await inquiryDrafts.generate({ ...inq, pillars: pillarsChosen.map(p => p.short_name), support_types: supports.map(s => s.support_type) }, inq.owner_name || req.session.user.full_name, { privacyReviewed: true, reviewedSummary: privacy.fromSession(req.session, inq) });
       draft = generated.draft;
       inq.ai_reply_generation_count = generated.count;
     }
@@ -176,8 +181,8 @@ router.get('/:id', async (req, res) => {
     else throw err;
   }
   res.render('admin/inquiry', {
-    title: `Inquiry from ${inq.full_name}`, inq, pillarsChosen, supports, notes, extras, history, overrides, draft, aiAvailable,
-    STATUSES, TYPES, ...(await lookups()),
+    title: `Inquiry from ${inq.full_name}`, inq, pillarsChosen, supports, notes, extras, history, overrides, draft, aiAvailable, revisionState,
+    STATUSES, TYPES, aiSafeSummary: privacy.fromSession(req.session, inq), ...(await lookups()),
   });
 });
 
@@ -187,12 +192,15 @@ const back = (req, res) => res.redirect(`/admin/inquiries/${req.params.id}`);
 // only the explicit /responded action records first_response_at.
 router.post('/:id/status', editorOnly, async (req, res) => {
   const id = Number(req.params.id);
-  const before = await db.one('SELECT status, owner_id FROM inquiries WHERE inquiry_id = $1', [id]);
-  const status = STATUSES.includes(req.body.status) ? req.body.status : before.status;
-  const owner = req.body.owner_id ? Number(req.body.owner_id) : null;
-  await db.query('UPDATE inquiries SET status = $2::varchar, owner_id = $3 WHERE inquiry_id = $1', [id, status, owner]);
-  await audit(req, 'inquiry.update', 'inquiry', id, { before, after: { status, owner_id: owner } });
-  flash(req, 'Inquiry updated.');
+  try {
+    const result = await owners.assign({ inquiryId: id, ownerId: req.body.owner_id ? Number(req.body.owner_id) : null,
+      status: STATUSES.includes(req.body.status) ? req.body.status : undefined, actorId: req.session.user.user_id });
+    if (result.changed) await audit(req, 'inquiry.update', 'inquiry', id, result);
+    flash(req, result.changed ? 'Inquiry updated. Owner decisions are recorded against the AI suggestion.' : 'No changes.');
+  } catch (err) {
+    if (!(err instanceof owners.OwnerUnavailable)) throw err;
+    flash(req, err.message, 'warn');
+  }
   back(req, res);
 });
 
@@ -212,6 +220,12 @@ router.post('/:id/triage', editorOnly, async (req, res) => {
     await db.query('INSERT INTO ai_overrides (inquiry_id, field_name, ai_value, staff_value, user_id) VALUES ($1,$2,$3,$4,$5)',
       [id, map[k], cur[k] == null ? null : String(cur[k]), next[k] == null ? null : String(next[k]), req.session.user.user_id]);
   }
+  const confirmSpam = next.triage_is_spam && !cur.triage_by_staff;
+  if (confirmSpam && !changed.includes('triage_is_spam')) {
+    changed.push('triage_is_spam');
+    await db.query('INSERT INTO ai_overrides (inquiry_id, field_name, ai_value, staff_value, user_id) VALUES ($1,$2,$3,$4,$5)',
+      [id, 'spam', String(cur.triage_is_spam), 'true', req.session.user.user_id]);
+  }
   if (changed.length) {
     await db.query(`UPDATE inquiries SET triage_type=$2, triage_pillar_id=$3, triage_value=$4, triage_is_spam=$5, triage_by_staff=TRUE WHERE inquiry_id=$1`,
       [id, next.triage_type, next.triage_pillar_id, next.triage_value, next.triage_is_spam]);
@@ -224,9 +238,14 @@ router.post('/:id/triage', editorOnly, async (req, res) => {
 // Accept the AI's suggested owner in one click.
 router.post('/:id/accept-owner', editorOnly, async (req, res) => {
   const id = Number(req.params.id);
-  await db.query('UPDATE inquiries SET owner_id = suggested_owner_id WHERE inquiry_id = $1 AND suggested_owner_id IS NOT NULL', [id]);
-  await audit(req, 'inquiry.accept_ai_owner', 'inquiry', id);
-  flash(req, 'Suggested owner assigned.');
+  try {
+    const result = await owners.assign({ inquiryId: id, actorId: req.session.user.user_id, acceptSuggested: true });
+    if (result.changed) await audit(req, 'inquiry.accept_ai_owner', 'inquiry', id, result);
+    flash(req, result.changed ? 'Suggested owner assigned.' : 'That owner is already assigned.');
+  } catch (err) {
+    if (!(err instanceof owners.OwnerUnavailable)) throw err;
+    flash(req, err.message, 'warn');
+  }
   back(req, res);
 });
 
@@ -242,21 +261,79 @@ router.post('/:id/responded', editorOnly, async (req, res) => {
   back(req, res);
 });
 
+// Staff may supply a separate safe summary; raw inquiry text is never
+// auto-forwarded, and existing human triage decisions are not overwritten.
+router.post('/:id/retriage', editorOnly, async (req, res) => {
+  const id = Number(req.params.id);
+  const [inq] = await listInquiries({ spam: 'show' }, req.session.user.user_id).then(list => list.filter(i => i.inquiry_id === id));
+  if (!inq) return res.status(404).render('public/error', { title: 'Not found', message: 'No such inquiry.' });
+  if (inq.triage_by_staff) { flash(req, 'Staff triage decisions are preserved. You can edit them manually.', 'warn'); return back(req, res); }
+  let reviewed;
+  try { reviewed = privacy.reviewed(req.body, inq); }
+  catch (err) { flash(req, err.message, 'warn'); return back(req, res); }
+  req.session.aiReviewedInquiry = privacy.forSession(reviewed, inq);
+  try {
+    const [pillars, staff, chosen, supports, prior] = await Promise.all([
+      db.many('SELECT pillar_id, name, slug FROM pillars WHERE is_active ORDER BY sort_order'),
+      db.many("SELECT user_id, role, job_title FROM staff_users WHERE is_active AND role IN ('admin','editor')"),
+      db.many('SELECT pillar_id FROM inquiry_pillars WHERE inquiry_id = $1', [id]),
+      db.many('SELECT support_type FROM inquiry_support_types WHERE inquiry_id = $1', [id]),
+      db.many(`SELECT owner_id, inquiry_type FROM (
+        SELECT DISTINCT ON (i.owner_id) i.owner_id, i.inquiry_type, i.created_at, i.inquiry_id
+        FROM inquiries i JOIN staff_users u ON u.user_id = i.owner_id
+        WHERE i.contact_id = $1 AND i.inquiry_id < $2 AND NOT COALESCE(i.triage_is_spam, false)
+          AND u.is_active AND u.role IN ('admin','editor')
+        ORDER BY i.owner_id, i.created_at DESC, i.inquiry_id DESC
+      ) recent ORDER BY created_at DESC, inquiry_id DESC LIMIT 5`, [inq.contact_id, id]),
+    ]);
+    const sd = inq.submitted_details || {};
+    const result = await ai.triage({ ...inq, pillars: chosen.map(p => p.pillar_id), support_types: supports.map(s => s.support_type),
+      allocation_percentages: sd.allocation_percentages, is_individual: Object.hasOwn(sd, 'organization') ? sd.organization === null : undefined }, pillars, staff, prior, reviewed);
+    const saved = await db.query(`UPDATE inquiries SET triage_type=$2, triage_pillar_id=$3, triage_value=$4,
+      triage_is_spam=$5, suggested_owner_id=$6 WHERE inquiry_id=$1 AND NOT COALESCE(triage_by_staff, false)`,
+      [id, result.type, result.pillar_id, result.value, result.is_spam, result.owner_id]);
+    await audit(req, 'inquiry.ai_retriage', 'inquiry', id, { privacyReviewed: true, summaryChars: reviewed.reviewedSummary.length, applied: saved.rowCount !== 0 });
+    flash(req, saved.rowCount === 0 ? 'Staff changes arrived during generation and were preserved.' : 'AI suggestions refreshed using the reviewed summary. Existing owner assignment was not changed.');
+  } catch (err) {
+    if (!(err instanceof ai.AiUnavailable)) throw err;
+    flash(req, 'AI unavailable or the input/output needs review. Existing suggestions are preserved.', 'warn');
+  }
+  back(req, res);
+});
+
 router.post('/:id/regenerate', editorOnly, async (req, res) => {
   const id = Number(req.params.id);
   const [inq] = await listInquiries({ spam: 'show' }, req.session.user.user_id).then(list => list.filter(i => i.inquiry_id === id));
   if (!inq) return res.status(404).render('public/error', { title: 'Not found', message: 'No such inquiry.' });
-  if (inq.triage_is_spam) { flash(req, 'Drafts are unavailable for inquiries marked as spam.', 'warn'); return back(req, res); }
+  if (inq.triage_is_spam && inq.triage_by_staff) { flash(req, 'Drafts are unavailable for inquiries marked as spam.', 'warn'); return back(req, res); }
+  let revision;
   try {
     const [supports, pillarsChosen] = await Promise.all([
       db.many('SELECT support_type FROM inquiry_support_types WHERE inquiry_id = $1', [id]),
       db.many('SELECT p.short_name FROM inquiry_pillars ip JOIN pillars p USING (pillar_id) WHERE ip.inquiry_id = $1 ORDER BY p.sort_order', [id]),
     ]);
-    await inquiryDrafts.generate({ ...inq, pillars: pillarsChosen.map(p => p.short_name), support_types: supports.map(s => s.support_type) }, inq.owner_name || req.session.user.full_name);
+    try {
+      revision = { ...privacy.reviewed(req.body, inq, true), style: String(req.body.revision_style || '') };
+    } catch (err) {
+      req.session.emailDraftEdit = { inquiryId: id, currentDraft: String(req.body.reply ?? inq.ai_draft_reply ?? '').slice(0, 10000),
+        request: String(req.body.revision_request || '').slice(0, 1000), style: String(req.body.revision_style || '') };
+      flash(req, err.message, 'warn'); return back(req, res);
+    }
+    req.session.aiReviewedInquiry = privacy.forSession(revision, inq);
+    if (revision.request.length > 1000 || revision.currentDraft.length > 10000
+      || !['', 'shorter', 'more_formal', 'ask_timeline'].includes(revision.style)) {
+      flash(req, 'Choose a revision option and keep instructions under 1,000 characters and the draft under 10,000.', 'warn');
+      return back(req, res);
+    }
+    await inquiryDrafts.generate({ ...inq, pillars: pillarsChosen.map(p => p.short_name), support_types: supports.map(s => s.support_type) }, inq.owner_name || req.session.user.full_name, revision);
+    delete req.session.emailDraftEdit;
     flash(req, 'New draft generated. Review it before sending.');
   } catch (err) {
+    if (revision && (err instanceof inquiryDrafts.DraftLimitReached || err instanceof ai.AiUnavailable)) {
+      req.session.emailDraftEdit = { inquiryId: id, ...revision };
+    }
     if (err instanceof inquiryDrafts.DraftLimitReached) flash(req, 'This inquiry has reached its limit of 3 AI reply generations. You can still edit the saved reply.', 'warn');
-    else if (err instanceof ai.AiUnavailable) flash(req, 'Could not generate a new draft. Your previous saved draft is still available.', 'warn');
+    else if (err instanceof ai.AiUnavailable) flash(req, 'Could not generate a new draft. Your edited draft has been kept below.', 'warn');
     else throw err;
   }
   back(req, res);

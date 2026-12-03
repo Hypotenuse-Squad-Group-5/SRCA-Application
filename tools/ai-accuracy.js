@@ -32,7 +32,7 @@ const yes = v => /^(y|yes|true|1)$/i.test(String(v || '').trim());
 (async () => {
   const rows = parse(fs.readFileSync(file), { columns: true, skip_empty_lines: true, trim: true, bom: true });
   const pillars = await db.many('SELECT pillar_id, name, short_name, slug FROM pillars WHERE is_active ORDER BY sort_order');
-  const staff = await db.many("SELECT user_id, username, full_name, role FROM staff_users WHERE is_active AND role IN ('admin','editor')");
+  const staff = await db.many("SELECT user_id, username, full_name, role, job_title FROM staff_users WHERE is_active AND role IN ('admin','editor')");
   const slugOf = id => (pillars.find(p => p.pillar_id === id) || {}).slug || 'none';
   const mode = process.env.AI_MODE || 'mock';
   console.log(`Running ${rows.length} inquiries in AI_MODE=${mode}${mode === 'gemini' ? ` (${process.env.GEMINI_MODEL || 'default model'})` : ''}…\n`);

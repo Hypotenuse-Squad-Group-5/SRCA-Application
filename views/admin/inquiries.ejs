@@ -14,6 +14,7 @@
     ['Unassigned', { status: 'open', owner: 'none' }],
     ['Overdue', { overdue: '1' }],
     ['New', { status: 'new' }],
+    ['Spam review', { spam: 'review' }],
   ];
   var viewQs = function (v) { return '?' + new URLSearchParams(v).toString(); };
   var isView = function (v) {
@@ -57,7 +58,7 @@
   <div class="field"><label for="f-from">Received from</label><input id="f-from" type="date" name="from" value="<%= q.from || '' %>"></div>
   <div class="field"><label for="f-to">to</label><input id="f-to" type="date" name="to" value="<%= q.to || '' %>"></div>
   <div class="field"><label for="f-spam">Spam</label><select id="f-spam" name="spam">
-    <option value="">Hide spam</option><option value="show" <%= q.spam === 'show' ? 'selected' : '' %>>Show spam</option><option value="only" <%= q.spam === 'only' ? 'selected' : '' %>>Only spam</option></select></div>
+    <option value="">Hide staff-confirmed spam</option><option value="review" <%= q.spam === 'review' ? 'selected' : '' %>>AI spam suggestions</option><option value="show" <%= q.spam === 'show' ? 'selected' : '' %>>Show spam</option><option value="only" <%= q.spam === 'only' ? 'selected' : '' %>>Only spam</option></select></div>
   <label class="check"><input type="checkbox" name="overdue" value="1" <%= q.overdue === '1' ? 'checked' : '' %>> <span>Overdue only</span></label>
   <% if (q.sort) { %><input type="hidden" name="sort" value="<%= sort %>"><input type="hidden" name="dir" value="<%= dir %>"><% } %>
   <div class="row"><button class="btn btn-sm" type="submit">Filter</button><a class="btn btn-ghost btn-sm" href="/admin/inquiries">Clear</a></div>
@@ -104,7 +105,7 @@
         <td><%= i.owner_name || '' %><% if (!i.owner_name && i.suggested_owner_name) { %><span class="small muted">✦ <%= i.suggested_owner_name %>?</span><% } %><% if (!i.owner_name && !i.suggested_owner_name) { %><span class="small muted">Unassigned</span><% } %></td>
         <td>
           <% if (i.overdue) { %><span class="badge badge-bad"><span aria-hidden="true">!</span> Overdue</span><% } %>
-          <% if (i.triage_is_spam) { %><span class="badge badge-warn"><span aria-hidden="true">⚑</span> Spam?</span><% } %>
+          <% if (i.triage_is_spam) { %><span class="badge badge-warn"><span aria-hidden="true">⚑</span> <%= i.triage_by_staff ? 'Spam (confirmed)' : 'Possible spam · review' %></span><% } %>
         </td>
       </tr>
     <% }) %>

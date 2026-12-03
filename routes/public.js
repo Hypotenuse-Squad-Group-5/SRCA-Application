@@ -10,6 +10,7 @@ const fs = require('fs');
 const rateLimit = require('express-rate-limit');
 const db = require('../lib/db');
 const ai = require('../lib/ai');
+const aiPrivacy = require('../lib/aiPrivacy');
 const map = require('../lib/map');
 const fx = require('../lib/fx');
 const photoStore = require('../lib/photoStore');
@@ -28,6 +29,7 @@ const isStaff = req => ['admin', 'editor', 'viewer'].includes(req.session.user?.
 router.use(async (req, res, next) => {
   if (req.path.startsWith('/media/')) return next();
   res.locals.webFont = true;
+  res.locals.aiPrivacyPolicy = aiPrivacy.policyBody;
   res.locals.contentHelpers = contentHelpers;
   res.locals.PHOTOS = PHOTOS;
   res.locals.PILLAR_PHOTO = PILLAR_PHOTO;
@@ -320,7 +322,7 @@ router.post('/contact', inquiryLimiter, async (req, res) => {
     return res.status(400).render('public/contact', { title: 'Contact us', pillars, values: v, errors: e, TYPES, SUPPORT, GIVING_RANGES, COUNTRIES, US_STATES, LIMITS, page: await getPublished('contact') });
   }
 
-  const staff = await db.many("SELECT user_id, full_name, role, email FROM staff_users WHERE is_active AND role IN ('admin','editor')");
+  const staff = await db.many("SELECT user_id, full_name, role, email, job_title FROM staff_users WHERE is_active AND role IN ('admin','editor')");
   let triage = { type: null, pillar_id: null, value: null, is_spam: null, owner_id: null };
 
   const inquiryId = await db.tx(async c => {
@@ -354,7 +356,19 @@ router.post('/contact', inquiryLimiter, async (req, res) => {
 
   // Preserve the inquiry even if AI is disabled, slow, or unavailable.
   try {
-    triage = await ai.triage({ ...v }, pillars, staff);
+    // Only actual owners of earlier inquiries for this email-matched contact.
+    // Keep the most recent relationship per eligible owner; no old messages
+    // or contact identifiers are sent to the AI provider.
+    const previousOwners = await db.many(`
+      SELECT owner_id, inquiry_type FROM (
+        SELECT DISTINCT ON (i.owner_id) i.owner_id, i.inquiry_type, i.created_at, i.inquiry_id
+        FROM inquiries i JOIN staff_users u ON u.user_id = i.owner_id
+        WHERE i.contact_id = (SELECT contact_id FROM inquiries WHERE inquiry_id = $1)
+          AND i.inquiry_id < $1 AND NOT COALESCE(i.triage_is_spam, false)
+          AND u.is_active AND u.role IN ('admin','editor')
+        ORDER BY i.owner_id, i.created_at DESC, i.inquiry_id DESC
+      ) recent ORDER BY created_at DESC, inquiry_id DESC LIMIT 5`, [inquiryId]);
+    triage = await ai.triage({ ...v }, pillars, staff, previousOwners);
     await db.query(`UPDATE inquiries SET triage_type=$2, triage_pillar_id=$3, triage_value=$4,
       triage_is_spam=$5, suggested_owner_id=$6 WHERE inquiry_id=$1 AND NOT COALESCE(triage_by_staff, false)`,
       [inquiryId, triage.type, triage.pillar_id, triage.value, triage.is_spam, triage.owner_id]);
@@ -366,21 +380,21 @@ router.post('/contact', inquiryLimiter, async (req, res) => {
   const replyDays = res.locals.footer.replyDays;
   // Emails go out in the background: the visitor's thank-you page doesn't
   // wait for them, and a mail problem is logged, never shown (lib/mailer.js).
-  if (!triage.is_spam) {
-    const appUrl = process.env.APP_URL || 'http://localhost:3000';
-    const confirmation = await inquiryEmails.buildConfirmationEmail({
-      inquiryType: v.inquiry_type,
-      fullName: v.full_name,
-      organization: v.is_individual ? '' : v.organization,
-      replyDays,
-    });
-    mailer.deliver({ to: v.email, subject: confirmation.subject, text: confirmation.text });
-    // The suggested owner, or every admin if nobody was suggested.
-    const alertTo = owner ? [owner] : staff.filter(s => s.role === 'admin');
-    for (const s of alertTo) {
-      mailer.deliver({ to: s.email, subject: `New ${v.inquiry_type} inquiry #${inquiryId}${owner ? ' (suggested for you)' : ''}`,
-        text: `Hi ${s.full_name.split(' ')[0]},\n\nA new ${v.inquiry_type} inquiry came in from ${v.full_name}.\nOpen it: ${appUrl}/admin/inquiries/${inquiryId}\n\nPlease reply within ${replyDays} business days.` });
-    }
+  // AI spam is a review suggestion; validation/honeypot/rate limits remain enforced.
+  const appUrl = process.env.APP_URL || 'http://localhost:3000';
+  const confirmation = await inquiryEmails.buildConfirmationEmail({
+    inquiryType: v.inquiry_type,
+    fullName: v.full_name,
+    organization: v.is_individual ? '' : v.organization,
+    replyDays,
+  });
+  mailer.deliver({ to: v.email, subject: confirmation.subject, text: confirmation.text });
+  // The suggested owner, or every admin if nobody was suggested.
+  const alertTo = triage.is_spam ? staff.filter(s => s.role === 'admin')
+    : owner ? [owner] : staff.filter(s => s.role === 'admin');
+  for (const s of alertTo) {
+    mailer.deliver({ to: s.email, subject: `${triage.is_spam ? '[Spam review] ' : ''}New ${v.inquiry_type} inquiry #${inquiryId}${owner ? ' (suggested for you)' : ''}`,
+      text: `Hi ${s.full_name.split(' ')[0]},\n\nA new ${v.inquiry_type} inquiry came in from ${v.full_name}.\nOpen it: ${appUrl}/admin/inquiries/${inquiryId}\n\nPlease reply within ${replyDays} business days.` });
   }
   res.render('public/contact-thanks', { title: 'Thank you', owner, replyDays, type: v.inquiry_type, page: await getPublished('contact') });
 });

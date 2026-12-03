@@ -1,39 +1,48 @@
 <%- include('../partials/admin-top', { title }) %>
-<div class="page-head"><h1><span aria-hidden="true">✦</span> AI donor update</h1>
-<p class="muted">AI drafts an update from approved field entries. You check and edit it, then export it to your email tool. Nothing is sent from here.</p></div>
-
-<form method="post" action="/admin/ai-update" class="card filters">
+<div class="page-head"><h1>AI donor update</h1>
+<p class="muted">Build an update from approved reports. AI helps with the opening; figures and references come directly from the records. Nothing is sent from here.</p></div>
+<% if (error) { %><div class="alert alert-warn" role="status"><%= error %></div><% } %>
+<form method="post" action="/admin/ai-update" class="card" id="donor-update-form">
   <%- include('../partials/csrf') %>
-  <div class="field"><label for="from">From</label><input id="from" name="from" type="date" value="<%= period.from %>" required></div>
-  <div class="field"><label for="to">To</label><input id="to" name="to" type="date" value="<%= period.to %>" required></div>
-  <div><button class="btn btn-sm" type="submit">Draft update</button></div>
+  <div class="form-2">
+    <div class="field"><label for="from">From</label><input id="from" name="from" type="date" value="<%= period.from %>" required></div>
+    <div class="field"><label for="to">To</label><input id="to" name="to" type="date" value="<%= period.to %>" required></div>
+    <div class="field"><label for="audience">Audience</label><select id="audience" name="audience">
+      <% [['supporters','General supporters'],['prospective','Prospective donors'],['internal','Internal briefing']].forEach(function (a) { %><option value="<%= a[0] %>" <%= settings.audience === a[0] ? 'selected' : '' %>><%= a[1] %></option><% }) %>
+    </select></div>
+    <div class="field"><label for="length">Report detail</label><select id="length" name="length">
+      <option value="detailed" <%= settings.length === 'detailed' ? 'selected' : '' %>>Detailed: every report</option>
+      <option value="short" <%= settings.length === 'short' ? 'selected' : '' %>>Compact: latest business snapshots</option>
+    </select></div>
+    <div class="field"><label for="style">Opening style</label><select id="style" name="style">
+      <% [['neutral','Neutral'],['warmer','Warmer'],['formal','More formal']].forEach(function (a) { %><option value="<%= a[0] %>" <%= settings.style === a[0] ? 'selected' : '' %>><%= a[1] %></option><% }) %>
+    </select></div>
+  </div>
+  <% var stories = sources.filter(function (s) { return s.story_text; }); %>
+  <% if (stories.length) { %><fieldset class="field"><legend>Optional consented stories (up to three)</legend>
+    <p class="hint">Selected quotations are added locally, never sent to AI. Review names and consent before export. The ten most recent eligible excerpts are available, up to 1,500 characters each; narrow the dates for other stories. Selection changes apply when generating a new report.</p>
+    <% stories.forEach(function (s) { %><label class="check"><input type="checkbox" name="story_ids" value="<%= s.entry_id %>" <%= settings.storyIds.includes(s.entry_id) ? 'checked' : '' %>><span><%= s.project_name %> · <%= s.entry_date_fmt %> [E-<%= s.entry_id %>]</span></label>
+      <details><summary>Read the consented story</summary><p><%= s.story_text %></p></details><% }) %>
+  </fieldset><% } %>
+  <button class="btn btn-sm" name="action" value="generate" type="submit">Generate new report</button>
+  <p class="hint">Generating replaces the editor text below. Up to 500 approved reports per period; narrow the dates for larger reports. Compact reports retain each latest business metric’s date and reference.</p>
+  <% if (draft !== null) { %>
+    <div class="field"><label for="text">Working draft</label><textarea id="text" name="text" rows="24" maxlength="60000"><%= draft %></textarea></div>
+    <p class="hint">Save your changes before leaving. Working drafts last for this signed-in session; they are not permanent version history. AI revisions change only the opening and preserve your edited body.</p>
+    <div class="row">
+      <button class="btn btn-secondary btn-sm" name="action" value="save" type="submit">Save working draft</button>
+      <button class="btn btn-secondary btn-sm" name="action" value="revise" type="submit">Revise opening with AI</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-copy="text">Copy text</button>
+    </div>
+    <label class="check"><input type="checkbox" name="reviewed" value="yes"><span>I reviewed the figures, sources, wording, and any selected stories for external sharing.</span></label>
+    <button class="btn btn-sm" type="submit" formaction="/admin/ai-update/export">Export reviewed text</button>
+  <% } %>
 </form>
-
-<% if (error) { %><div class="alert alert-warn" role="alert"><%= error %></div><% } %>
-
-<% if (!aiAvailable && !error) { %>
-  <div class="alert alert-warn" role="status"><strong>AI unavailable.</strong> The AI service isn't responding. The <%= sources.length %> approved entries for this period are listed below — you can write the update yourself.</div>
-<% } %>
-
-<% if (draft !== null || !aiAvailable) { %>
-<div class="detail-grid">
-  <form method="post" action="/admin/ai-update/export" class="card">
-    <%- include('../partials/csrf') %>
-    <div class="field"><label for="text">Draft (edit freely)</label>
-      <textarea id="text" name="text" rows="22"><%= draft || '' %></textarea></div>
-    <div class="row"><button class="btn" type="submit">Export as text file</button><button class="btn btn-ghost btn-sm" type="button" data-copy="text">Copy</button></div>
-  </form>
-  <section class="card" aria-labelledby="src-h">
-    <h2 id="src-h">Sources</h2>
-    <p class="small muted">Every figure in the draft points to one of these approved entries.</p>
-    <ul class="plain-list">
-      <% sources.forEach(function (s) { %>
-        <li><a href="/admin/entries/<%= s.entry_id %>" target="_blank" rel="noopener">[E-<%= s.entry_id %>]</a> <%= s.project_name %> · <%= s.entry_date_fmt %>
-          <span class="small muted">· <%= [s.people_served != null ? s.people_served + ' people' : '', s.employees != null ? s.employees + ' employed' : ''].filter(Boolean).join(', ') || label('entry_type', s.entry_type) %></span></li>
-      <% }) %>
-      <% if (!sources.length) { %><li class="muted">No approved entries in this period.</li><% } %>
-    </ul>
-  </section>
-</div>
-<% } %>
-<%- include('../partials/admin-bottom', { scripts: ['admin'] }) %>
+<section class="card" aria-labelledby="src-h">
+  <h2 id="src-h">Source reports</h2>
+  <p class="small muted">Check each cited entry before sharing. Counts are reported activity, not verified unique beneficiaries. AI receives no raw names, notes, photos, story text or edited draft.</p>
+  <ul class="plain-list"><% sources.forEach(function (s) { %>
+    <li><a href="/admin/entries/<%= s.entry_id %>" target="_blank" rel="noopener">[E-<%= s.entry_id %>]</a> <%= s.project_name %> · <%= s.entry_date_fmt %> · <%= metrics(s) %></li>
+  <% }) %><% if (!sources.length) { %><li class="muted">No approved entries loaded. Choose dates and generate a report.</li><% } %></ul>
+</section>
+<%- include('../partials/admin-bottom', { scripts: ['admin', 'donor-update'] }) %>
