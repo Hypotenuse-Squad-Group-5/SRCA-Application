@@ -1162,3 +1162,26 @@ a.feature-photo:hover img { transform: scale(1.03); }
 }
 
 .context-slide.context-low-data { grid-template-columns:1fr; }
+
+
+/* Footer navigation: warm gold emphasis on hover and keyboard focus. */
+.footer-nav-group .footer-links a {
+  display:inline-block;
+  color:inherit;
+  transition:color .16s ease, transform .16s ease;
+}
+.footer-nav-group .footer-links a:hover,
+.footer-nav-group .footer-links a:focus-visible {
+  color:var(--c-sunset-text, #7a5a00);
+  text-decoration:underline;
+  text-decoration-color:var(--c-sunset);
+  text-decoration-thickness:2px;
+  text-underline-offset:4px;
+}
+.footer-nav-group .footer-links a:focus-visible {
+  outline:2px solid var(--c-sunset-text, #7a5a00);
+  outline-offset:4px;
+}
+@media (prefers-reduced-motion:reduce) {
+  .footer-nav-group .footer-links a { transition:none; }
+}
