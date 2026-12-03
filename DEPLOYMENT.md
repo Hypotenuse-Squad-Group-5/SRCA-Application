@@ -123,6 +123,9 @@ db/08_business_profiles.sql
 db/09_account_security.sql
 db/10_reusable_staff_email.sql
 db/11_content_drafts.sql          one draft per page, version numbers, new content pages
+db/12_inquiry_ai_reply_limit.sql
+db/13_donor_update_limit.sql
+db/14_import_uploads.sql          import steps work on any server
 ```
 
 (Alphabetical order is the right order. It's what `db/reset.js` does locally.)
@@ -208,6 +211,8 @@ Environment properties**.
 | `DB_SSL_CA` | `/etc/pki/rds/global-bundle.pem` | Lets the app check it's really talking to RDS. `.ebextensions/rds-ca.config` downloads the file |
 | `AWS_REGION` | the SES region, e.g. `us-east-1` | Only needed for email (step 9) |
 | `SES_FROM_EMAIL` | the verified sender, e.g. `hello@<domain>` | Only needed for email |
+| `S3_BUCKET` | the photo bucket name | Turns on S3 photo storage (step 14). Needed for 2+ servers |
+| `APP_URL` | the site's address, e.g. `https://<domain>` | Links in staff alert emails |
 
 **Secrets** (set *Source* to **Secrets Manager** and paste the ARN):
 
@@ -273,15 +278,27 @@ Beanstalk → Events shows "Environment update completed successfully".
 
 ## 9. Email (Amazon SES)
 
-Inquiry auto-replies and staff alerts currently **log to the server log**. Only the
-overdue-inquiry reminder sends through SES (see `docs/overdue-inquiry-reminders.md`).
-To switch sending on:
+With `AWS_REGION` and `SES_FROM_EMAIL` set, the app sends real email through SES
+(`lib/mailer.js`); without them it only prints emails to the log. Emails sent:
+- inquiry form: an auto-reply to the visitor, and an alert to the suggested owner
+  (or every admin when no owner is suggested);
+- removal form: a confirmation to the requester, and an alert to every admin;
+- weekday overdue-inquiry reminders to the owner.
+
+A mail problem never breaks a form: the visitor's message is already saved, and
+the failure shows in the log as `[mailer] SES failed`.
+
 1. SES → **Verified identities → Create identity → Domain** `<domain>`. Add the DKIM
-   records to Route 53, plus SPF and DMARC records.
-2. Request **production access** (new SES accounts are in a "sandbox" that can only
-   email verified addresses).
-3. Give the Beanstalk instance role `ses:SendEmail` on that identity.
-4. Set `AWS_REGION` and `SES_FROM_EMAIL` (step 6).
+   CNAME records SES shows to the domain's DNS. Add SPF (`v=spf1 include:amazonses.com ~all`
+   on a custom MAIL FROM subdomain) and a DMARC record (`_dmarc` TXT `v=DMARC1; p=none; rua=mailto:<you>`).
+   **No domain?** You can only verify single addresses (Create identity → Email address);
+   mail sends, but DKIM/DMARC can't pass and it may land in spam.
+2. While SES is in the **sandbox**, it only delivers to verified addresses: verify each
+   demo inbox (staff accounts and the test "visitor" address). Request **production
+   access** when going live.
+3. The server role needs `ses:SendEmail` (LabRole in Learner Lab may or may not allow it:
+   send a test inquiry and check the log).
+4. Set `AWS_REGION` and `SES_FROM_EMAIL` (step 6). `APP_URL` makes the links in alerts point at the live site.
 
 ---
 
@@ -401,25 +418,32 @@ restored instance and Apply. The site reconnects with no code change.
 
 ---
 
-## 14. Field photos: where they live
+## 14. Field photos: where they live (S3)
 
-Photos uploaded from the field app are saved as files on the server's disk. By
-default that folder is inside the app (`uploads/`). **Beanstalk replaces the app
-folder on every deploy, so photos saved there are deleted on the next push to `main`.**
+Field photos are saved in **Amazon S3** when the `S3_BUCKET` environment property
+is set, and on the server's disk when it isn't (local development). S3 is shared
+by every server and survives deploys and server replacements, so with S3 on you
+can run **2 or more servers** (high availability). Code: `lib/photoStore.js`.
 
-**Fix now (included):**
-- `.ebextensions/uploads.config` creates `/var/app/uploads`, outside the app folder, on each server.
-- Set `UPLOAD_DIR=/var/app/uploads` (step 6). The app then stores photos there, so they **survive deploys**.
-- If that folder can't be used, the app warns in the log and falls back to `uploads/` instead of crashing.
+**Turn it on (once):**
+1. S3 → **Create bucket**, e.g. `srandc-photos-<something>`, region **us-east-1**.
+   Leave **Block all public access ON** (photos are served through the app, which
+   checks consent and approval first). Default encryption: SSE-S3.
+2. Give the Beanstalk servers access. In AWS Academy Learner Lab the servers run
+   as **LabRole**, which already can. Elsewhere, add a policy to the instance role
+   allowing `s3:PutObject`, `s3:GetObject` and `s3:ListBucket` on that bucket.
+3. Beanstalk → Configuration → Environment properties: `S3_BUCKET=<bucket name>`
+   (optional: `S3_REGION` if not us-east-1). Apply.
+4. **Copy photos already on the server's disk** into the bucket: connect to the
+   server (EC2 → the instance → Connect → Session Manager), then
+   `cd /var/app/current && sudo -E npm run photos-to-s3`. Safe to run twice.
+   (Older photos still show from disk until then.)
+5. Now raise **Capacity → Instances: min 1, max 2** (or more).
 
-**Still to do before real use (move photos to S3):** the folder above still lives
-on **one server's disk**. If Beanstalk replaces the server, runs two servers, or the
-environment is rebuilt, photos are lost or split between servers. The lasting fix is
-to save photos in an **S3 bucket**. Only two places in the code handle photo files:
-- saving: `routes/fieldApi.js`, the photo upload route;
-- serving: `routes/public.js`, `/media/photo/:id`.
-
-Until then, keep the environment at **one instance** (set capacity max = 1).
+Also needed for 2+ servers (already done in code): Admin → Import keeps uploads
+in the database (`db/14_import_uploads.sql`), and sign-ins are in the database
+(shared). Rate limits (sign-in attempts, contact form) are counted **per server**,
+so with 2 servers the limits are effectively doubled.
 
 ---
 

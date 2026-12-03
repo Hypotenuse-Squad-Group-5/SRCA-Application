@@ -166,7 +166,7 @@ router.get('/audit', async (req, res) => {
   const rows = await db.many(`SELECT a.*, u.full_name FROM audit_log a LEFT JOIN staff_users u ON u.user_id = a.user_id
     ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY a.created_at DESC LIMIT 200`, params);
   const users = await db.many('SELECT user_id, full_name FROM staff_users ORDER BY full_name');
-  const actions = ['auth', 'entry', 'inquiry', 'crm.export', 'content', 'consent', 'import', 'user', 'ai_update', 'metric'];
+  const actions = ['auth', 'entry', 'inquiry', 'crm.export', 'content', 'consent', 'import', 'user', 'ai_update', 'metric', 'project'];
   res.render('admin/audit', { title: 'Staff activity', rows, users, actions, q: req.query });
 });
 
