@@ -420,6 +420,17 @@
     'Not signed in.': 'Iu no sign in yet.'
   });
 
+
+  Object.assign(P, {
+    'Choose version': 'Chusim version',
+    'Business metrics': 'Namba bilong bisnis',
+    'never': 'no enitaem',
+    'Entry (no project yet)': 'Ripot (no project yet)',
+    'Type not chosen': 'No chusim kaen yet',
+    'Phone storage is': 'Storage bilong phone hem',
+    'full. Upload your entries so photos can be cleared from the phone.': 'fulap. Uploadim olketa ripot bilong iu mekem olketa photo savve lusim phone.'
+  });
+
   function currentLanguage() {
     try { return localStorage.getItem(KEY) === 'pis' ? 'pis' : 'en'; }
     catch (_) { return 'en'; }
