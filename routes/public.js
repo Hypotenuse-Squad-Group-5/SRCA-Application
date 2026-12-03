@@ -256,7 +256,9 @@ router.get('/contact', async (req, res) => {
   const type = TYPES.includes(req.query.type) ? req.query.type : '';
   const from = String(req.query.from || req.get('referer') || '/contact').replace(/^https?:\/\/[^/]+/, '').slice(0, 200);
   res.render('public/contact', {
-    title: 'Contact us', pillars: await pillarsQ(), values: { inquiry_type: type, source_page: from, pillars: [], support_types: [] },
+    title: 'Contact us', pillars: await pillarsQ(), values: { inquiry_type: type, source_page: from, pillars: [], support_types: [],
+      // From an "open problem" on Get Involved: start the message for them (update 15).
+      message: type === 'university' && req.query.problem ? 'Our team would like to work on: ' + String(req.query.problem).replace(/[\r\n]+/g, ' ').slice(0, 150) + '\n\n' : '' },
     errors: {}, TYPES, SUPPORT, GIVING_RANGES, COUNTRIES, US_STATES, LIMITS, page: await getPublished('contact', res.locals.previewId),
   });
 });

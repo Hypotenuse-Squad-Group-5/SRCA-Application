@@ -1,0 +1,23 @@
+<%# Upload a new photo (Admin → Content). Works inside a photo picker
+    (data-target = the radio group's name: the new photo is added and chosen)
+    or on the Photo library page. Needs /js/photo-upload.js. %>
+<% var pid = 'up-' + (typeof target !== 'undefined' && target ? target : 'lib'); %>
+<div class="photo-upload card" data-photo-upload data-target="<%= typeof target !== 'undefined' ? target : '' %>">
+  <h3 class="h-small" id="<%= pid %>-h">Upload a new photo</h3>
+  <p class="small muted">JPEG, PNG or WebP. It's resized before it uploads, so big phone photos are fine.</p>
+  <div class="field">
+    <label for="<%= pid %>-file">Photo</label>
+    <input id="<%= pid %>-file" type="file" accept="image/jpeg,image/png,image/webp" data-up-file>
+  </div>
+  <div class="field">
+    <label for="<%= pid %>-alt">Describe the photo <span class="hint">For people who can't see it, e.g. "Two women in front of their new water tank".</span></label>
+    <input id="<%= pid %>-alt" type="text" maxlength="250" data-up-alt>
+  </div>
+  <fieldset class="field">
+    <legend>People in the photo</legend>
+    <label class="check"><input type="radio" name="<%= pid %>-consent" value="no_people" data-up-consent> <span>No one can be recognised</span></label>
+    <label class="check"><input type="radio" name="<%= pid %>-consent" value="consent_recorded" data-up-consent> <span>Everyone recognisable agreed to be on the website (a parent or guardian for children)</span></label>
+  </fieldset>
+  <button type="button" class="btn btn-secondary btn-sm" data-up-go>Upload photo</button>
+  <p class="small" role="status" aria-live="polite" data-up-status></p>
+</div>

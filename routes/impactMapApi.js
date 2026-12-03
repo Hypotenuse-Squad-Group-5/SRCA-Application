@@ -39,7 +39,20 @@ router.get('/', async (req, res) => {
           ORDER BY ph.created_at DESC
           LIMIT 6
         ) gallery
-      ), '[]'::json) AS photos
+      ), '[]'::json) AS photos,
+      -- Up to 5 recent approved reports: summary numbers only (no notes,
+      -- names or exact GPS), so visitors see activity over time.
+      COALESCE((
+        SELECT json_agg(r ORDER BY r.entry_date DESC, r.entry_id DESC)
+        FROM (
+          SELECT e.entry_id, e.entry_date, e.entry_type, e.people_served, e.employees
+          FROM field_entries e
+          WHERE e.project_id = p.project_id AND e.review_status = 'approved'
+          ORDER BY e.entry_date DESC, e.entry_id DESC
+          LIMIT 5
+        ) r
+      ), '[]'::json) AS recent,
+      (SELECT count(*)::int FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved') AS report_count
     FROM projects p
     JOIN pillars pl ON pl.pillar_id = p.pillar_id
     LEFT JOIN LATERAL (

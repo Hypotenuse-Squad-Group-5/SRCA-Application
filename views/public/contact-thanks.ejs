@@ -3,7 +3,7 @@
   <div class="done-icon" aria-hidden="true">✓</div>
   <% var H = contentHelpers; %>
   <h1><%= page.thanks_title %></h1>
-  <p class="lead"><%- H.inline(H.fill(page.thanks_lead, { owner: owner ? owner.full_name : 'Someone from our team', days: replyDays })) %></p>
+  <p class="lead"><%- H.inline(H.fill(String(page.thanks_lead || '').replace(/\*\*\{owner\}\*\*/g, '{owner}'), { owner: 'We', days: replyDays })) %></p>
   <%- H.paras(page.thanks_text) %>
   <div class="row center-row">
     <a class="btn" href="/our-work">See our work</a>

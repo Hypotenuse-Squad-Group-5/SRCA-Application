@@ -70,6 +70,10 @@ app.use(express.json({ limit: '1mb' }));
 // broken clients). Give every request at least {} so form handlers never crash.
 app.use((req, res, next) => { if (req.body === undefined) req.body = {}; next(); });
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: isProd ? '7d' : 0 }));
+// Photos uploaded in Admin → Content: same addresses as built-in photos (update 15).
+const contentPhotos = require('./lib/contentPhotos');
+app.use(contentPhotos.keepFresh);
+app.get(/^\/img\/photos\/up-\d+-(480|960|1600)\.jpg$/, (req, res, next) => contentPhotos.serve(req, res, next).catch(next));
 app.get('/health', (req, res) => res.send('ok'));   // Beanstalk health check
 
 // The key that signs session cookies. On the live site it MUST come from

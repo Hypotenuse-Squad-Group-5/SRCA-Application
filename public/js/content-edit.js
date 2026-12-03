@@ -44,15 +44,17 @@
       const reset = field.querySelector('[data-focus-reset]');
       if (reset) reset.addEventListener('click', () => { hidden.value = ''; hidden.dispatchEvent(new Event('change', { bubbles: true })); show(); });
     }
-    field.querySelectorAll('[data-photo-choice]').forEach(r => r.addEventListener('change', () => {
-      if (!r.checked) return;
+    // Delegated, so photos uploaded on this page (photo-upload.js) work too.
+    field.addEventListener('change', e => {
+      const r = e.target.closest && e.target.closest('[data-photo-choice]');
+      if (!r || !r.checked) return;
       if (name) name.textContent = r.dataset.alt || r.value;
       picker.hidden = !r.value;
       if (r.value) { img.src = '/img/photos/' + r.value + '-960.jpg'; img.alt = r.dataset.alt || ''; }
       hidden.value = '';
       hidden.dispatchEvent(new Event('change', { bubbles: true }));
       show();
-    }));
+    });
     show();
   });
 })();

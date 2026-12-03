@@ -7,7 +7,7 @@
 <meta name="description" content="Solomon Rise & Care helps families in the Solomon Islands rise with dignity, faith and self-reliance.">
 <link rel="icon" href="/img/favicon-48.png" type="image/png" sizes="48x48">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
-<% if (typeof webFont !== 'undefined' && webFont && !lowData) { %>
+<% if (typeof webFont !== 'undefined' && webFont && !lowData && typeof css !== 'undefined' && css && css.indexOf('public') !== -1) { %>
 <!-- One heading font, served from this site (no Google request). Two small
      files (~21 KB each, latin). Skipped in low-data mode. See public.css. -->
 <link rel="preload" href="/fonts/source-serif-4-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>

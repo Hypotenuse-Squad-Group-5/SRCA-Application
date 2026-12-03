@@ -44,7 +44,8 @@ async function renderForm(res, values, errors = {}, status = 200) {
     values, errors, pillars, BOUNDS, LIMITS, contentId: content ? content.item_id : null, leaflet: true });
 }
 
-router.get('/new', editorOnly, async (req, res) => renderForm(res, blank()));
+// ?kind=business comes from Content → Businesses → "Add a business" (update 16).
+router.get('/new', editorOnly, async (req, res) => renderForm(res, { ...blank(), kind: req.query.kind === 'business' ? 'business' : 'project' }));
 
 router.get('/:id', async (req, res, next) => {
   if (!/^\d{1,9}$/.test(req.params.id)) return next();

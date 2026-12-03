@@ -8,6 +8,7 @@
 .sync-badge { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .6rem; margin-top: var(--s-2); font-size: .85rem; min-height: 26px; }
 .sync-count { font-weight: 600; }
 .sync-time { color: var(--c-muted); }
+.sync-problem { flex-basis: 100%; color: var(--c-warn); font-size: .85rem; }
 
 .field-main { width: min(560px, 100% - 1.5rem); margin: var(--s-4) auto; }
 .field-hello { font-size: 1.6rem; margin-top: var(--s-2); }
@@ -156,3 +157,4 @@ html, body { overflow-x: clip; }
 .lang-toggle button { border: 0; border-radius: 999px; padding: .35rem .6rem; background: transparent; color: var(--c-muted); font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; }
 .lang-toggle button[aria-pressed="true"] { background: var(--c-navy-ink); color: #fff; }
 #field-language-note { margin: var(--s-1) 0; }
+.card .lang-toggle button { font-size: .95rem; padding: .55rem 1.1rem; min-height: 44px; }

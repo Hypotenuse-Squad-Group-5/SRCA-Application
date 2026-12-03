@@ -54,6 +54,24 @@
     <a class="btn btn-accent btn-block" href="/contact?type=university&from=/get-involved%23universities"><%= page.eval_btn %></a>
   </aside>
 </div></section>
+<% var problems = H.rows(page.problems).filter(function (r) { return r[0]; }); if (problems.length) { %>
+<section class="section" id="open-problems" aria-labelledby="problems-h"><div class="container">
+  <p class="eyebrow"><%= page.problems_eyebrow %></p>
+  <h2 id="problems-h"><%= page.problems_title %></h2>
+  <%- H.paras(page.problems_text) %>
+  <ul class="problem-grid">
+    <% problems.forEach(function (r, i) { %>
+      <li class="problem-card card">
+        <% if (r[1]) { %><span class="project-tag"><%= r[1] %></span><% } %>
+        <h3 class="h3" id="problem-<%= i %>"><%= r[0] %></h3>
+        <% if (r[2]) { %><p class="small muted"><%= r[2] %></p><% } %>
+        <% if (r[3]) { %><p><%= r[3] %></p><% } %>
+        <a class="btn btn-secondary btn-sm" href="/contact?type=university&problem=<%= encodeURIComponent(r[0]) %>&from=/get-involved%23open-problems" aria-describedby="problem-<%= i %>"><%= page.problems_btn %></a>
+      </li>
+    <% }) %>
+  </ul>
+</div></section>
+<% } %>
 <section class="section-sm"><div class="container center">
   <p class="volunteer-line"><%- H.inline(page.volunteer_line) %></p>
 </div></section>

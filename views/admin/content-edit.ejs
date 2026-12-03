@@ -94,6 +94,8 @@
                   <% }) %>
                 </div>
               </fieldset>
+              <%- include('../partials/photo-upload', { target: f.key }) %>
+              <p class="small"><a href="/admin/content/photos">Manage uploaded photos</a></p>
             </details>
             <% } %>
           </div>
@@ -147,4 +149,4 @@
   <% }) %>
   </ul>
 </section>
-<%- include('../partials/admin-bottom', { scripts: ['content-edit'] }) %>
+<%- include('../partials/admin-bottom', { scripts: ['content-edit', 'photo-upload'] }) %>
