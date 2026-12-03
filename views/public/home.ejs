@@ -5,6 +5,13 @@
 
 <%- include('../partials/zoom-intro') %>
 
+<section class="section home-mission" aria-labelledby="mission-heading">
+  <div class="container home-mission-inner">
+    <p class="eyebrow">Our mission</p>
+    <h2 id="mission-heading">Uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.</h2>
+  </div>
+</section>
+
 <section class="section impact" aria-labelledby="impact-h">
   <div class="container impact-grid">
     <div class="impact-intro">
@@ -92,10 +99,6 @@
     <div id="map-projects" hidden></div>
   </div>
 </section>
-    </div>
-    <div id="map-projects" class="home-map-projects" hidden></div>
-  </div>
-</section>
 
 <% if (story) { %>
 <section class="section story-band" aria-labelledby="story-h">
@@ -112,13 +115,5 @@
 </section>
 <% } %>
 
-<section class="cta-band" aria-labelledby="cta-h">
-  <div class="container narrow center">
-    <h2 id="cta-h"><%= home.cta_title %></h2>
-    <p><%= home.cta_text %></p>
-    <a class="btn btn-accent btn-lg" href="/get-involved">Get involved</a>
-    <%- include('../partials/who-we-help', { variant: 'line' }) %>
-  </div>
-</section>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <%- include('../partials/public-bottom', { scripts: ['home', 'zoom-intro', 'impact-map'] }) %>
