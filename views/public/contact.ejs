@@ -9,10 +9,16 @@
   var indiv = values.is_individual !== undefined ? values.is_individual : ['', 'donor', 'volunteer', 'other'].includes(values.inquiry_type || '');
 %>
 <%- include('../partials/page-hero', { title: 'Contact us', lead: "Talk to a real person at SR&C. Call, text, WhatsApp or email us, or send the form and we'll reply." }) %>
-<% var team = contentHelpers.people(page.people); var replyDays = page.reply_days || 5; var mainEmail = (team.find(function (p) { return p.email; }) || {}).email; %>
+<%
+  var team = contentHelpers.people(page.people);
+  var replyDays = page.reply_days || 5;
+  var usingPlaceholderContacts = !team.some(function (p) { return p.tel || p.email; });
+  if (usingPlaceholderContacts) team = [{ name: 'SR&C Contact Team', role: 'Temporary sample contact details', phone: '+677 000 0000', tel: '+6770000000', email: 'contact@example.org' }];
+  var mainEmail = (team.find(function (p) { return p.email; }) || {}).email;
+%>
 
 <section class="section"><div class="container contact-grid">
-  <% if (usingPlaceholderContacts) { %><div class="alert alert-warn" role="status"><strong>Temporary sample contact details.</strong> Call, text, WhatsApp and email links open the visitor’s apps, but these sample destinations are not real SR&amp;C contacts. Replace them with verified details before launch.</div><% } %>
+  <% if (usingPlaceholderContacts) { %><div class="alert alert-warn" role="status" style="grid-column: 1 / -1;"><strong>Temporary sample contact details.</strong> Call, text, WhatsApp and email links open the visitor’s apps, but these sample destinations are not real SR&amp;C contacts. Replace them with verified details before launch.</div><% } %>
   <aside class="contact-side" aria-labelledby="people-h">
     <% if (!lowData) { %><%- include('../partials/photo', { name: 'field-officers', cls: 'contact-photo', sizes: '(min-width: 900px) 380px, 100vw' }) %><% } %>
     <h2 id="people-h" class="h3">Talk to a person</h2>
