@@ -149,3 +149,10 @@
 .filter-chips { min-width: 0; flex-wrap: wrap; overflow-x: visible; border: 0; padding-left: 0; padding-right: 0; }
 .chip { position: relative; }
 html, body { overflow-x: clip; }
+
+
+/* English / Pijin selector */
+.lang-toggle { display: inline-flex; flex: 0 0 auto; gap: 2px; padding: 3px; border: 1px solid var(--c-line); border-radius: 999px; background: var(--c-surface); }
+.lang-toggle button { border: 0; border-radius: 999px; padding: .35rem .6rem; background: transparent; color: var(--c-muted); font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; }
+.lang-toggle button[aria-pressed="true"] { background: var(--c-navy-ink); color: #fff; }
+#field-language-note { margin: var(--s-1) 0; }

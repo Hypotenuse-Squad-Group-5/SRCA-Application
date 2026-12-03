@@ -260,6 +260,7 @@ const PW_PATHS = ['/account/password', '/field/account/password'];
 const pwLocals = req => ({
   title: 'Change your password', minPassword: accounts.MIN_PASSWORD, action: req.path,
   back: req.path.startsWith('/field') ? '/field/account' : '/admin',
+  inApp: req.path.startsWith('/field'),
 });
 router.get(PW_PATHS, requireLogin, (req, res) => {
   res.render('auth/password', { ...pwLocals(req), error: null, done: req.query.done === '1' });

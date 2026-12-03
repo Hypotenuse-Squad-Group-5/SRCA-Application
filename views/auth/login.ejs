@@ -4,6 +4,8 @@
   <div class="auth-card card">
     <%# In the installed app the logo does NOT link to the public site (keeps field workers off the heavy pages). %>
     <% if (inApp) { %><span class="brand"><img class="brand-mark" src="/img/mark-96.png" alt="" width="36" height="36"><span class="brand-name">SR&amp;C Field</span></span>
+    <div class="lang-toggle" role="group" aria-label="Language"><button type="button" data-lang="pis" aria-pressed="false">Pijin</button><button type="button" data-lang="en" aria-pressed="true">English</button></div>
+    <p id="field-language-note" class="small muted" hidden>Pijin wording is a first draft and needs fluent local-speaker review before important instructions are relied on.</p>
     <% } else { %><a class="brand" href="/"><img class="brand-logo" src="/img/logo-480.png" alt="Solomon Rise &amp; Care Association" width="480" height="96"></a><% } %>
 
     <div id="offline-note" class="alert alert-warn" hidden role="status"><strong>No signal.</strong> Signing in needs a connection. Work saved on this phone is safe.</div>
@@ -85,6 +87,6 @@
     <% } %>
   </div>
 </main>
-<% if (inApp) { %><script src="/js/field/db.js"></script><script src="/js/field/login.js"></script><% } %>
+<% if (inApp) { %><script src="/js/field/db.js"></script><script src="/js/field/login.js"></script><script src="/js/field/translations.js"></script><script src="/js/field/i18n.js"></script><% } %>
 </body>
 </html>

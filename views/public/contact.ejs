@@ -13,6 +13,8 @@
 <% var team = contentHelpers.people(page.people); var replyDays = page.reply_days || 5; var mainEmail = (team.find(function (p) { return p.email; }) || {}).email; %>
 
 <section class="section"><div class="container contact-grid">
+  <% var usingPlaceholderContacts = !team.some(function (p) { return p.tel || p.email; }); %>
+  <% if (usingPlaceholderContacts) team = [{ name: 'SR&C Contact Team', role: 'Temporary sample contact details', phone: '+677 000 0000', tel: '+6770000000', email: 'contact@example.org' }]; %>
   <% var first = team.find(function (p) { return p.tel; }); %>
   <% if (first) { %>
   <div class="contact-quick" aria-label="Prefer to talk?">
@@ -22,6 +24,7 @@
       <a href="#talk"><%= page.quick_more %></a></p>
   </div>
   <% } %>
+  <% if (usingPlaceholderContacts) { %><div class="alert alert-warn" role="status" style="grid-column: 1 / -1;"><strong>Temporary sample contact details.</strong> These links open your calling, texting, WhatsApp or email app, but the sample destinations are not real SR&amp;C contacts. Replace them with verified details before launch.</div><% } %>
   <div class="card form-card" id="message">
     <h2 id="message-h"><%= page.form_title %></h2>
     <ol class="next-steps" aria-label="What happens next">
