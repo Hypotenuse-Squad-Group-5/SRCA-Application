@@ -14,7 +14,7 @@
     <h2>How families are identified</h2>
     <p>Local Church leaders, Relief Society sisters and ministering visits help identify families who may be most in need. This local approach helps the team understand circumstances and connect support with families.</p>
     <h2>How the organization operates</h2>
-    <p>SR&amp;C is run by a local team based in Honiara. The November 2026 presentation describes Orchard Charities as its primary funder to date, with plans to broaden its donor base and develop revenue over time.</p>
+    <p>SR&amp;C is run by a local team based in Honiara. Orchard Charities has been its primary funder to date, while the organization works to broaden its donor base and develop revenue over time.</p>
   </div>
   <aside class="side-panel" aria-labelledby="values-h">
     <h2 id="values-h" class="h3">Our values</h2>
@@ -58,29 +58,29 @@
           <span class="context-count">02 / 04 · People</span>
           <h3>Strong community ties</h3>
           <p>Families and communities are spread across many islands, villages and rural areas. Local relationships matter when connecting people with support and opportunity.</p>
-          <p class="context-stat"><strong>~840,000</strong><span>people · population estimate cited in SR&amp;C's presentation</span></p>
+          <p class="context-stat"><strong>~840,000</strong><span>people · population estimate</span></p>
           <p class="context-stat"><strong>~75%</strong><span>living in rural areas</span></p>
         </div>
       </article>
 
-      <article class="context-slide" data-context-slide aria-roledescription="slide" aria-label="3 of 4">
+      <article class="context-slide<%= lowData ? " context-low-data" : "" %>" data-context-slide aria-roledescription="slide" aria-label="3 of 4">
         <% if (!lowData) { %><div class="context-slide-photo"><%- include('../partials/photo', { name: 'village-hut', sizes: '(min-width: 900px) 48vw, 100vw' }) %></div><% } %>
         <div class="context-slide-copy">
           <span class="context-count">03 / 04 · Everyday access</span>
           <h3>Distance changes what is possible</h3>
           <p>Limited roads, electricity and internet access can make education, health information, services and economic opportunities harder to reach, especially in remote communities.</p>
-          <p class="context-stat"><strong>17%</strong><span>connected to the power grid in the presentation's cited estimate</span></p>
-          <p class="context-stat"><strong>~29%</strong><span>internet use in the presentation's cited estimate</span></p>
+          <p class="context-stat"><strong>17%</strong><span>estimated access to grid electricity</span></p>
+          <p class="context-stat"><strong>~29%</strong><span>estimated internet use</span></p>
         </div>
       </article>
 
-      <article class="context-slide" data-context-slide aria-roledescription="slide" aria-label="4 of 4">
+      <article class="context-slide<%= lowData ? " context-low-data" : "" %>" data-context-slide aria-roledescription="slide" aria-label="4 of 4">
         <% if (!lowData) { %><div class="context-slide-photo"><%- include('../partials/photo', { name: 'women-meeting', sizes: '(min-width: 900px) 48vw, 100vw' }) %></div><% } %>
         <div class="context-slide-copy">
           <span class="context-count">04 / 04 · Opportunity</span>
           <h3>Opportunity should reach every family</h3>
           <p>Access to education, safe water, shelter and meaningful work can help families build greater stability and self-reliance. These are the areas SR&amp;C focuses on alongside local communities.</p>
-          <p class="context-stat"><strong>61%</strong><span>below US$3.65/day in the last household survey cited in the presentation</span></p>
+          <p class="context-stat"><strong>61%</strong><span>of people lived below the US$3.65-a-day poverty line, according to a national household survey</span></p>
         </div>
       </article>
 
@@ -94,7 +94,7 @@
         </div>
         <button type="button" class="btn btn-accent context-next" data-context-next>Next</button>
       </div>
-      <p class="context-source small muted">National context figures shown here are drawn from the SR&amp;C presentation shared in November 2026, which cites sources including the World Bank, UNDP, IMF, ITU and UN DESA. The figures come from different source years and definitions; they are not SR&amp;C results. The poverty figure is from the last household survey cited in that presentation.</p>
+      <p class="context-source small muted">National context figures draw on sources including the World Bank, UNDP, IMF, ITU and UN DESA. They come from different source years and definitions and are not SR&amp;C results. The poverty estimate is based on a national household survey.</p>
       <p class="visually-hidden" data-context-status aria-live="polite">Chapter 1 of 4</p>
     </div>
   </div>
