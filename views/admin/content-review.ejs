@@ -1,0 +1,53 @@
+<%- include('../partials/admin-top', { title }) %>
+<p><a href="/admin/content">← All content</a></p>
+<div class="page-head"><h1>Review &amp; publish</h1>
+<p class="muted">Every page with unpublished changes, and exactly what changed: <del>removed words</del> and <ins>added words</ins>. Publish them all at once, or untick a page to leave it for later.</p></div>
+
+<% if (!pages.length) { %>
+  <div class="card"><p><strong>Nothing to publish.</strong> Every page matches what's live. Edit a page in <a href="/admin/content">Content</a> and save a draft first.</p></div>
+<% } else { %>
+<form method="post" action="/admin/content/publish" id="publish-form">
+  <%- include('../partials/csrf') %>
+  <% pages.forEach(function (p) { %>
+  <section class="card review-page" id="item-<%= p.item_id %>" aria-labelledby="rp-<%= p.item_id %>">
+    <div class="row-between">
+      <label class="check review-pick"><input type="checkbox" name="ids" value="<%= p.item_id %>" checked <%= can.publish(user) ? '' : 'disabled' %>>
+        <span><strong id="rp-<%= p.item_id %>"><%= p.label %></strong> · <%= p.changes.length %> change<%= p.changes.length === 1 ? '' : 's' %>
+          <span class="small muted"> · will become v<%= (p.live_no || 0) + 1 %> · saved by <%= p.draft_by_name %>, <%= fmtDateTime(p.draft_at) %></span></span></label>
+      <span class="row">
+        <a class="btn btn-ghost btn-sm" href="<%= p.url %>?preview=<%= p.draft.version_id %>" target="_blank" rel="noopener">Preview ↗</a>
+        <a class="btn btn-ghost btn-sm" href="/admin/content/<%= p.item_id %>">Edit</a>
+      </span>
+    </div>
+    <% if (p.draft.note) { %><p class="small">“<%= p.draft.note %>”</p><% } %>
+    <% if (!p.changes.length) { %><p class="small muted">The draft matches the live page. Publishing it changes nothing.</p><% } %>
+    <dl class="diff-list">
+      <% p.changes.forEach(function (c) { %>
+        <div><dt><span class="small muted"><%= c.section %> ·</span> <%= c.label %></dt>
+          <dd>
+          <% if (c.type === 'photo') { %>
+            <span class="photo-swap">
+              <% if (PHOTOS[c.before]) { %><img src="/img/photos/<%= c.before %>-480.jpg" alt="Before: <%= PHOTOS[c.before].alt %>" width="160" height="120" class="was"><% } else { %><span class="small muted">no photo</span><% } %>
+              <span aria-hidden="true">→</span>
+              <% if (PHOTOS[c.after]) { %><img src="/img/photos/<%= c.after %>-480.jpg" alt="After: <%= PHOTOS[c.after].alt %>" width="160" height="120"><% } else { %><span class="small muted">no photo (site default)</span><% } %>
+            </span>
+          <% } else if (c.type === 'photos') { var removed = c.before.filter(function (n) { return !c.after.includes(n); }), added = c.after.filter(function (n) { return !c.before.includes(n); }); %>
+            <% if (added.length) { %><p class="small"><strong>Added:</strong> <% added.forEach(function (n) { %><img src="/img/photos/<%= n %>-480.jpg" alt="<%= PHOTOS[n] ? PHOTOS[n].alt : n %>" width="96" height="72"> <% }) %></p><% } %>
+            <% if (removed.length) { %><p class="small"><strong>Removed:</strong> <% removed.forEach(function (n) { %><img class="was" src="/img/photos/<%= n %>-480.jpg" alt="<%= PHOTOS[n] ? PHOTOS[n].alt : n %>" width="96" height="72"> <% }) %></p><% } %>
+          <% } else { %>
+            <div class="diff-text"><%- c.html %></div>
+          <% } %>
+          </dd></div>
+      <% }) %>
+    </dl>
+  </section>
+  <% }) %>
+  <% if (can.publish(user)) { %>
+  <div class="content-actions card">
+    <p><strong>Publishing makes the ticked pages live straight away.</strong> Each gets its next version number; old versions stay in each page's history.</p>
+    <button class="btn btn-accent" type="submit">Publish ticked pages</button>
+  </div>
+  <% } else { %><p class="muted">Viewers can review but not publish.</p><% } %>
+</form>
+<% } %>
+<%- include('../partials/admin-bottom') %>

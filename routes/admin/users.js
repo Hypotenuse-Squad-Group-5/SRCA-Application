@@ -43,7 +43,9 @@ router.post('/users', async (req, res) => {
     await audit(req, 'user.create', 'staff_user', u.user_id, { username, role: b.role });
     req.session.reveal = { username, password: pw, newApp: true, at: Date.now() };
   } catch (err) {
-    flash(req, err.code === '23505' ? 'That username or email is already used.' : 'Could not add user.', 'bad');
+    flash(req, err.code === '23505'
+      ? (/email/.test(err.constraint || '') ? 'An active account already uses that email.' : 'That username is already taken (by an active or deactivated account). Choose another.')
+      : 'Could not add user.', 'bad');
   }
   res.redirect('/admin/users');
 });
@@ -59,7 +61,13 @@ router.post('/users/:id', async (req, res) => {
   }
   const role = ROLES.includes(req.body.role) ? req.body.role : before.role;
   const active = req.body.is_active === 'on';
-  await db.query('UPDATE staff_users SET role = $2, is_active = $3 WHERE user_id = $1', [id, role, active]);
+  try {
+    await db.query('UPDATE staff_users SET role = $2, is_active = $3 WHERE user_id = $1', [id, role, active]);
+  } catch (err) {
+    if (err.code !== '23505') throw err;
+    flash(req, 'Can\'t reactivate this account: another active account now uses its email. Change one of the emails first (Edit details).', 'bad');
+    return res.redirect('/admin/users');
+  }
   // Deactivated or role changed: sign them out everywhere, so the change
   // can't be dodged by an already-open session.
   if (!active || role !== before.role) await accounts.endSessions(id);
@@ -68,13 +76,73 @@ router.post('/users/:id', async (req, res) => {
   res.redirect('/admin/users');
 });
 
+// Edit someone's details (fix a typo in a name, username or email).
+router.post('/users/:id/details', async (req, res) => {
+  const id = Number(req.params.id);
+  const before = Number.isInteger(id) ? await db.one('SELECT user_id, username, full_name, email, job_title, base_location FROM staff_users WHERE user_id = $1', [id]) : null;
+  if (!before) { flash(req, 'That user no longer exists.', 'bad'); return res.redirect('/admin/users'); }
+  const b = req.body;
+  const after = {
+    username: String(b.username || '').trim().toLowerCase(),
+    full_name: String(b.full_name || '').trim().slice(0, 100),
+    email: String(b.email || '').trim().toLowerCase().slice(0, 255),
+    job_title: String(b.job_title || '').trim().slice(0, 100) || null,
+    base_location: String(b.base_location || '').trim().slice(0, 100) || null,
+  };
+  if (!/^[a-z0-9._-]{3,50}$/.test(after.username) || !after.full_name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(after.email)) {
+    flash(req, `Not saved: ${before.username} needs a username (3+ letters, numbers, . _ -), a name and a valid email.`, 'bad');
+    return res.redirect('/admin/users');
+  }
+  try {
+    await db.query('UPDATE staff_users SET username = $2, full_name = $3, email = $4, job_title = $5, base_location = $6 WHERE user_id = $1',
+      [id, after.username, after.full_name, after.email, after.job_title, after.base_location]);
+  } catch (err) {
+    if (err.code !== '23505') throw err;
+    flash(req, /email/.test(err.constraint || '') ? 'Not saved: an active account already uses that email.' : 'Not saved: that username is already taken.', 'bad');
+    return res.redirect('/admin/users');
+  }
+  // A new username means signing in differently: end their open sessions.
+  if (after.username !== before.username) await accounts.endSessions(id);
+  await audit(req, 'user.edit', 'staff_user', id, { before, after });
+  flash(req, `Saved ${after.full_name}'s details.${after.username !== before.username ? ` They now sign in as “${after.username}”.` : ''}`);
+  res.redirect('/admin/users');
+});
+
+// Delete an account for good. Only for mistakes: accounts that have NEVER
+// signed in. If the account is linked to anything (an entry, a note, the
+// audit log...), the database refuses and we say "deactivate it instead",
+// so no history ever points at nobody.
+router.post('/users/:id/delete', async (req, res) => {
+  const id = Number(req.params.id);
+  const u = Number.isInteger(id) ? await db.one('SELECT user_id, username, full_name, email, last_login_at FROM staff_users WHERE user_id = $1', [id]) : null;
+  if (!u) { flash(req, 'That user no longer exists.', 'bad'); return res.redirect('/admin/users'); }
+  if (id === req.session.user.user_id) { flash(req, 'You can\'t delete your own account.', 'bad'); return res.redirect('/admin/users'); }
+  if (u.last_login_at) { flash(req, `${u.full_name} has signed in before, so the account can't be deleted. Untick Active to deactivate it instead.`, 'bad'); return res.redirect('/admin/users'); }
+  if (req.body.confirm_delete !== 'yes') { flash(req, 'Tick the box to confirm, then press Delete. Nothing was changed.', 'bad'); return res.redirect('/admin/users'); }
+  try {
+    await db.tx(async c => {
+      await c.query(`DELETE FROM "session" WHERE sess->'user'->>'user_id' = $1`, [String(id)]);
+      await c.query('DELETE FROM staff_users WHERE user_id = $1', [id]);
+    });
+  } catch (err) {
+    if (err.code !== '23503') throw err;     // foreign key: something still points at this account
+    flash(req, `${u.full_name}'s account is linked to records, so it can't be deleted. Untick Active to deactivate it instead.`, 'bad');
+    return res.redirect('/admin/users');
+  }
+  await audit(req, 'user.delete', 'staff_user', id, { username: u.username, full_name: u.full_name, email: u.email });
+  flash(req, `Deleted the account “${u.username}”.`);
+  res.redirect('/admin/users');
+});
+
 // Two kinds of reset (both give a temporary password and sign them out everywhere):
 //   "Reset password"                   keeps their authenticator app
 //   "Reset password + authenticator"   for a lost phone: they scan a new QR code at sign-in
 router.post('/users/:id/reset', async (req, res) => {
   const id = Number(req.params.id);
-  const u = Number.isInteger(id) ? await db.one('SELECT username FROM staff_users WHERE user_id = $1', [id]) : null;
+  const u = Number.isInteger(id) ? await db.one('SELECT username, full_name, is_active FROM staff_users WHERE user_id = $1', [id]) : null;
   if (!u) { flash(req, 'That user no longer exists.', 'bad'); return res.redirect('/admin/users'); }
+  if (!u.is_active) { flash(req, `${u.full_name}'s account is turned off. Tick Active and Save first, then reset.`, 'bad'); return res.redirect('/admin/users'); }
+  if (req.body.confirm_reset !== 'yes') { flash(req, 'Press the confirm button to reset. Nothing was changed.', 'bad'); return res.redirect('/admin/users'); }
   if (id === req.session.user.user_id) {
     flash(req, 'To change your own password, use “Change password” in the menu. Lost your own authenticator? Ask another admin to reset you.', 'bad');
     return res.redirect('/admin/users');

@@ -1,19 +1,20 @@
 <%- include('../partials/public-top', { title }) %>
 <!-- A4 Our Businesses — "a job first, then a business." -->
-<%- include('../partials/page-hero', { title: 'Our Businesses', bg: true, photo: PAGE_PHOTO['our-businesses'],
-      lead: 'SR&C is exploring businesses it owns and operates to create local jobs, build work experience and, over time, generate revenue that can support its mission.',
+<% var H = contentHelpers; %>
+<%- include('../partials/page-hero', { title: page.hero_title, bg: true, photo: PHOTOS[page.hero_photo] ? page.hero_photo : PAGE_PHOTO['our-businesses'], focus: page.hero_photo_focus,
+      lead: page.hero_lead,
       stat: jobs ? { num: fmtNum(jobs.value) + (jobs.result_suffix || ''), label: jobs.result_label, asOf: 'starting figure, ' + fmtDate(jobs.as_of) } : null }) %>
 
 <section class="section" aria-labelledby="model-h"><div class="container">
   <div class="model-intro">
-    <h2 class="model-line" id="model-h">A job first, <span>then a business.</span></h2>
-    <p>SR&amp;C's experience with more than 600 historical microloans showed that most businesses started with those loans did not succeed, and many borrowers had never held a job. The newer approach is to create employment through SR&amp;C-run businesses so people can gain experience and skills first.</p>
-    <p class="small muted">The 600+ figure is historical program context, not a count of successful businesses.</p>
+    <h2 class="model-line" id="model-h"><%= page.model_a %> <span><%= page.model_b %></span></h2>
+    <%- H.paras(page.model_text) %>
+    <%- H.paras(page.model_note, 'small muted') %>
   </div>
   <ol class="feature-rows">
   <% businesses.forEach(function (b, i) { var url = '/our-businesses/' + b.project_id; %>
     <li class="feature-row business<%= b.photo && !lowData ? '' : ' no-photo' %>" id="b-<%= b.project_id %>">
-      <% if (b.photo && !lowData) { %><a class="feature-photo" href="<%= url %>" tabindex="-1" aria-hidden="true"><%- include('../partials/photo', { name: b.photo, sizes: '(min-width: 900px) 45vw, 100vw' }) %></a><% } %>
+      <% if (b.photo && !lowData) { %><a class="feature-photo" href="<%= url %>" tabindex="-1" aria-hidden="true"><%- include('../partials/photo', { name: b.photo, sizes: '(min-width: 900px) 45vw, 100vw', focus: b.profile.photo_focus }) %></a><% } %>
       <div class="feature-text">
         <p class="eyebrow"><%= b.profile.stage || ('Business ' + (i + 1)) %></p>
         <h2 id="bh-<%= b.project_id %>"><a href="<%= url %>"><%= b.name %></a></h2>
@@ -25,23 +26,25 @@
         </dl>
         <p class="label">Progress toward paying its own way: <%= b.pct %>%</p>
         <progress class="progress" max="100" value="<%= b.pct %>" aria-label="Progress toward self-sustaining"><%= b.pct %>%</progress>
-        <p class="small muted">These ventures are being explored as six-month pilots. Location planning, rent estimates and financial forecasting were still underway at the time of the latest program update.</p>
+        <%- H.paras(page.pilot_note, 'small muted') %>
         <a class="text-link" href="<%= url %>">Read the full profile<span class="visually-hidden">: <%= b.name %></span> →</a>
       </div>
     </li>
   <% }) %>
   </ol>
+  <% if (page.future_title) { %>
   <article class="future-pilot" aria-labelledby="her-h">
-    <p class="eyebrow">Possible future pilot · Not yet confirmed</p>
-    <h2 class="h3" id="her-h">World Vision HER Project</h2>
-    <p>A possible future partnership in Makira Province could support women in making and selling reusable sanitary pads, alongside menstrual health education for girls.</p>
-    <p class="small muted">This is a proposed opportunity, not a confirmed or operating SR&amp;C business.</p>
+    <p class="eyebrow"><%= page.future_eyebrow %></p>
+    <h2 class="h3" id="her-h"><%= page.future_title %></h2>
+    <%- H.paras(page.future_text) %>
+    <%- H.paras(page.future_note, 'small muted') %>
   </article>
+  <% } %>
 </div></section>
 
 <section class="cta-band" aria-labelledby="cta-h"><div class="container narrow center">
-  <h2 id="cta-h">Supply, buy from or mentor one of our businesses</h2>
-  <p>Local and overseas businesses can help our teams learn the trade and reach customers.</p>
-  <a class="btn btn-accent" href="/contact?type=business&amp;from=/our-businesses">Talk to us</a>
+  <h2 id="cta-h"><%= page.cta_title %></h2>
+  <%- H.paras(page.cta_text) %>
+  <a class="btn btn-accent" href="/contact?type=business&amp;from=/our-businesses"><%= page.cta_btn %></a>
 </div></section>
 <%- include('../partials/public-bottom') %>

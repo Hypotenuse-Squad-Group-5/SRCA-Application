@@ -49,7 +49,7 @@
     </div>
 
     <div data-for-type="visit people_served" class="field">
-      <label for="people_served" id="people-label">People served</label>
+      <label for="people_served" id="people-label">Number of people met (optional)</label>
       <input id="people_served" name="people_served" type="number" inputmode="numeric" min="0">
       <p class="hint" id="people-served-hint">For a People served report, enter only additional people served since the previous report for this project. Do not repeat a running total or count the same people again.</p>
     </div>
@@ -83,10 +83,16 @@
   <section data-step="3" aria-labelledby="s3" hidden>
     <h1 id="s3" class="step-title">Photos</h1>
     <div class="alert alert-info"><strong>Get consent before you leave the site.</strong> You can add photos now and record consent after.</div>
-    <label class="btn btn-secondary btn-block btn-lg file-btn">
-      <span aria-hidden="true">📷</span> Add photo
-      <input type="file" id="photo-input" accept="image/*" capture="environment" class="visually-hidden">
-    </label>
+    <div class="photo-buttons">
+      <label class="btn btn-secondary btn-lg file-btn">
+        <span aria-hidden="true">📷</span> Take photo
+        <input type="file" id="photo-input" accept="image/*" capture="environment" class="visually-hidden">
+      </label>
+      <label class="btn btn-secondary btn-lg file-btn">
+        <span aria-hidden="true">🖼</span> Choose from gallery
+        <input type="file" id="gallery-input" accept="image/*" multiple class="visually-hidden">
+      </label>
+    </div>
     <p class="small muted">Photos are made smaller on the phone to save data.</p>
     <div id="photo-status" aria-live="polite"></div>
 

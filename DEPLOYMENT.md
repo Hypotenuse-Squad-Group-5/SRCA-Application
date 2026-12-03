@@ -121,6 +121,8 @@ db/06_story_consent_confirmation.sql
 db/07_inquiry_overdue_reminders.sql
 db/08_business_profiles.sql
 db/09_account_security.sql
+db/10_reusable_staff_email.sql
+db/11_content_drafts.sql          one draft per page, version numbers, new content pages
 ```
 
 (Alphabetical order is the right order. It's what `db/reset.js` does locally.)
@@ -296,6 +298,10 @@ To switch sending on:
 - Both resets sign that person out everywhere. Changing someone's role takes effect on their next click.
 - Anyone can change their own password: **Change password** in the admin menu, or
   **Account → Change my password** in the field app.
+- **Edit details** (under each name) fixes a name, username or email.
+- An account made by mistake that has **never signed in** can be deleted there too.
+- Everyone else is deactivated (untick **Active**), so their history stays. A
+  deactivated account's email can be used for a new account.
 
 ### A site that already has the demo accounts (the student team's AWS site)
 The live site refuses the published demo sign-in. **Before** you deploy update 8 (or

@@ -1,31 +1,7 @@
 <%- include('../partials/public-top', { title }) %>
-<%- include('../partials/page-hero', { title: 'Privacy policy' }) %>
+<%# Wording: Admin → Content → this page. %>
+<%- include('../partials/page-hero', { title: page.hero_title, lead: page.hero_lead }) %>
 <section class="section"><div class="container narrow prose">
-
-  <h2>What we collect</h2>
-  <p>When you send our contact form, we collect the information you provide, such as your name, email address, optional phone number, organization and role, location, areas of interest, type of support, and message. We use this information to respond to your inquiry and keep a record of the conversation. Newsletter sign-up is optional.</p>
-  <p>When authorized staff record project activity, the application may store project and location details, dates, activity metrics, notes, and optional photos or stories. Staff account information is recorded with each entry so SR&amp;C can review and follow up on submissions.</p>
-
-  <h2>How we use information</h2>
-  <p>We use inquiry information to respond to people and coordinate potential support. We use project records to manage activities, review reported results, and prepare internal reports and draft updates. We aim to collect only information needed for these purposes.</p>
-
-  <h2>Automated assistance</h2>
-  <p>The current application uses rule-based, locally run features to help staff categorize inquiries, flag possible spam, suggest who should respond, prepare draft replies, and create draft donor updates from approved field entries for a selected date range. These features are currently operating in mock mode; the application code does not connect to an external AI provider.</p>
-  <p>Inquiry categorization uses details from the inquiry to make suggestions. Draft replies use inquiry details to prepare text for a staff member to review. Donor-update drafts use approved field-entry information, such as project names, dates, and reported metrics. The donor-update feature does not include consent names or photos. Each reported figure in the draft is linked to its source entry so staff can check it.</p>
-  <p>Automated suggestions and drafts are not final decisions. Staff are responsible for reviewing and editing them. Replies are not sent automatically, and donor updates are not published or emailed automatically.</p>
-  <p>If SR&amp;C changes these features to use an external AI provider, this policy should be updated to explain what information is shared, with whom, and under what provider settings before that service is used.</p>
-
-  <h2>Cookies</h2>
-  <p>We use a cookie to remember whether you turned on low-data mode, and a sign-in cookie for SR&amp;C staff. The application does not use advertising or tracking cookies.</p>
-
-  <h2>Photos and stories</h2>
-  <p>Before a photo or story identifying a person is published, SR&amp;C records the appropriate permission, including permission from a parent or guardian where required for a child. People can ask SR&amp;C to remove a photo or story from the website using the request form below.</p>
-  <p><a class="btn btn-secondary" href="/privacy/remove">Ask us to remove a photo or story</a></p>
-
-  <h2>Sharing and security</h2>
-  <p>We do not sell personal information. Access to staff and project records is restricted through staff accounts and application permissions. Information may be processed by the hosting and database services used to operate the application.</p>
-
-  <h2>Your choices and privacy requests</h2>
-  <p>You can contact SR&amp;C to ask a question about the information you have provided or to request access, correction, or deletion. Please use the <a href="/contact">contact form</a> and describe your request. A request may need to be verified before SR&amp;C acts on it.</p>
+<%- contentHelpers.blocks(page.body) %>
 </div></section>
 <%- include('../partials/public-bottom') %>

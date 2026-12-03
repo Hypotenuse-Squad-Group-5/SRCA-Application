@@ -1,9 +1,9 @@
 <%- include('../partials/public-top', { title }) %>
 <section class="section"><div class="container narrow center">
   <div class="done-icon" aria-hidden="true">✓</div>
-  <h1>Thank you — we got your request</h1>
-  <p class="lead">Our team will look for it and contact you within <strong><%= days %> business days</strong>.</p>
-  <p>Once we find it, we take it off the website. You don't need to do anything else.</p>
+  <h1><%= page.thanks_title %></h1>
+  <p class="lead"><%- contentHelpers.inline(contentHelpers.fill(page.thanks_lead, { days: days })) %></p>
+  <%- contentHelpers.paras(page.thanks_text) %>
   <a class="btn" href="/">Back to the home page</a>
 </div></section>
 <%- include('../partials/public-bottom') %>

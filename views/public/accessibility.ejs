@@ -1,20 +1,7 @@
 <%- include('../partials/public-top', { title }) %>
-<%- include('../partials/page-hero', { title: 'Accessibility statement', lead: 'We want everyone to be able to learn about our work and use this website.' }) %>
+<%# Wording: Admin → Content → this page. %>
+<%- include('../partials/page-hero', { title: page.hero_title, lead: page.hero_lead }) %>
 <section class="section"><div class="container narrow prose">
-  <h2>Our commitment</h2>
-  <p>Solomon Rise &amp; Care Association aims to make this website usable by as many people as possible, including people who use assistive technology or need alternative ways to navigate and read content.</p>
-  <h2>What we are working toward</h2>
-  <ul>
-    <li>Clear page structure, headings, labels and navigation.</li>
-    <li>Readable text, sufficient color contrast and layouts that adapt to smaller screens.</li>
-    <li>Keyboard access for interactive controls and visible focus indicators.</li>
-    <li>Text alternatives for meaningful images and reduced-motion support where practical.</li>
-    <li>Low-data options for visitors with limited or unreliable internet access.</li>
-  </ul>
-  <h2>Known limitations</h2>
-  <p>Some maps, images, documents or third-party features may not be fully accessible in every situation. The interactive map also has a project list so visitors can explore locations without using the map controls.</p>
-  <h2>Tell us about an accessibility barrier</h2>
-  <p>If something is difficult to use, please <a href="/report-issue">report the issue</a> and tell us which page or feature you were using. We welcome suggestions and will review them as we improve the site.</p>
-  <p class="small muted">This statement describes our current intentions and features; it is not a claim of formal accessibility certification or full conformance with a specific standard.</p>
+<%- contentHelpers.blocks(page.body) %>
 </div></section>
 <%- include('../partials/public-bottom') %>

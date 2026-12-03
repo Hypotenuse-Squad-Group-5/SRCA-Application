@@ -21,7 +21,7 @@
       <% } %>
     </div>
     <% if (hp) { %>
-      <div class="ph-hero-photo"<% if (PHOTOS[hp].pos) { %> style="--photo-pos: <%= PHOTOS[hp].pos %>"<% } %>><%- include('photo', { name: hp, sizes: bgMode ? '100vw' : '(min-width: 900px) 50vw, 100vw', eager: true }) %></div>
+      <div class="ph-hero-photo"<% if (PHOTOS[hp].pos) { %> style="--photo-pos: <%= PHOTOS[hp].pos %>"<% } %>><%- include('photo', { name: hp, sizes: bgMode ? '100vw' : '(min-width: 900px) 50vw, 100vw', eager: true, focus: typeof focus !== 'undefined' ? focus : '' }) %></div>
     <% } %>
   </div>
 </section>

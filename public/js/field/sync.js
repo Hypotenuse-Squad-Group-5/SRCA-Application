@@ -20,7 +20,7 @@
    - Offers "Install SR&C Field" and handles app updates (applied on next open). */
 (function () {
   const DB = window.FieldDB;
-  const REFRESH_AFTER_MS = 10 * 60 * 1000;   // auto-refresh on open only if last sync is older than this
+  const REFRESH_AFTER_MS = 60 * 1000;   // check for office replies on open / return if the last check is older than this
   let syncing = false;
 
   // ---------- small shared helpers -----------------------------------
@@ -369,12 +369,19 @@
     me, myEntries, logout, uploadMode, onWifi, blockedReason, protectStorage, isInstalled, install, installPrompt: null,
   };
   window.addEventListener('online', () => sync());
+  // An installed app often stays open in the background, so "opening" it just
+  // brings it back to the front without reloading. Check for office replies
+  // (sent back, approved) then too, so a sent-back entry shows up right away.
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState !== 'visible' || !navigator.onLine) return;
+    try {
+      await FieldApp.ready;
+      const last = await DB.getMeta('lastSync');
+      if (!last || Date.now() - new Date(last) > REFRESH_AFTER_MS) sync();
+    } catch (e) { /* not signed in */ }
+  });
   window.addEventListener('offline', () => renderBadge());
   if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener('change', () => sync());
-  document.addEventListener('DOMContentLoaded', () => {
-    // Pijin / English toggle: VISUAL PLACEHOLDER ONLY (spec section 2).
-    document.querySelectorAll('[data-lang]').forEach(btn => btn.addEventListener('click', e => e.preventDefault()));
-  });
   // Every screen waits for this before showing anything personal.
   FieldApp.ready = init();
 })();

@@ -32,16 +32,52 @@
   </form>
 </details>
 
-<% var bulk = tab === 'pending' && can.edit(user) && entries.length; %>
-<form method="post" action="/admin/entries/bulk-approve" id="bulk-form">
+<%
+  // Bulk actions offered on each list (none on "All": pick a status first).
+  var BULK_FOR = { pending: ['approve', 'send_back', 'reject'], needs_changes: ['reject'], approved: ['reopen'], rejected: ['reopen'] };
+  var BULK_LABEL = { approve: 'Approve', send_back: 'Send back (needs changes)', reject: 'Reject', reopen: 'Move back to Pending' };
+  var actions = BULK_FOR[tab] || [];
+  var bulk = actions.length && can.edit(user) && entries.length;
+  var ctxQ = 'list=' + tab + (keep ? '&' + keep : '');
+%>
+<form method="post" action="/admin/entries/bulk" id="bulk-form" novalidate>
   <%- include('../partials/csrf') %>
   <input type="hidden" name="back" value="?status=<%= tab %><%= keep ? '&' + keep : '' %>">
   <% if (bulk) { %>
-  <div class="bulk-bar" role="region" aria-label="Bulk actions">
+  <div class="bulk-bar bulk-bar-entries" role="region" aria-label="Bulk actions">
     <span id="bulk-count" aria-live="polite">0 selected</span>
-    <button class="btn btn-sm" type="submit" id="bulk-approve" disabled>Approve selected</button>
-    <span class="small muted">Entries still waiting for photos, or with a phone conflict, are skipped automatically.</span>
+    <div class="field bulk-choose"><label for="bulk-action" class="visually-hidden">Action for selected entries</label>
+      <select id="bulk-action" name="action">
+        <% if (actions.length > 1) { %><option value="">Choose an action…</option><% } %>
+        <% actions.forEach(function (a) { %><option value="<%= a %>"><%= BULK_LABEL[a] %></option><% }) %>
+      </select></div>
+    <button class="btn btn-sm" type="submit" data-bulk-btn disabled>Apply to selected</button>
+    <% if (actions.includes('approve')) { %>
+      <p class="small muted bulk-help" data-bulk-for="approve">Entries still waiting for photos, recorded far from their project, or with a phone conflict are skipped automatically.</p>
+    <% } %>
+    <% if (actions.includes('send_back')) { %>
+      <div class="field bulk-extra" data-bulk-for="send_back"><label for="bulk_reason">What should they fix? <span class="req">*</span> <span class="small muted">(each field worker sees this on their phone)</span></label>
+        <textarea id="bulk_reason" name="bulk_reason" rows="2" maxlength="1000"></textarea></div>
+    <% } %>
+    <% if (actions.includes('reject')) { %>
+      <div class="bulk-extra" data-bulk-for="reject">
+        <fieldset class="field"><legend>Why aren't they counted? <span class="req">*</span></legend>
+          <% Object.keys(REJECT_REASONS).forEach(function (k) { %>
+            <label class="radio-row"><input type="radio" name="reject_reason" value="<%= k %>"> <span><%= REJECT_REASONS[k].label %></span></label>
+          <% }) %>
+        </fieldset>
+        <div class="field"><label for="bulk_reject_note">Note for the field workers <span class="small muted">(required for “Other reason”)</span></label>
+          <textarea id="bulk_reject_note" name="reject_note" rows="2" maxlength="500"></textarea></div>
+        <label class="check-row"><input type="checkbox" name="confirm_reject" value="yes"> <span>Yes, reject the selected entries. They won't count, and each field worker sees the reason.</span></label>
+      </div>
+    <% } %>
+    <% if (actions.includes('reopen')) { %>
+      <div class="field bulk-extra" data-bulk-for="reopen"><label for="bulk_reopen_note">Why do they go back to Pending? <span class="req">*</span> <span class="small muted">(kept in each entry's History)</span></label>
+        <textarea id="bulk_reopen_note" name="reopen_note" rows="2" maxlength="300"></textarea></div>
+    <% } %>
   </div>
+  <% } else if (tab === 'all' && can.edit(user) && entries.length) { %>
+  <p class="small muted">To act on several entries at once, open a status tab (Pending review, Needs changes, Approved or Rejected).</p>
   <% } %>
   <p class="small muted"><%= entries.length %> entr<%= entries.length === 1 ? 'y' : 'ies' %><%= entries.length === 300 ? ' (showing the first 300 — narrow the filters)' : '' %>.</p>
   <div class="table-wrap card flush"><table>
@@ -52,8 +88,8 @@
     <% entries.forEach(function (e) { var waiting = e.photos_received < e.photos_expected; %>
       <tr>
         <% if (bulk) { %><td class="check-col"><label class="visually-hidden" for="sel-<%= e.entry_id %>">Select E-<%= e.entry_id %></label><input type="checkbox" id="sel-<%= e.entry_id %>" name="ids" value="<%= e.entry_id %>" data-row-check></td><% } %>
-        <td><a href="/admin/entries/<%= e.entry_id %>">E-<%= e.entry_id %></a></td>
-        <td><a href="/admin/entries/<%= e.entry_id %>"><strong><%= e.project_name %></strong></a><br><span class="small muted"><%= e.pillar %></span></td>
+        <td><a href="/admin/entries/<%= e.entry_id %>?<%= ctxQ %>">E-<%= e.entry_id %></a></td>
+        <td><a href="/admin/entries/<%= e.entry_id %>?<%= ctxQ %>"><strong><%= e.project_name %></strong></a><br><span class="small muted"><%= e.pillar %></span></td>
         <td><%= label('entry_type', e.entry_type) %><% if (e.source === 'import') { %> <span class="badge">Imported</span><% } %></td>
         <td><%= fmtDate(e.entry_date) %></td>
         <td><%= e.recorded_by_name %></td>

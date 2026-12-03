@@ -162,6 +162,11 @@
     if (!preview && moveMap && Number.isFinite(Number(project.lat)) && Number.isFinite(Number(project.lng))) {
       map.flyTo([Number(project.lat), Number(project.lng)], Math.max(map.getZoom(), 10), { duration: 0.85 });
     }
+    // A place hidden behind a column's "Show all" opens its column first.
+    if (projectsGrid) {
+      const hiddenCard = projectsGrid.querySelector('[data-project-id="' + CSS.escape(selectedId) + '"]');
+      if (hiddenCard && hiddenCard.hidden) renderCards();
+    }
     if (!preview && focusDetail && detail) {
       detail.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
       const heading = detail.querySelector('.detail-title');
@@ -169,38 +174,89 @@
     }
   }
 
+  // The list under the map: one column per pillar, each under its own
+  // heading. A column shows its first 3 places; "Show all" opens the rest.
+  const COLUMN_START = 3;
+  const opened = new Set();
+  function pillarOrder() {
+    const order = [];
+    try { JSON.parse(projectsGrid.dataset.pillars || '[]').forEach(p => order.push({ slug: p.slug, name: p.name })); } catch (e) { /* fall back to the data */ }
+    projects.forEach(p => { if (!order.some(o => o.slug === p.pillar_slug)) order.push({ slug: p.pillar_slug, name: p.pillar_name || 'Other' }); });
+    return order;
+  }
+  function card(project) {
+    const article = make('article', 'map-project-card' + (String(project.id) === selectedId ? ' is-selected' : ''));
+    article.dataset.projectId = project.id;
+    article.dataset.pillar = project.pillar_slug;
+    const body = make('div', 'map-project-card-body');
+    body.append(make('p', 'eyebrow', project.kind === 'business' ? 'Local business' : 'Project'),
+      make('h4', 'map-card-title', project.label), make('p', 'small muted', project.place_name), make('p', '', project.summary));
+    if (project.kind === 'business') {
+      const more = make('p', '', '');
+      const link = make('a', 'text-link', 'Business profile →');
+      link.href = '/our-businesses/' + encodeURIComponent(project.id);
+      more.append(link);
+      body.append(more);
+    }
+    if (!lowData && project.photos && project.photos.length) {
+      const img = document.createElement('img');
+      img.className = 'map-card-photo';
+      img.src = '/media/photo/' + encodeURIComponent(project.photos[0].photo_id);
+      img.alt = 'Approved photo from ' + project.label;
+      img.loading = 'lazy';
+      article.prepend(img);
+    }
+    const button = make('button', 'btn btn-secondary btn-sm', 'Explore this location');
+    button.type = 'button';
+    button.addEventListener('click', () => selectProject(project, true, true));
+    body.append(button);
+    article.append(body);
+    return article;
+  }
   function renderCards() {
     projectsGrid.replaceChildren();
-    projects.filter(p => activeFilter === 'all' || p.pillar_slug === activeFilter).forEach(project => {
-      const article = make('article', 'map-project-card' + (String(project.id) === selectedId ? ' is-selected' : ''));
-      article.dataset.projectId = project.id;
-      article.dataset.pillar = project.pillar_slug;
-      const body = make('div', 'map-project-card-body');
-      const eyebrow = make('p', 'eyebrow');
-      const tag = make('span', 'project-tag tag-' + safePillar(project.pillar_slug), project.pillar_name || 'Project');
-      eyebrow.append(tag, document.createTextNode(project.kind === 'business' ? ' · Local business' : ' · Project'));
-      body.append(eyebrow, make('h3', '', project.label), make('p', 'small muted', project.place_name), make('p', '', project.summary));
-      if (project.kind === 'business') {
-        const more = make('p', '', '');
-        const link = make('a', 'text-link', 'Business profile →');
-        link.href = '/our-businesses/' + encodeURIComponent(project.id);
-        more.append(link);
-        body.append(more);
+    projectsGrid.classList.add('map-columns');
+    const cols = pillarOrder().filter(o => activeFilter === 'all' || o.slug === activeFilter);
+    projectsGrid.classList.toggle('one-column', cols.length === 1);
+    cols.forEach(col => {
+      const list = projects.filter(p => p.pillar_slug === col.slug);
+      if (!list.length && activeFilter === 'all') return;
+      const section = make('section', 'map-column col-' + safePillar(col.slug));
+      // The column heading is the filter: choose it to show only this area
+      // on the map and in the list; choose it again to see every area.
+      const head = make('h3', 'map-column-head');
+      const filterBtn = make('button', 'map-column-filter');
+      filterBtn.type = 'button';
+      filterBtn.dataset.filter = col.slug;
+      filterBtn.setAttribute('aria-pressed', String(activeFilter === col.slug));
+      const pin = make('span', 'legend-pin pin-' + safePillar(col.slug));
+      pin.setAttribute('aria-hidden', 'true');
+      filterBtn.append(pin, document.createTextNode(col.name + ' '), make('span', 'map-column-count', '(' + list.length + ')'));
+      const how = make('span', 'map-column-how', activeFilter === col.slug ? 'Showing only this area · show all' : 'Show only on the map');
+      filterBtn.append(how);
+      head.append(filterBtn);
+      section.append(head);
+      const holder = make('div', 'map-column-cards');
+      holder.id = 'col-' + safePillar(col.slug);
+      // A single filtered column, or one the visitor opened, shows everything.
+      const showAll = cols.length === 1 || opened.has(col.slug) || list.slice(COLUMN_START).some(p => String(p.id) === selectedId);
+      list.forEach((p, i) => { const c = card(p); if (!showAll && i >= COLUMN_START) c.hidden = true; holder.append(c); });
+      if (!list.length) holder.append(make('p', 'small muted', 'No locations here yet.'));
+      section.append(holder);
+      if (list.length > COLUMN_START && cols.length > 1) {
+        const more = make('button', 'btn btn-ghost btn-sm map-column-more', showAll ? 'Show fewer' : 'Show all ' + list.length);
+        more.type = 'button';
+        more.setAttribute('aria-expanded', String(showAll));
+        more.setAttribute('aria-controls', holder.id);
+        more.addEventListener('click', () => {
+          if (opened.has(col.slug)) opened.delete(col.slug); else opened.add(col.slug);
+          renderCards();
+          const again = projectsGrid.querySelector('.col-' + safePillar(col.slug) + ' .map-column-more');
+          if (again) again.focus();
+        });
+        section.append(more);
       }
-      if (!lowData && project.photos && project.photos.length) {
-        const img = document.createElement('img');
-        img.className = 'map-card-photo';
-        img.src = '/media/photo/' + encodeURIComponent(project.photos[0].photo_id);
-        img.alt = 'Approved photo from ' + project.label;
-        img.loading = 'lazy';
-        article.prepend(img);
-      }
-      const button = make('button', 'btn btn-secondary btn-sm', 'Explore this location');
-      button.type = 'button';
-      button.addEventListener('click', () => selectProject(project, true, true));
-      body.append(button);
-      article.append(body);
-      projectsGrid.append(article);
+      projectsGrid.append(section);
     });
     if (count) count.textContent = projects.filter(p => activeFilter === 'all' || p.pillar_slug === activeFilter).length + ' locations';
   }
@@ -236,6 +292,15 @@
     }
   }
 
+  if (projectsGrid) projectsGrid.addEventListener('click', event => {
+    const button = event.target.closest('.map-column-filter');
+    if (!button) return;
+    const slug = button.dataset.filter;
+    applyFilter(activeFilter === slug ? 'all' : slug);
+    const again = projectsGrid.querySelector('.map-column-filter[data-filter="' + CSS.escape(activeFilter === 'all' ? slug : activeFilter) + '"]');
+    if (again) again.focus();
+    if (status) status.textContent = activeFilter === 'all' ? 'Showing every area on the map.' : 'Showing only ' + button.textContent.replace(/\s*\(\d+\).*$/, '') + ' on the map.';
+  });
   if (tabs) tabs.addEventListener('click', event => {
     const button = event.target.closest('[data-filter]');
     if (button) applyFilter(button.dataset.filter);
@@ -263,6 +328,8 @@
         marker.on('click', () => selectProject(project, false, true));
         markers.set(String(project.id), marker);
       });
+      const params = new URLSearchParams(location.search);
+      if (params.get('pillar') && projects.some(p => p.pillar_slug === params.get('pillar'))) activeFilter = params.get('pillar');
       applyFilter(activeFilter);
       if (status) {
         status.textContent = projects.length + ' approved project and business locations loaded.';
@@ -272,6 +339,9 @@
       // the full Impact Map can be explored with normal pan and zoom controls.
       map.fitBounds(countryBounds, { padding: [10, 10], maxZoom: preview ? 5.5 : 5, animate: false });
       map.invalidateSize();
+      // Linked from "Latest from the field": open that place on the map.
+      const wanted = !preview && projects.find(p => String(p.id) === params.get('project'));
+      if (wanted) { selectProject(wanted, true); mapElement.scrollIntoView({ block: 'center' }); }
     })
     .catch(error => {
       if (status) status.textContent = error.message;

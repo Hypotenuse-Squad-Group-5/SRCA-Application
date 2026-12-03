@@ -1,18 +1,25 @@
 <%- include('../partials/admin-top', { title }) %>
-<div class="page-head"><h1>Content</h1>
-<p class="muted">Edit the public site with simple forms. Changes stay as drafts until an editor or admin publishes them.</p></div>
+<div class="row-between page-head">
+  <div><h1>Content</h1>
+  <p class="muted">Every word and photo on the public site, page by page. Each page keeps one draft; nothing goes live until it's published from <strong>Review &amp; publish</strong>.</p></div>
+  <a class="btn <%= drafts ? 'btn-accent' : 'btn-secondary' %>" href="/admin/content/review">Review &amp; publish<%= drafts ? ' (' + drafts + ' page' + (drafts === 1 ? '' : 's') + ')' : '' %></a>
+</div>
+<% var groups = [['Pages', ['page', 'contact']], ['Pillars (Our Work)', ['pillar']], ['Businesses', ['business']]]; %>
+<% groups.forEach(function (g) { var list = items.filter(function (i) { return g[1].includes(i.kind); }); if (!list.length) return; %>
+<h2 class="h3 section-sm"><%= g[0] %></h2>
 <div class="table-wrap card flush"><table>
-  <thead><tr><th>Page or section</th><th>Live version</th><th>Draft</th><th></th></tr></thead>
+  <thead><tr><th>Page or section</th><th>Live</th><th>Draft</th><th></th></tr></thead>
   <tbody>
-  <% items.forEach(function (i) { %>
+  <% list.forEach(function (i) { %>
     <tr>
       <td><a href="/admin/content/<%= i.item_id %>"><strong><%= i.label %></strong></a><br><span class="small muted"><%= i.url %></span></td>
-      <td><% if (i.published_at) { %><span class="badge badge-ok"><span aria-hidden="true">✓</span> Live</span> <span class="small muted"><%= fmtDate(i.published_at) %> by <%= i.published_by_name %></span><% } else { %>—<% } %></td>
-      <td><% if (i.draft_at) { %><span class="badge badge-warn"><span aria-hidden="true">✎</span> Unpublished draft</span> <span class="small muted"><%= i.draft_by_name %>, <%= fmtDate(i.draft_at) %></span><% } else { %><span class="small muted">None</span><% } %></td>
+      <td><% if (i.published_at) { %><span class="badge badge-ok"><span aria-hidden="true">✓</span> v<%= i.live_no %></span> <span class="small muted"><%= fmtDate(i.published_at) %> by <%= i.published_by_name %></span><% } else { %><span class="small muted">Starting wording</span><% } %></td>
+      <td><% if (i.draft_id) { %><span class="badge badge-warn"><span aria-hidden="true">✎</span> Unpublished changes</span> <span class="small muted"><%= i.draft_by_name %>, <%= fmtDate(i.draft_at) %></span><% } else { %><span class="small muted">None</span><% } %></td>
       <td><a class="btn btn-secondary btn-sm" href="/admin/content/<%= i.item_id %>"><%= can.publish(user) ? 'Edit' : 'View' %></a></td>
     </tr>
   <% }) %>
   </tbody>
 </table></div>
-<p class="small muted">Results numbers aren't typed here — they're calculated from approved field entries.</p>
+<% }) %>
+<p class="small muted">Results numbers aren't typed here: they're calculated from approved field entries.</p>
 <%- include('../partials/admin-bottom') %>

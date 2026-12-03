@@ -1,63 +1,57 @@
 <%- include('../partials/public-top', { title }) %>
-<%- include('../partials/page-hero', { title: 'Accountability', lead: 'Clear information about our work, the figures we share and the documents still being prepared.', bg: true, photo: PAGE_PHOTO.accountability }) %>
+<%# A6 Accountability. Wording: Admin → Content → Accountability. Live results and the exchange rate fill in by themselves. %>
+<% var H = contentHelpers; %>
+<%- include('../partials/page-hero', { title: page.hero_title, lead: page.hero_lead, bg: true, photo: PHOTOS[page.hero_photo] ? page.hero_photo : PAGE_PHOTO.accountability, focus: page.hero_photo_focus }) %>
 
 <section class="section"><div class="container">
-  <p class="eyebrow">Funding &amp; priorities</p><h2>How our work is supported</h2>
-  <p>SR&amp;C's work is organized around three program areas. Orchard Charities has been its primary funder to date, while the organization works to expand its donor base and develop revenue over time.</p>
+  <p class="eyebrow"><%= page.funding_eyebrow %></p><h2><%= page.funding_title %></h2>
+  <%- H.paras(page.funding_text) %>
   <div class="point-grid accountability-pillars">
-    <article><h3 class="h3">Education</h3><p>School fees, education funds, uniforms, books, supplies and mentoring.</p></article>
-    <article><h3 class="h3">Clean water &amp; shelter</h3><p>WASH stations, home repairs, cyclone reinforcement and food support.</p></article>
-    <article><h3 class="h3">Job creation</h3><p>Local employment and SR&amp;C-owned business pilots.</p></article>
+    <% H.rows(page.funding_areas).forEach(function (r) { %><article><h3 class="h3"><%= r[0] %></h3><p><%- H.inline(r[1] || '') %></p></article><% }) %>
   </div>
 </div></section>
 
 <section class="section band-white"><div class="container two-col-public">
-  <div><p class="eyebrow">Financial transparency</p><h2>What we can publish today</h2>
-    <p>We do not currently have approved financial statements or verified spending allocations to publish.</p>
-    <p>Financial reports and supporting documents will be added when provided and cleared for public release. We will not estimate or invent percentages.</p>
+  <div><p class="eyebrow"><%= page.fin_eyebrow %></p><h2><%= page.fin_title %></h2>
+    <%- H.paras(page.fin_text) %>
   </div>
-  <aside class="side-panel"><h3 class="h3">Currency in the Solomon Islands</h3><p>Work in the Solomon Islands is paid for in Solomon Islands dollars (SBD).</p>
+  <aside class="side-panel"><h3 class="h3"><%= page.currency_title %></h3><%- H.paras(page.currency_text) %>
     <% if (typeof rate !== 'undefined' && rate) { %><p class="feature-num small-num">US$1 ≈ SBD <%= rate.usdToSbd.toFixed(2) %></p>
     <p class="small muted"><%= rate.source === 'live' ? 'Live rate from open.er-api.com, updated ' + rate.asOf : 'Live rate unavailable — showing a recent typical rate.' %></p><% } %>
   </aside>
 </div></section>
 
 <section class="section"><div class="container">
-  <p class="eyebrow">Program results</p><h2>Starting figures at a glance</h2>
-  <p class="muted">Historical starting figures reported by SR&amp;C in November 2026. These are program figures, not audited financial statements.</p>
+  <p class="eyebrow"><%= page.results_eyebrow %></p><h2><%= page.results_title %></h2>
+  <%- H.paras(page.results_text, 'muted') %>
   <ul class="fact-strip accountability-facts">
-    <li><span class="fact-num">977</span><span class="fact-label">children and youth in school this year</span><span class="small muted">Education</span></li>
-    <li><span class="fact-num">105</span><span class="fact-label">WASH stations built</span><span class="small muted">Clean water</span></li>
-    <li><span class="fact-num">450+</span><span class="fact-label">people served by WASH stations</span><span class="small muted">Clean water</span></li>
-    <li><span class="fact-num">65</span><span class="fact-label">widows and single mothers receiving food support</span><span class="small muted">Food support</span></li>
-    <li><span class="fact-num">110</span><span class="fact-label">local employees</span><span class="small muted">Job creation</span></li>
-    <li><span class="fact-num">600+</span><span class="fact-label">microloans issued through an earlier program</span><span class="small muted">Earlier program approach</span></li>
+    <% H.rows(page.facts).forEach(function (r) { %><li><span class="fact-num"><%= r[0] %></span><span class="fact-label"><%= r[1] || '' %></span><% if (r[2]) { %><span class="small muted"><%= r[2] %></span><% } %></li><% }) %>
   </ul>
-  <details class="accountability-note"><summary>Important context about the microloan figure</summary>
-    <p>The 600+ figure counts loans issued, not businesses that remained open or succeeded. Most businesses started through this earlier approach did not succeed. SR&amp;C has since shifted toward helping people gain employment before starting a business.</p>
+  <% if (page.microloan_summary) { %>
+  <details class="accountability-note"><summary><%= page.microloan_summary %></summary>
+    <%- H.paras(page.microloan_text) %>
   </details>
+  <% } %>
 </div></section>
 
 <section class="section band-white"><div class="container">
-  <p class="eyebrow">Ongoing reporting</p><h2>Results that continue to update</h2>
-  <p class="muted">New field reports are included only after office review and approval. Pending reports are not counted in public results.</p>
+  <p class="eyebrow"><%= page.ongoing_eyebrow %></p><h2><%= page.ongoing_title %></h2>
+  <%- H.paras(page.ongoing_text, 'muted') %>
   <div class="results-ruled"><%- include('../partials/results', { results }) %></div>
 </div></section>
 
 <section class="section"><div class="container">
-  <p class="eyebrow">Public documents</p><h2>Reports &amp; governance</h2>
-  <p>We plan to make key reports and governance information available here as approved digital documents are provided.</p>
+  <p class="eyebrow"><%= page.docs_eyebrow %></p><h2><%= page.docs_title %></h2>
+  <%- H.paras(page.docs_text) %>
   <div class="doc-cols accountability-docs">
-    <div><h3>Annual reports</h3><ul class="ruled-list doc-list">
-      <li><strong>Annual report</strong><span class="small muted">Publication slot reserved · document pending</span></li>
-      <li><strong>Program and impact report</strong><span class="small muted">Publication slot reserved · document pending</span></li>
+    <% [['reports_title', 'doc_reports'], ['governance_title', 'doc_governance']].forEach(function (k) { %>
+    <div><h3><%= page[k[0]] %></h3><ul class="ruled-list doc-list">
+      <% H.rows(page[k[1]]).forEach(function (d) { var link = H.safeUrl(d[2]); %>
+        <li><% if (link) { %><a href="<%= link %>"><strong><%= d[0] %></strong></a><% } else { %><strong><%= d[0] %></strong><% } %><% if (d[1]) { %><span class="small muted"><%= d[1] %></span><% } %></li>
+      <% }) %>
     </ul></div>
-    <div><h3>Governance documents</h3><ul class="ruled-list doc-list">
-      <li><strong>Constitution / governing document</strong><span class="small muted">Publication slot reserved · document pending</span></li>
-      <li><strong>Board and leadership information</strong><span class="small muted">Approved details pending</span></li>
-      <li><strong>Registration and legal status documents</strong><span class="small muted">Publication slot reserved · document pending</span></li>
-    </ul></div>
+    <% }) %>
   </div>
-  <p class="small">Have a question? <a href="/contact?type=funder&amp;from=/accountability">Contact our team</a>.</p>
+  <p class="small"><%- H.inline(page.docs_contact) %></p>
 </div></section>
 <%- include('../partials/public-bottom') %>

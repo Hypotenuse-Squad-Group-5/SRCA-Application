@@ -1,5 +1,6 @@
 <%- include('../partials/admin-top', { title, leaflet: e.lat != null && e.lng != null }) %>
-<p><a href="/admin/entries">← Review queue</a></p>
+<% var LIST_NAME = { pending: 'Pending review', needs_changes: 'Needs changes', approved: 'Approved', rejected: 'Rejected', all: 'All entries' }; %>
+<p><a href="<%= backUrl %>">← Back to <%= LIST_NAME[backList] || 'Field entries' %></a></p>
 <div class="row-between page-head">
   <h1>E-<%= e.entry_id %> · <%= e.project_name %></h1>
   <%- include('../partials/review-badge', { s: e.review_status }) %>
@@ -38,6 +39,7 @@
       </dl>
       <form method="post" action="/admin/entries/<%= e.entry_id %>/edit" class="edit-grid">
         <%- include('../partials/csrf') %>
+          <input type="hidden" name="ctx" value="<%= ctxQuery %>">
         <input type="hidden" name="version" value="<%= e.version %>">
         <% var ro = can.edit(user) ? '' : 'disabled'; %>
         <div class="field"><label for="project_id">Project</label><select id="project_id" name="project_id" <%= ro %>>
@@ -108,8 +110,8 @@
       <% if (st !== 'approved') { %>
       <form method="post" action="/admin/entries/<%= e.entry_id %>/review" id="approve">
         <%- include('../partials/csrf') %>
+          <input type="hidden" name="ctx" value="<%= ctxQuery %>">
         <input type="hidden" name="version" value="<%= e.version %>">
-        <input type="hidden" name="go_next" value="1">
         <% if (far) { %>
           <label class="check-row check-row-warn<%= fe('approve') ? ' has-error' : '' %>"><input type="checkbox" name="location_checked" value="yes" required <%- fe('approve') ? 'aria-invalid="true" aria-describedby="approve-err" autofocus' : '' %>>
             <span><strong>I checked the location.</strong> It was recorded <%= Math.round(km) %> km from the project, and it still belongs to <%= e.project_name %>.</span></label>
@@ -122,24 +124,25 @@
 
       <% if (st !== 'needs_changes') { %>
       <details class="decide" id="changes" <%= fe('changes') ? 'open' : '' %>>
-        <summary class="btn btn-secondary btn-block"><span aria-hidden="true">!</span> Needs changes <span class="chev" aria-hidden="true"></span></summary>
+        <summary class="toggle-summary"><span><span aria-hidden="true">!</span> Needs changes…</span><span class="toggle-hint">options</span></summary>
         <form method="post" action="/admin/entries/<%= e.entry_id %>/review">
           <%- include('../partials/csrf') %>
+          <input type="hidden" name="ctx" value="<%= ctxQuery %>">
         <input type="hidden" name="version" value="<%= e.version %>">
-          <input type="hidden" name="go_next" value="1">
-          <div class="field"><label for="reason">What should they fix? <span class="req">*</span></label>
+            <div class="field"><label for="reason">What should they fix? <span class="req">*</span></label>
             <textarea id="reason" name="reason" rows="3" required maxlength="1000" placeholder="The field worker sees this on their phone." <%- fe('changes') ? 'aria-invalid="true" aria-describedby="changes-err" autofocus' : '' %>></textarea>
             <% if (fe('changes')) { %><p class="field-error" id="changes-err"><%= fe('changes') %></p><% } %></div>
-          <button class="btn btn-block" name="decision" value="needs_changes" type="submit">Send back</button>
+          <button class="btn btn-block" name="decision" value="needs_changes" type="submit">Send back to the field worker</button>
         </form>
       </details>
       <% } %>
 
       <% if (st !== 'rejected') { var re = fe('reject') || {}; %>
       <details class="decide decide-danger" id="reject" <%= fe('reject') ? 'open' : '' %>>
-        <summary class="btn btn-danger btn-block"><span aria-hidden="true">✕</span> Reject <span class="chev" aria-hidden="true"></span></summary>
+        <summary class="toggle-summary toggle-danger"><span><span aria-hidden="true">✕</span> Reject…</span><span class="toggle-hint">options</span></summary>
         <form method="post" action="/admin/entries/<%= e.entry_id %>/review" data-reject-form>
           <%- include('../partials/csrf') %>
+          <input type="hidden" name="ctx" value="<%= ctxQuery %>">
         <input type="hidden" name="version" value="<%= e.version %>">
           <input type="hidden" name="decision" value="rejected">
           <p class="small">Rejected entries never count. <strong>Wrong project or wrong numbers?</strong> Use “Save corrections” instead, so the work still counts.</p>
@@ -156,19 +159,20 @@
             <textarea id="reject_note" name="reject_note" rows="2" maxlength="500" placeholder="e.g. Mary already reported this visit as E-41." <%= fv.code === 'other' ? 'required' : '' %> <%- re.field === 'note' ? 'aria-invalid="true" aria-describedby="reject-note-err" autofocus' : '' %>><%= fv.note || '' %></textarea>
             <% if (re.field === 'note') { %><p class="field-error" id="reject-note-err"><%= re.text %></p><% } %>
           </div>
-          <label class="check-row<%= re.field === 'confirm' ? ' has-error' : '' %>"><input type="checkbox" name="confirm_reject" value="yes" required <%- re.field === 'confirm' ? 'aria-invalid="true" aria-describedby="reject-confirm-err" autofocus' : '' %>>
+          <label class="check-row<%= re.field === 'confirm' ? ' has-error' : '' %>"><input type="checkbox" name="confirm_reject" value="yes" required data-confirm-box <%- re.field === 'confirm' ? 'aria-invalid="true" aria-describedby="reject-confirm-err" autofocus' : '' %>>
             <span>Yes, reject E-<%= e.entry_id %>. It won't count, and the field worker will see the reason.</span></label>
           <% if (re.field === 'confirm') { %><p class="field-error" id="reject-confirm-err"><%= re.text %></p><% } %>
-          <button class="btn btn-danger btn-block" type="submit">Reject E-<%= e.entry_id %></button>
+          <button class="btn btn-danger-solid btn-block" type="submit" data-confirm-btn>Reject E-<%= e.entry_id %> now</button>
         </form>
       </details>
       <% } %>
 
       <% if (st !== 'pending') { %>
       <details class="decide decide-undo" id="undo" <%= fe('undo') ? 'open' : '' %>>
-        <summary class="btn btn-ghost btn-block undo-summary"><span aria-hidden="true">↺</span> Undo this decision <span class="chev" aria-hidden="true"></span></summary>
+        <summary class="toggle-summary"><span><span aria-hidden="true">↺</span> Undo this decision…</span><span class="toggle-hint">options</span></summary>
         <form method="post" action="/admin/entries/<%= e.entry_id %>/reopen">
           <%- include('../partials/csrf') %>
+          <input type="hidden" name="ctx" value="<%= ctxQuery %>">
           <p class="small">Moves E-<%= e.entry_id %> back to <strong>Pending review</strong><%= st === 'approved' ? ' and takes it out of the public results until it is approved again' : '' %>. The field worker sees it as “Pending review” after their next sync.</p>
           <div class="field">
             <label for="reopen-note">Why? <span class="req">*</span> <span class="small muted">(kept in the History)</span></label>
@@ -184,7 +188,7 @@
         </form>
       </details>
       <% } %>
-      <% if (nextPending) { %><p class="small"><a href="/admin/entries/<%= nextPending.entry_id %>">Skip to next pending →</a></p><% } %>
+      <% if (nextUrl) { %><p class="small"><a href="<%= nextUrl %>">Skip to next pending →</a></p><% } %>
       <% } %>
     </section>
 
