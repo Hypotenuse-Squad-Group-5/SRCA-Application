@@ -405,6 +405,25 @@
     if (match) translated = 'Step ' + match[1] + ' long ' + match[2];
     match = core.match(/^(\d+) photo(s?)$/);
     if (match) translated = match[1] + (match[2] ? ' olketa photo' : ' photo');
+    match = core.match(/^Last synced: (.+)\. (.+)$/);
+    if (match) {
+      const reason = P[match[2]] || match[2];
+      translated = 'Last upload: ' + match[1] + '. ' + reason;
+    }
+    match = core.match(/^Office updates shown as of last sync \((.+)\)\.$/);
+    if (match) translated = 'Olketa update from office show long last upload (' + match[1] + ').';
+    match = core.match(/^Phone storage is (\d+)% full\.$/);
+    if (match) translated = 'Storage bilong phone hem fulap ' + match[1] + '%.';
+    match = core.match(/^Draft saved on phone at (.+)\.$/);
+    if (match) translated = 'Draft save long phone long ' + match[1] + '.';
+    match = core.match(/^Using (.+) of about (.+) available to the app\.$/);
+    if (match) translated = 'Yusim ' + match[1] + ' long samting olsem ' + match[2] + ' wea app savve yusim.';
+    match = core.match(/^Person (\d+) — full name$/);
+    if (match) translated = 'Person ' + match[1] + ' — full nem';
+    match = core.match(/^(\d+) photo(s?) still need(s?) consent\. Record consent or remove the photo to submit\. You can still save a draft\.$/);
+    if (match) translated = match[1] + ' photo still needim permission. Recordim permission or aotem photo bifoa sendem. Iu savve save draft yet.';
+    match = core.match(/^Office says: “(.+)”$/);
+    if (match) translated = 'Office talem: “' + match[1] + '”';
     return lead + translated + trail;
   }
 
