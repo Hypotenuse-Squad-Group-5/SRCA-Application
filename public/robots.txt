@@ -1,0 +1,12 @@
+# Solomon Rise & Care Association
+# Staff areas need a sign-in anyway; this just asks search engines not to try.
+User-agent: *
+Disallow: /admin
+Disallow: /login
+Disallow: /account/
+Disallow: /field
+Disallow: /api/
+Disallow: /preferences/
+# Photos from field reports (consent given for this website, not for search engines)
+Disallow: /media/
+Allow: /

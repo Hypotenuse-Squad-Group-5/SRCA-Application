@@ -29,7 +29,11 @@
     'ai_update.generate': 'Generated a donor update draft',
     'ai_update.export': 'Exported a donor update',
     'inquiry_email.update': 'Updated an inquiry confirmation email',
-    'inquiry_email.reset': 'Reset an inquiry confirmation email'
+    'inquiry_email.reset': 'Reset an inquiry confirmation email',
+    'content.photo_upload': 'Uploaded a photo to the library',
+    'content.photo_remove': 'Removed a photo from the library',
+    'pillar.create': 'Added a pillar',
+    'pillar.edit': 'Changed a pillar'
   };
   const categoryNames = {
     auth: 'Sign-ins and access',
@@ -43,7 +47,8 @@
     ai_update: 'Donor updates',
     metric: 'Public results',
     project: 'Projects & businesses',
-    inquiry_email: 'Inquiry emails'
+    inquiry_email: 'Inquiry emails',
+    pillar: 'Pillars'
   };
   const entityNames = {
     staff_user: 'Staff account',
@@ -57,7 +62,8 @@
     import_batch: 'Import batch',
     donor_update: 'Donor update',
     project: 'Project or business',
-    inquiry_email_template: 'Inquiry email template'
+    inquiry_email_template: 'Inquiry email template',
+    content_photo: 'Library photo'
   };
   const actionText = a => actionNames[a] || String(a || 'System activity').replace(/[._]/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase());
   const categoryText = a => categoryNames[a] || a;

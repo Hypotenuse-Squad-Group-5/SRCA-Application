@@ -37,6 +37,8 @@ router.use('/inquiries', require('./inquiries'));
 router.use('/inquiry-emails', require('./inquiryEmails'));
 router.use('/entries', require('./entries'));
 router.use('/metrics', require('./metrics'));
+router.use('/content/photos', require('./contentPhotos'));
+router.use('/content/pillars', require('./pillars'));
 router.use('/content', require('./content'));
 router.use('/projects', require('./projects'));
 router.use('/stories', require('./stories'));

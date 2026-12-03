@@ -127,6 +127,22 @@
       update.append(make('p', 'small muted', 'There are no approved field reports for this location yet.'));
     }
     detail.append(update);
+    if (Array.isArray(project.recent) && project.recent.length > 1) {
+      const history = make('section', 'detail-history');
+      history.append(make('p', 'eyebrow', 'Recent approved reports' + (project.report_count ? ' (' + project.report_count + ' in total)' : '')));
+      const list = make('ul', 'detail-history-list');
+      project.recent.forEach(r => {
+        const bits = [];
+        if (r.people_served !== null && r.people_served !== undefined) bits.push(r.people_served + ' people served');
+        if (r.employees !== null && r.employees !== undefined) bits.push(r.employees + ' employed');
+        const li = make('li');
+        li.append(make('span', 'detail-history-date', dateLabel(r.entry_date)), make('span', 'detail-history-type', (r.entry_type || '').replace(/_/g, ' ')));
+        if (bits.length) li.append(make('span', 'detail-history-nums', bits.join(' · ')));
+        list.append(li);
+      });
+      history.append(list);
+      detail.append(history);
+    }
     const close = make('button', 'btn btn-ghost btn-sm detail-clear', 'Clear selection');
     close.type = 'button';
     close.addEventListener('click', () => {
@@ -152,6 +168,7 @@
     markers.forEach((marker, id) => {
       const element = marker.getElement();
       if (element) element.classList.toggle('is-selected', id === selectedId);
+      marker.setZIndexOffset(id === selectedId ? 1000 : 0);
     });
     if (projectsGrid) {
       projectsGrid.querySelectorAll('.map-project-card.is-selected').forEach(el => el.classList.remove('is-selected'));
@@ -160,7 +177,7 @@
     }
 
     if (!preview && moveMap && Number.isFinite(Number(project.lat)) && Number.isFinite(Number(project.lng))) {
-      map.flyTo([Number(project.lat), Number(project.lng)], Math.max(map.getZoom(), 10), { duration: 0.85 });
+      map.flyTo([Number(project.lat), Number(project.lng)], Math.max(map.getZoom(), 9), { duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 0.85 });
     }
     // A place hidden behind a column's "Show all" opens its column first.
     if (projectsGrid) {
@@ -216,12 +233,13 @@
   function renderCards() {
     projectsGrid.replaceChildren();
     projectsGrid.classList.add('map-columns');
-    const cols = pillarOrder().filter(o => activeFilter === 'all' || o.slug === activeFilter);
-    projectsGrid.classList.toggle('one-column', cols.length === 1);
+    // Every column always shows; the active filter's column is highlighted.
+    const cols = pillarOrder();
+    projectsGrid.classList.toggle('has-filter', activeFilter !== 'all');
     cols.forEach(col => {
       const list = projects.filter(p => p.pillar_slug === col.slug);
-      if (!list.length && activeFilter === 'all') return;
-      const section = make('section', 'map-column col-' + safePillar(col.slug));
+      if (!list.length) return;
+      const section = make('section', 'map-column col-' + safePillar(col.slug) + (activeFilter === col.slug ? ' is-active-filter' : ''));
       // The column heading is the filter: choose it to show only this area
       // on the map and in the list; choose it again to see every area.
       const head = make('h3', 'map-column-head');
@@ -239,11 +257,11 @@
       const holder = make('div', 'map-column-cards');
       holder.id = 'col-' + safePillar(col.slug);
       // A single filtered column, or one the visitor opened, shows everything.
-      const showAll = cols.length === 1 || opened.has(col.slug) || list.slice(COLUMN_START).some(p => String(p.id) === selectedId);
+      const showAll = opened.has(col.slug) || list.slice(COLUMN_START).some(p => String(p.id) === selectedId);
       list.forEach((p, i) => { const c = card(p); if (!showAll && i >= COLUMN_START) c.hidden = true; holder.append(c); });
       if (!list.length) holder.append(make('p', 'small muted', 'No locations here yet.'));
       section.append(holder);
-      if (list.length > COLUMN_START && cols.length > 1) {
+      if (list.length > COLUMN_START) {
         const more = make('button', 'btn btn-ghost btn-sm map-column-more', showAll ? 'Show fewer' : 'Show all ' + list.length);
         more.type = 'button';
         more.setAttribute('aria-expanded', String(showAll));
@@ -325,7 +343,7 @@
         });
         const marker = L.marker([lat, lng], { icon, title: project.label, alt: project.label, interactive: !preview })
           .addTo(map);
-        marker.on('click', () => selectProject(project, false, true));
+        marker.on('click', () => selectProject(project, true, true));
         markers.set(String(project.id), marker);
       });
       const params = new URLSearchParams(location.search);
@@ -351,6 +369,8 @@
     const button = event.target.closest('[data-select-project]');
     if (!button) return;
     const project = projects.find(p => String(p.id) === button.dataset.selectProject);
-    if (project) selectProject(project, true);
+    if (!project) return;
+    if (activeFilter !== 'all' && project.pillar_slug !== activeFilter) applyFilter('all');
+    selectProject(project, true);
   });
 })();

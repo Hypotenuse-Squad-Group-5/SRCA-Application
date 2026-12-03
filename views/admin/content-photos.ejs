@@ -1,0 +1,23 @@
+<%- include('../partials/admin-top', { title }) %>
+<div class="row-between page-head">
+  <div><h1>Photo library</h1>
+  <p class="muted">Photos you upload here can be chosen in any page's photo picker in <a href="/admin/content">Content</a>, next to the built-in SR&amp;C photos. Uploading doesn't change any page by itself.</p></div>
+  <a class="btn btn-secondary" href="/admin/content">Back to Content</a>
+</div>
+<%- include('../partials/photo-upload', { target: '' }) %>
+<h2 class="h3">Uploaded photos (<%= photos.length %>)</h2>
+<% if (!photos.length) { %><p class="muted">No uploaded photos yet. The built-in photos are always available.</p><% } %>
+<div class="photo-grid library-grid">
+  <% photos.forEach(function (p) { %>
+    <figure class="photo-choice library-item">
+      <img src="/img/photos/up-<%= p.photo_id %>-480.jpg" alt="" loading="lazy" width="160" height="120">
+      <figcaption><span><%= p.alt_text %></span>
+        <span class="small muted">Uploaded <%= fmtDate(p.uploaded_at) %><% if (p.uploaded_by_name) { %> by <%= p.uploaded_by_name %><% } %> · <%= p.consent_note === 'no_people' ? 'no recognisable people' : 'consent confirmed' %></span></figcaption>
+      <form method="post" action="/admin/content/photos/<%= p.photo_id %>/remove">
+        <%- include('../partials/csrf') %>
+        <button type="submit" class="btn btn-ghost btn-sm">Remove<span class="visually-hidden"> <%= p.alt_text %></span></button>
+      </form>
+    </figure>
+  <% }) %>
+</div>
+<%- include('../partials/admin-bottom', { scripts: ['photo-upload'] }) %>

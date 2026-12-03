@@ -111,8 +111,31 @@
     else if (waiting) main = '<span class="badge badge-warn"><span aria-hidden="true">▣</span> Waiting</span>';
     else main = '<span class="badge badge-ok"><span aria-hidden="true">✓</span> All synced</span>';
     const count = waiting ? `<span class="sync-count">${waiting} saved on phone</span>` : '';
-    el.innerHTML = `${main} ${count}<span class="sync-time">Last synced ${esc(fmtTime(last))}</span>`;
+    const problem = waiting && !syncing && why !== 'offline' && why !== 'manual' && why !== 'wifi' ? await DB.getMeta('lastProblem') : null;
+    el.innerHTML = `${main} ${count}<span class="sync-time">Last synced ${esc(fmtTime(last))}</span>`
+      + (problem ? `<span class="sync-problem">${esc(problem)}</span>` : '');
     document.dispatchEvent(new CustomEvent('field:changed'));
+  }
+
+  // ---------- why an upload stopped (shown under the badge) -------------
+  // A refused upload used to show only "Waiting". Now the phone says why, in
+  // plain words, and that the work is still safe on the phone.
+  async function httpError(res, what) {
+    let code = '';
+    try { code = (await res.json()).error || ''; } catch (e) { /* not JSON */ }
+    const err = new Error((what === 'photo' ? 'Photo upload failed: ' : 'Upload failed: ') + res.status + (code ? ' ' + code : ''));
+    err.httpStatus = res.status; err.code = code; err.what = what;
+    return err;
+  }
+  function problemText(err) {
+    const safe = ' Your entries are safe on this phone.';
+    if (!err) return '';
+    if (err.code === 'storage_unavailable') return 'Couldn\u2019t upload: the office couldn\u2019t store photos right now.' + safe + ' Tell the office if this keeps happening.';
+    if (err.httpStatus === 413) return 'Couldn\u2019t upload: a photo is too large for the office.' + safe;
+    if (err.httpStatus >= 500) return 'Couldn\u2019t upload: the office server had a problem.' + safe + ' Try again later.';
+    if (err.httpStatus >= 400) return 'The office didn\u2019t accept an entry' + (err.code ? ' (' + err.code.replace(/_/g, ' ') + ')' : '') + '.' + safe + ' Tell the office.';
+    if (err instanceof TypeError) return 'Couldn\u2019t reach the office. Check your signal.' + safe;
+    return 'Upload stopped.' + safe + ' Try again later.';
   }
 
   // ---------- push ------------------------------------------------------
@@ -134,7 +157,7 @@
       await DB.put('entries', entry);
       return false;
     }
-    if (!res.ok) throw new Error('Upload failed: ' + res.status);
+    if (!res.ok) throw await httpError(res, 'entry');
     const body = await res.json();
     entry.entry_id = body.entry_id;
     entry.version = body.version;
@@ -154,7 +177,7 @@
       });
       if (r.status === 401) throw signedOutError();
       if (r.status === 403) throw Object.assign(new Error('bad_csrf'), { badCsrf: true });
-      if (!r.ok) throw new Error('Photo upload failed: ' + r.status);
+      if (!r.ok) throw await httpError(r, 'photo');
       ph.uploaded = true;
       ph.blob = null;   // free phone storage; the thumbnail stays for the list
       await DB.put('photos', ph);
@@ -232,8 +255,10 @@
         await pushQueue(await csrfToken());
       }
       await pull();
+      await DB.setMeta('lastProblem', null);
     } catch (err) {
       if (err.signedOut) state = 'signed_out';
+      else await DB.setMeta('lastProblem', problemText(err)).catch(() => {});
       console.warn('Sync paused:', err.message);
     } finally {
       syncing = false;
