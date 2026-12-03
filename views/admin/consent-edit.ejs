@@ -12,9 +12,10 @@
 </div>
 <p class="muted"><a href="/admin/entries/<%= item.entry_id %>">Field entry E-<%= item.entry_id %></a> · <%= item.project_name %> · <%= fmtDate(item.entry_date) %></p>
 <% if (errors.length) { %><div class="alert alert-bad" role="alert"><strong>Not saved.</strong><ul><% errors.forEach(function (e) { %><li><%= e %></li><% }) %></ul></div><% } %>
-<% if (item.withdrawn_at) { %><div class="alert alert-warn">Withdrawn items can't be edited. The record below is kept for SR&amp;C's files.</div><% } %>
+<% if (item.withdrawn_at) { %><div class="alert alert-warn">This <%= kind %> is withdrawn, so its consent can't be edited. The record is kept for SR&amp;C's files. <% if (can.edit(user)) { %><a href="#restore">Restore it</a> if it was withdrawn by mistake or they agreed again.<% } %></div><% } %>
 
 <div class="detail-grid">
+  <div class="consent-col">
   <form method="post" action="/admin/stories/<%= kind %>/<%= id %>/consent" class="card">
     <%- include('../partials/csrf') %>
     <% if (kind === 'photo') { %>
@@ -68,14 +69,54 @@
     <button class="btn" type="submit">Save consent</button>
     <% } else if (!can.edit(user)) { %><p class="muted">Viewers can't edit consent.</p><% } %>
   </form>
+  <% if (can.edit(user)) { var noun = kind === 'photo' ? 'photo' : 'story'; %>
+  <% if (!item.withdrawn_at) { %>
+  <details class="card decide decide-danger withdraw-box" id="withdraw">
+    <summary class="toggle-summary toggle-danger"><span><span aria-hidden="true">✕</span> Withdraw this <%= noun %>…</span><span class="toggle-hint">options</span></summary>
+    <form method="post" action="/admin/stories/<%= kind %>/<%= id %>/withdraw">
+      <%- include('../partials/csrf') %>
+      <p class="small">Takes it off the public site straight away. Use this when someone no longer agrees, or asked us to remove it. You can restore it later if needed.</p>
+      <div class="field"><label for="w-reason">Reason <span class="small muted">(optional, kept in the history)</span></label><input id="w-reason" name="reason" type="text" maxlength="300" placeholder="e.g. Mother asked us to remove it"></div>
+      <label class="check-row"><input type="checkbox" name="confirm_withdraw" value="yes" required data-confirm-box> <span>Yes, withdraw this <%= noun %> from the public site.</span></label>
+      <button class="btn btn-danger-solid btn-block" type="submit" data-confirm-btn>Withdraw <%= noun %> now</button>
+    </form>
+  </details>
+  <% } else { %>
+  <section class="card restore-box" id="restore" aria-labelledby="restore-h">
+    <h2 id="restore-h" class="h3">Restore this <%= noun %></h2>
+    <p class="small">Puts it back on the public site (if its field entry is approved). Only restore if it was withdrawn by mistake, or the people in it agreed again.</p>
+    <% if (requests.length) { %>
+      <div class="alert alert-warn"><strong>Someone asked us to remove this.</strong>
+        <% requests.forEach(function (r) { %><a href="/admin/stories/requests/<%= r.request_id %>">Removal request #<%= r.request_id %></a> (<%= fmtDate(r.created_at) %>) <% }) %>
+        Only restore it if they have agreed again.</div>
+    <% } %>
+    <form method="post" action="/admin/stories/<%= kind %>/<%= id %>/restore">
+      <%- include('../partials/csrf') %>
+      <fieldset class="field"><legend>Why restore it? <span class="req">*</span></legend>
+        <% Object.keys(RESTORE_REASONS).forEach(function (k) { %>
+          <label class="radio-row"><input type="radio" name="restore_reason" value="<%= k %>" required> <span><%= RESTORE_REASONS[k] %></span></label>
+        <% }) %>
+      </fieldset>
+      <div class="field"><label for="restore_note">Note <span class="req">*</span> <span class="small muted">(kept in the history)</span></label>
+        <input id="restore_note" name="restore_note" type="text" maxlength="300" required placeholder="e.g. Withdrew the wrong photo; meant P-14"></div>
+      <% if (requests.length) { %><label class="check-row"><input type="checkbox" name="confirm_request" value="yes" required> <span>I confirmed the person who asked for removal has agreed again.</span></label><% } %>
+      <button class="btn btn-block" type="submit">Restore <%= noun %></button>
+    </form>
+  </section>
+  <% } %>
+  <% } %>
 
+  </div>
   <section class="card" aria-labelledby="hist-h">
     <h2 id="hist-h">Change history</h2>
-    <% if (!history.length) { %><p class="muted">No edits since it was recorded in the field.</p><% } %>
+    <% if (!history.length) { %><p class="muted">No changes since it was recorded in the field.</p><% } %>
     <ul class="timeline">
       <% history.forEach(function (h) { %>
-        <li><strong><%= h.full_name %></strong> <span class="small muted"><%= fmtDateTime(h.created_at) %></span>
-          <% if (h.detail.note) { %><p class="small">“<%= h.detail.note %>”</p><% } %>
+        <% var what = h.action && h.action.indexOf('withdraw') > -1 ? 'Withdrawn from the public site' : h.action && h.action.indexOf('restore') > -1 ? 'Restored (' + (h.detail.reason || '') + ')' : 'Consent edited'; %>
+        <li><strong><%= what %></strong> · <%= h.full_name || 'System' %> <span class="small muted"><%= fmtDateTime(h.created_at) %></span>
+          <% if (h.detail.via === 'removal_request') { %><p class="small">From removal request #<%= h.detail.request_id %></p><% } %>
+          <% if (h.detail.note) { %><p class="small">“<%= h.detail.note %>”</p><% } else if (h.action && h.action.indexOf('withdraw') > -1 && h.detail.reason) { %><p class="small">“<%= h.detail.reason %>”</p><% } %>
+          <% if (h.action === 'consent.edit' || !h.action) { %>
           <details class="small"><summary>Before → after</summary>
             <% ['before', 'after'].forEach(function (side) { var s = h.detail[side] || {}; %>
               <p><strong><%= side === 'before' ? 'Before' : 'After' %>:</strong> <%= label('consent_status', s.consent_status) %><br>
@@ -83,6 +124,7 @@
               <% if (!(s.people || []).length) { %>• nobody<% } %></p>
             <% }) %>
           </details>
+          <% } %>
         </li>
       <% }) %>
     </ul>

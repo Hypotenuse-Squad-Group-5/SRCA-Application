@@ -29,7 +29,7 @@
       return `<li id="${e.client_uuid}" class="card entry-card">
         <div class="row-between"><strong>${esc(p.name || 'Entry (no project yet)')}</strong>${statusBadge(e.status)}</div>
         <p class="small muted">${esc(TYPE_LABEL[e.entry_type] || 'Type not chosen')} · ${esc(fmtDate(e.entry_date))}${photoText ? ' · ' + photoText : ''}</p>
-        ${e.people_served != null ? `<p class="small">People served: ${esc(e.people_served)}</p>` : ''}
+        ${e.people_served != null ? `<p class="small">${e.entry_type === 'visit' ? 'People met' : 'People served'}: ${esc(e.people_served)}</p>` : ''}
         ${e.employees != null ? `<p class="small">Employees: ${esc(e.employees)}</p>` : ''}
         ${reason}${action}</li>`;
     }));

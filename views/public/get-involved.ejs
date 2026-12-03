@@ -1,70 +1,60 @@
 <%- include('../partials/public-top', { title }) %>
 <!-- A7 Get Involved — three paths, each ends at A8 with the inquiry type filled in. -->
-<%- include('../partials/page-hero', { title: 'Get Involved', lead: page.intro, bg: true, photo: PAGE_PHOTO['get-involved'] }) %>
+<% var H = contentHelpers; var pic = function (n, fb) { return PHOTOS[n] ? n : fb; }; %>
+<%- include('../partials/page-hero', { title: page.hero_title, lead: page.intro, bg: true, photo: pic(page.hero_photo, PAGE_PHOTO['get-involved']), focus: page.hero_photo_focus }) %>
 <section class="section"><div class="container">
   <%- include('../partials/who-we-help', { variant: 'note' }) %>
   <div class="paths">
     <article class="path" id="donors" aria-labelledby="donors-h">
-      <% if (!lowData) { %><%- include('../partials/photo', { name: 'tank-family', cls: 'path-photo', sizes: '(min-width: 900px) 33vw, 100vw' }) %><% } %>
-      <h2 class="h3" id="donors-h">Donors &amp; funders</h2>
+      <% if (!lowData) { %><%- include('../partials/photo', { name: pic(page.donors_photo, 'tank-family'), focus: page.donors_photo_focus, cls: 'path-photo', sizes: '(min-width: 900px) 33vw, 100vw' }) %><% } %>
+      <h2 class="h3" id="donors-h"><%= page.donors_title %></h2>
       <p><%= page.donors_text %></p>
-      <ul class="small check-list"><li>Choose a pillar or where help is needed most</li><li>Receive updates as approved results become available</li><li>Connect with a named person at SR&amp;C</li></ul>
+      <ul class="small check-list"><% H.lines(page.donors_points).forEach(function (x) { %><li><%- H.inline(x) %></li><% }) %></ul>
       <div class="stack-sm">
-        <a class="btn btn-accent btn-block" href="/contact?type=donor&from=/get-involved%23donors">I'm an individual donor</a>
-        <a class="btn btn-secondary btn-block" href="/contact?type=funder&from=/get-involved%23donors">I represent a foundation</a>
+        <a class="btn btn-accent btn-block" href="/contact?type=donor&from=/get-involved%23donors"><%= page.donors_btn1 %></a>
+        <a class="btn btn-secondary btn-block" href="/contact?type=funder&from=/get-involved%23donors"><%= page.donors_btn2 %></a>
       </div>
       <details class="donor-account-details">
-        <summary>Interested in a future donor account?</summary>
+        <summary><%= page.account_summary %></summary>
         <div class="donor-account-details-content">
-          <p class="small">In the future, donors may be able to create an optional account after making a donation. It could help them keep a personal record of past contributions for tax-time reference and receive updates about the impact of their support.</p>
-          <p class="small muted">Donor accounts and donation processing are not available on this website yet. This is a planned feature, not a current sign-in option or tax receipt service.</p>
+          <%- H.paras(page.account_text, 'small') %>
+          <%- H.paras(page.account_note, 'small muted') %>
         </div>
       </details>
     </article>
     <article class="path" id="universities" aria-labelledby="uni-h">
-      <% if (!lowData) { %><%- include('../partials/photo', { name: 'students', cls: 'path-photo', sizes: '(min-width: 900px) 33vw, 100vw' }) %><% } %>
-      <h2 class="h3" id="uni-h">Universities</h2>
+      <% if (!lowData) { %><%- include('../partials/photo', { name: pic(page.uni_photo, 'students'), focus: page.uni_photo_focus, cls: 'path-photo', sizes: '(min-width: 900px) 33vw, 100vw' }) %><% } %>
+      <h2 class="h3" id="uni-h"><%= page.uni_title %></h2>
       <p><%= page.universities_text %></p>
-      <ul class="small check-list"><li>Real problems with real users</li><li>Paired with SR&amp;C staff</li><li>Designed for affordable phones and limited connectivity</li></ul>
-      <a class="btn btn-accent btn-block" href="/contact?type=university&from=/get-involved%23universities">Propose a project</a>
+      <ul class="small check-list"><% H.lines(page.uni_points).forEach(function (x) { %><li><%- H.inline(x) %></li><% }) %></ul>
+      <a class="btn btn-accent btn-block" href="/contact?type=university&from=/get-involved%23universities"><%= page.uni_btn %></a>
     </article>
     <article class="path" id="businesses" aria-labelledby="biz-h">
-      <% if (!lowData) { %><%- include('../partials/photo', { name: 'women-meeting', cls: 'path-photo', sizes: '(min-width: 900px) 33vw, 100vw' }) %><% } %>
-      <h2 class="h3" id="biz-h">Businesses &amp; partners</h2>
+      <% if (!lowData) { %><%- include('../partials/photo', { name: pic(page.biz_photo, 'women-meeting'), focus: page.biz_photo_focus, cls: 'path-photo', sizes: '(min-width: 900px) 33vw, 100vw' }) %><% } %>
+      <h2 class="h3" id="biz-h"><%= page.biz_title %></h2>
       <p><%= page.businesses_text %></p>
-      <ul class="small check-list"><li>Supply or buy from <a href="/our-businesses">SR&amp;C businesses</a></li><li>Mentor new workers</li><li>Share skills or in-kind support</li></ul>
-      <a class="btn btn-accent btn-block" href="/contact?type=business&from=/get-involved%23businesses">Start a conversation</a>
+      <ul class="small check-list"><% H.lines(page.biz_points).forEach(function (x) { %><li><%- H.inline(x) %></li><% }) %></ul>
+      <a class="btn btn-accent btn-block" href="/contact?type=business&from=/get-involved%23businesses"><%= page.biz_btn %></a>
     </article>
   </div>
 </div></section>
 
 <section class="section band-white" aria-labelledby="challenge-title"><div class="container two-col-public">
   <div>
-    <p class="eyebrow">University and student opportunity</p>
-    <h2 id="challenge-title">The “Anyone, Anywhere” challenge</h2>
-    <p>Develop a social-impact startup or small-business idea that helps Solomon Islanders learn, earn or grow where they are. Technology is welcome but not required. If a solution uses technology, it should work on an affordable phone with unreliable data and power.</p>
-    <h3 class="h3">What a proposal should explain</h3>
-    <ul class="check-list">
-      <li><strong>The person:</strong> Who exactly would benefit?</li>
-      <li><strong>The problem:</strong> What holds that person back today?</li>
-      <li><strong>The solution:</strong> What would you build or start, and why would it work locally?</li>
-      <li><strong>Sustainability and jobs:</strong> How could it pay its way and provide employment?</li>
-      <li><strong>SR&amp;C's role:</strong> How could the organization help launch or support it?</li>
-    </ul>
+    <p class="eyebrow"><%= page.challenge_eyebrow %></p>
+    <h2 id="challenge-title"><%= page.challenge_title %></h2>
+    <%- H.paras(page.challenge_text) %>
+    <h3 class="h3"><%= page.proposal_title %></h3>
+    <ul class="check-list"><% H.lines(page.proposal_points).forEach(function (x) { %><li><%- H.inline(x) %></li><% }) %></ul>
   </div>
   <aside class="side-panel" aria-labelledby="eval-h">
-    <h3 class="h3" id="eval-h">How ideas are evaluated</h3>
-    <ul class="check-list">
-      <li>Real impact on a real person</li>
-      <li>Fit with local conditions, including connectivity, cost, power and language</li>
-      <li>Sustainability and job creation</li>
-      <li>Feasibility for SR&amp;C or Orchard Charities to support</li>
-    </ul>
-    <p class="small muted">This is a concept for university and student collaboration, not a currently open competition. Contact SR&amp;C to discuss a possible project.</p>
-    <a class="btn btn-accent btn-block" href="/contact?type=university&from=/get-involved%23universities">Discuss a university project</a>
+    <h3 class="h3" id="eval-h"><%= page.eval_title %></h3>
+    <ul class="check-list"><% H.lines(page.eval_points).forEach(function (x) { %><li><%- H.inline(x) %></li><% }) %></ul>
+    <%- H.paras(page.eval_note, 'small muted') %>
+    <a class="btn btn-accent btn-block" href="/contact?type=university&from=/get-involved%23universities"><%= page.eval_btn %></a>
   </aside>
 </div></section>
 <section class="section-sm"><div class="container center">
-  <p class="volunteer-line">Want to volunteer or mentor? <a href="/contact?type=volunteer&from=/get-involved">Tell us</a>.</p>
+  <p class="volunteer-line"><%- H.inline(page.volunteer_line) %></p>
 </div></section>
 <%- include('../partials/public-bottom') %>

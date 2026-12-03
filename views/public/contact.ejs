@@ -8,48 +8,26 @@
   var inv = function (k) { return errors[k] ? 'aria-invalid="true" aria-describedby="err-' + k + '"' : ''; };
   var indiv = values.is_individual !== undefined ? values.is_individual : ['', 'donor', 'volunteer', 'other'].includes(values.inquiry_type || '');
 %>
-<%- include('../partials/page-hero', { title: 'Contact us', lead: "Talk to a real person at SR&C. Call, text, WhatsApp or email us, or send the form and we'll reply." }) %>
+<% var H = contentHelpers; %>
+<%- include('../partials/page-hero', { title: page.hero_title, lead: page.hero_lead }) %>
 <% var team = contentHelpers.people(page.people); var replyDays = page.reply_days || 5; var mainEmail = (team.find(function (p) { return p.email; }) || {}).email; %>
 
 <section class="section"><div class="container contact-grid">
-  <aside class="contact-side" aria-labelledby="people-h">
-    <% if (!lowData) { %><%- include('../partials/photo', { name: 'field-officers', cls: 'contact-photo', sizes: '(min-width: 900px) 380px, 100vw' }) %><% } %>
-    <h2 id="people-h" class="h3">Talk to a person</h2>
-    <ul class="contact-people">
-      <% team.forEach(function (p) { %>
-      <li class="contact-person">
-        <h3 class="contact-role"><%= p.name || p.role %></h3>
-        <% if (p.name && p.role) { %><p class="small muted"><%= p.role %></p><% } %>
-        <% if (p.phone) { %><p class="contact-phone"><a href="tel:<%= p.tel %>"><%= p.phone %></a></p><% } %>
-        <ul class="contact-actions" aria-label="Ways to reach <%= p.name || p.role %>">
-          <% if (p.tel) { %>
-          <li><a class="btn btn-secondary btn-sm btn-block" href="tel:<%= p.tel %>"><span aria-hidden="true">☎</span> Call</a></li>
-          <li><a class="btn btn-secondary btn-sm btn-block" href="sms:<%= p.tel %>"><span aria-hidden="true">✉</span> Text</a></li>
-          <li><a class="btn btn-secondary btn-sm btn-block" href="https://wa.me/<%= p.tel.replace('+', '') %>" rel="noopener"><span aria-hidden="true">◎</span> WhatsApp</a></li>
-          <% } %>
-          <% if (p.email) { %><li><a class="btn btn-secondary btn-sm btn-block" href="mailto:<%= p.email %>"><span aria-hidden="true">@</span> Email</a></li><% } %>
-        </ul>
-      </li>
-      <% }) %>
-    </ul>
-
-    <dl class="contact-facts">
-      <% if (mainEmail) { %><div><dt>Email</dt><dd><a href="mailto:<%= mainEmail %>"><%= mainEmail %></a></dd></div><% } %>
-      <% if (page.office) { %><div><dt>Office</dt><dd><%= page.office %></dd></div><% } %>
-      <div><dt>Time zone</dt><dd>Solomon Islands time (UTC+11). That is 18 hours ahead of U.S. Mountain Standard Time and 17 hours ahead during Mountain Daylight Time.</dd></div>
-      <div><dt>Replies</dt><dd>Within <%= replyDays %> business days, from a named person.</dd></div>
-    </dl>
-    <p class="small">About a photo or story of you or your child? <a href="/privacy/remove?from=/contact">Ask us to remove it</a>.</p>
-  </aside>
-
-  <div class="card form-card">
-    <h2>Send us a message</h2>
+  <% var first = team.find(function (p) { return p.tel; }); %>
+  <% if (first) { %>
+  <div class="contact-quick" aria-label="Prefer to talk?">
+    <p><strong><%= page.quick_label %></strong> <%= first.name || first.role %>: <a href="tel:<%= first.tel %>"><%= first.phone %></a></p>
+    <p class="contact-quick-links"><a class="btn btn-secondary btn-sm" href="tel:<%= first.tel %>">Call</a>
+      <a class="btn btn-secondary btn-sm" href="https://wa.me/<%= first.tel.replace('+', '') %>" rel="noopener">WhatsApp</a>
+      <a href="#talk"><%= page.quick_more %></a></p>
+  </div>
+  <% } %>
+  <div class="card form-card" id="message">
+    <h2 id="message-h"><%= page.form_title %></h2>
     <ol class="next-steps" aria-label="What happens next">
-      <li><strong>You send it.</strong> It goes straight to our team, not a mailing list.</li>
-      <li><strong>A real person reads it</strong> and it gets one named owner at SR&amp;C.</li>
-      <li><strong>They reply within <%= replyDays %> business days</strong> by email or phone.</li>
+      <% H.rows(page.steps).forEach(function (st) { %><li><span><strong><%= H.fill(st[0], { days: replyDays }) %></strong> <%= H.fill(st.slice(1).join(' | '), { days: replyDays }) %></span></li><% }) %>
     </ol>
-    <p class="small muted">There's no payment or donation on this site. Talking first means we can point your help where it's needed most.</p>
+    <%- H.paras(page.no_payment, 'small muted') %>
     <% if (Object.keys(errors).length) { %>
       <div class="alert alert-bad" role="alert" tabindex="-1" id="error-summary">
         <p><strong>Please fix <%= Object.keys(errors).length %> thing<%= Object.keys(errors).length > 1 ? 's' : '' %>:</strong></p>
@@ -67,11 +45,11 @@
           <% TYPES.forEach(function (t) { %><option value="<%= t %>" <%= values.inquiry_type === t ? 'selected' : '' %>><%= label('inquiry_type', t) %></option><% }) %></select><%- err('inquiry_type') %></div>
 
       <div class="form-2">
-        <div class="field"><label for="f-full_name">Your name <span class="req">*</span></label><input id="f-full_name" name="full_name" type="text" autocomplete="name" value="<%= values.full_name || '' %>" required <%- inv('full_name') %>><%- err('full_name') %></div>
-        <div class="field"><label for="f-email">Email <span class="req">*</span></label><input id="f-email" name="email" type="email" autocomplete="email" value="<%= values.email || '' %>" required <%- inv('email') %>><%- err('email') %></div>
-        <div class="field"><label for="f-phone">Phone</label><input id="f-phone" name="phone" type="tel" autocomplete="tel" value="<%= values.phone || '' %>"></div>
+        <div class="field"><label for="f-full_name">Your name <span class="req">*</span></label><input id="f-full_name" name="full_name" type="text" maxlength="<%= LIMITS.full_name %>" autocomplete="name" value="<%= values.full_name || '' %>" required <%- inv('full_name') %>><%- err('full_name') %></div>
+        <div class="field"><label for="f-email">Email <span class="req">*</span></label><input id="f-email" name="email" type="email" maxlength="<%= LIMITS.email %>" autocomplete="email" value="<%= values.email || '' %>" required <%- inv('email') %>><%- err('email') %></div>
+        <div class="field"><label for="f-phone">Phone</label><input id="f-phone" name="phone" type="tel" inputmode="tel" maxlength="<%= LIMITS.phone %>" autocomplete="tel" data-phone value="<%= values.phone || '' %>" <%- inv('phone') %>><%- err('phone') %></div>
         <div class="field"><label for="f-country">Country <span class="req">*</span></label>
-          <input id="f-country" name="country" type="text" list="country-options" autocomplete="country-name" placeholder="Start typing a country" value="<%= values.country || '' %>" required <%- inv('country') %>>
+          <input id="f-country" name="country" type="text" list="country-options" maxlength="80" autocomplete="country-name" placeholder="Start typing a country" value="<%= values.country || '' %>" required <%- inv('country') %>>
           <datalist id="country-options"><% COUNTRIES.forEach(function (c) { %><option value="<%= c %>"></option><% }) %></datalist>
           <%- err('country') %>
         </div>
@@ -85,8 +63,8 @@
 
       <label class="check"><input type="checkbox" name="is_individual" value="yes" id="is_individual" <%= indiv ? 'checked' : '' %>> <span>I'm contacting you as an individual</span></label>
       <div class="form-2" data-show-when="organization">
-        <div class="field"><label for="f-organization">Organization <span class="req">*</span></label><input id="f-organization" name="organization" type="text" autocomplete="organization" value="<%= values.organization || '' %>" <%- inv('organization') %>><%- err('organization') %></div>
-        <div class="field"><label for="f-org_role">Your role</label><input id="f-org_role" name="org_role" type="text" autocomplete="organization-title" value="<%= values.org_role || '' %>"></div>
+        <div class="field"><label for="f-organization">Organization <span class="req">*</span></label><input id="f-organization" name="organization" type="text" maxlength="<%= LIMITS.organization %>" autocomplete="organization" value="<%= values.organization || '' %>" <%- inv('organization') %>><%- err('organization') %></div>
+        <div class="field"><label for="f-org_role">Your role</label><input id="f-org_role" name="org_role" type="text" maxlength="<%= LIMITS.org_role %>" autocomplete="organization-title" value="<%= values.org_role || '' %>"></div>
       </div>
 
       <fieldset class="field" id="f-pillars" <%- inv('pillars') %>><legend>Areas you care about <span class="req">*</span></legend>
@@ -115,9 +93,9 @@
         <%- err('allocation') %>
       </fieldset>
 
-      <div class="field" data-show-for="university"><label for="f-university_program">University and program</label><input id="f-university_program" name="university_program" type="text" value="<%= values.university_program || '' %>" placeholder="e.g. BYU, Civil Engineering capstone"></div>
+      <div class="field" data-show-for="university"><label for="f-university_program">University and program</label><input id="f-university_program" name="university_program" type="text" maxlength="<%= LIMITS.university_program %>" value="<%= values.university_program || '' %>" placeholder="e.g. BYU, Civil Engineering capstone"></div>
 
-      <div class="field"><label for="f-message">Message <span class="req">*</span></label><textarea id="f-message" name="message" rows="5" required <%- inv('message') %>><%= values.message || '' %></textarea><%- err('message') %></div>
+      <div class="field"><label for="f-message">Message <span class="req">*</span></label><textarea id="f-message" name="message" rows="5" maxlength="<%= LIMITS.message %>" data-count="message-count" required <%- inv('message') %>><%= values.message || '' %></textarea><span class="hint" id="message-count" aria-live="polite">Up to <%= LIMITS.message.toLocaleString('en-US') %> characters.</span><%- err('message') %></div>
 
       <label class="check"><input type="checkbox" name="newsletter" value="yes" <%= values.newsletter ? 'checked' : '' %>> <span>Send me occasional updates by email (optional)</span></label>
       <label class="check" id="f-consent"><input type="checkbox" name="consent" value="yes" required <%= values.consent ? 'checked' : '' %> <%- inv('consent') %>> <span>SR&amp;C may contact me about this message. I've read the <a href="/privacy">privacy policy</a>. <span class="req">*</span></span></label>
@@ -126,5 +104,34 @@
       <button class="btn btn-accent btn-lg" type="submit">Send message</button>
     </form>
   </div>
+  <aside class="contact-side" id="talk" aria-labelledby="people-h">
+    <% if (!lowData && PHOTOS[page.contact_photo]) { %><div class="contact-photo-wrap"><%- include('../partials/photo', { name: page.contact_photo, focus: page.contact_photo_focus, cls: 'contact-photo', sizes: '(min-width: 900px) 380px, 100vw' }) %></div><% } %>
+    <h2 id="people-h" class="h3"><%= page.people_title %></h2>
+    <ul class="contact-people">
+      <% team.forEach(function (p) { %>
+      <li class="contact-person">
+        <h3 class="contact-role"><%= p.name || p.role %></h3>
+        <% if (p.name && p.role) { %><p class="small muted"><%= p.role %></p><% } %>
+        <% if (p.phone) { %><p class="contact-phone"><a href="tel:<%= p.tel %>"><%= p.phone %></a></p><% } %>
+        <ul class="contact-actions" aria-label="Ways to reach <%= p.name || p.role %>">
+          <% if (p.tel) { %>
+          <li><a class="btn btn-secondary btn-sm btn-block" href="tel:<%= p.tel %>"><span aria-hidden="true">☎</span> Call</a></li>
+          <li><a class="btn btn-secondary btn-sm btn-block" href="sms:<%= p.tel %>"><span aria-hidden="true">✉</span> Text</a></li>
+          <li><a class="btn btn-secondary btn-sm btn-block" href="https://wa.me/<%= p.tel.replace('+', '') %>" rel="noopener"><span aria-hidden="true">◎</span> WhatsApp</a></li>
+          <% } %>
+          <% if (p.email) { %><li><a class="btn btn-secondary btn-sm btn-block" href="mailto:<%= p.email %>"><span aria-hidden="true">@</span> Email</a></li><% } %>
+        </ul>
+      </li>
+      <% }) %>
+    </ul>
+
+    <dl class="contact-facts">
+      <% if (mainEmail) { %><div><dt>Email</dt><dd><a href="mailto:<%= mainEmail %>"><%= mainEmail %></a></dd></div><% } %>
+      <% if (page.office) { %><div><dt>Office</dt><dd><%= page.office %></dd></div><% } %>
+      <% if (page.timezone) { %><div><dt>Time zone</dt><dd><%= page.timezone %></dd></div><% } %>
+      <% if (page.replies) { %><div><dt>Replies</dt><dd><%= H.fill(page.replies, { days: replyDays }) %></dd></div><% } %>
+    </dl>
+    <p class="small"><%- H.inline(page.remove_line) %></p>
+  </aside>
 </div></section>
-<%- include('../partials/public-bottom', { scripts: ['inquiry-form'] }) %>
+<%- include('../partials/public-bottom', { scripts: ['inquiry-form', 'form-limits'] }) %>

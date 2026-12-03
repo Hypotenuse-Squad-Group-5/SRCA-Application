@@ -4,6 +4,12 @@
    - Scroll: the section is pinned while the view flies into the "o" of
      "Together"; the photo inside the "o" grows to fill the screen, then the
      text rises in.
+   - Focus point (Admin → Content → Home → opening photo): at the start the
+     photo is shifted so that spot sits inside the "o"; as the visitor
+     scrolls it glides back until the photo fills the screen, cropped around
+     that same spot. The photo is enlarged just enough while it glides that
+     its edges never show. Worked out for each screen (the "o" sits in a
+     different place on a phone than on a desktop).
    Stays a still picture for: no JavaScript, "reduce motion", low-data mode
    (no photo), or very old browsers. All motion uses transform/opacity only
    (cheap for phones). */
@@ -44,10 +50,33 @@
       Math.hypot(hole.x, hole.y), Math.hypot(s.width - hole.x, hole.y),
       Math.hypot(hole.x, s.height - hole.y), Math.hypot(s.width - hole.x, s.height - hole.y));
     maxScale = Math.max(far / hole.rx, far / hole.ry) * 1.15;
+    measureFocus();
   }
 
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const span = (p, a, b) => clamp((p - a) / (b - a), 0, 1);   // 0→1 between a and b
+
+  // Focus point as fractions (default 50% across, 40% down, as before).
+  const fm = String((photo && photo.closest('.zoom-photo').dataset.focus) || '').match(/^(\d+)% (\d+)%$/);
+  const fx = fm ? Number(fm[1]) / 100 : 0.5, fy = fm ? Number(fm[2]) / 100 : 0.4;
+  if (photo && !fm) photo.style.objectPosition = '50% 40%';
+  // Start: shift T0 and scale K0; end: no shift, scale 1.
+  let T0 = { x: 0, y: 0 }, K0 = 1.15;
+  function measureFocus() {
+    if (!photo) return;
+    const s = stage.getBoundingClientRect();
+    const W = s.width, H = s.height;
+    // With object-fit: cover and object-position fx fy, the focus point is
+    // drawn at (fx·W, fy·H) of the photo's box. Distance from the box centre:
+    const d = { x: fx * W - W / 2, y: fy * H - H / 2 };
+    const h = { x: hole.x - W / 2, y: hole.y - H / 2 };   // the "o" from the centre
+    // Smallest scale k at which the shift that puts the focus in the "o"
+    // still leaves the photo covering the whole screen: |h − k·d| ≤ (k − 1)·size / 2.
+    let k = 1.3;
+    while (k < 6 && (Math.abs(h.x - k * d.x) > (k - 1) * W / 2 || Math.abs(h.y - k * d.y) > (k - 1) * H / 2)) k += 0.02;
+    K0 = k;
+    T0 = { x: h.x - k * d.x, y: h.y - k * d.y };
+  }
 
   // Mouse parallax (fine pointers only), eased toward the target each frame.
   const fine = window.matchMedia('(pointer: fine)').matches;
@@ -91,7 +120,11 @@
       const d = i + 1;                       // depth 1..3
       l.style.transform = `translate(${-cx * d * 22}px, ${-cy * d * 16}px)`;
     });
-    if (photo) photo.style.transform = `scale(${1.15 - 0.15 * z})`;
+    if (photo) {
+      const e = z * z * (3 - 2 * z);   // smooth start and finish
+      const k = K0 + (1 - K0) * e;
+      photo.style.transform = `translate(${T0.x * (1 - e)}px, ${T0.y * (1 - e)}px) scale(${k})`;
+    }
     stage.style.setProperty('--zoom-shade', String(span(progress, 0.6, 0.75)));
 
     // .65 → .85: the words rise in over the photo.

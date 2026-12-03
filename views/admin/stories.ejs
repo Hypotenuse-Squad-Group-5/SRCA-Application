@@ -22,10 +22,7 @@
         <td><% s.people.forEach(function (p) { %><div class="small"><strong><%= p.name %></strong><%= p.child ? ' (child — guardian: ' + p.guardian + ')' : '' %><br><span class="muted"><%= fmtDate(p.on) %>, recorded by <%= p.by %></span></div><% }) %></td>
         <td><% if (s.story_withdrawn_at) { %><span class="badge badge-bad"><span aria-hidden="true">✕</span> Withdrawn</span><% } else if (live) { %><span class="badge badge-ok"><span aria-hidden="true">✓</span> On public site</span><% } else { %><span class="badge"><%= label('review_status', s.review_status) %></span><% } %></td>
         <td><a class="btn btn-ghost btn-sm" href="/admin/stories/story/<%= s.entry_id %>/consent"><%= !s.story_withdrawn_at && can.edit(user) ? 'Edit consent' : 'View consent' %></a>
-          <% if (!s.story_withdrawn_at && can.edit(user)) { %>
-          <form method="post" action="/admin/stories/story/<%= s.entry_id %>/withdraw"><%- include('../partials/csrf') %>
-            <label class="visually-hidden" for="sr-<%= s.entry_id %>">Reason</label><input id="sr-<%= s.entry_id %>" type="text" name="reason" placeholder="Reason (optional)" class="input-sm">
-            <button class="btn btn-danger btn-sm" type="submit">Withdraw</button></form><% } %></td>
+          <% if (can.edit(user)) { %><% if (!s.story_withdrawn_at) { %><a class="btn btn-ghost btn-sm danger-text" href="/admin/stories/story/<%= s.entry_id %>/consent#withdraw">Withdraw…</a><% } else { %><a class="btn btn-ghost btn-sm" href="/admin/stories/story/<%= s.entry_id %>/consent#restore">Restore…</a><% } %><% } %></td>
       </tr>
     <% }) %>
     <% if (!stories.length) { %><tr><td colspan="4" class="muted center">No stories yet.</td></tr><% } %>
@@ -46,8 +43,7 @@
           <% p.people.forEach(function (x) { %><div class="small"><strong><%= x.name %></strong><%= x.child ? ' (child — guardian: ' + x.guardian + ')' : '' %>, <%= fmtDate(x.on) %></div><% }) %></td>
         <td><% if (p.withdrawn_at) { %><span class="badge badge-bad"><span aria-hidden="true">✕</span> Withdrawn</span><br><span class="small muted"><%= fmtDate(p.withdrawn_at) %> by <%= p.withdrawn_by_name %></span><% } else if (live) { %><span class="badge badge-ok"><span aria-hidden="true">✓</span> On public site</span><% } else { %><span class="badge"><%= label('review_status', p.review_status) %></span><% } %></td>
         <td><a class="btn btn-ghost btn-sm" href="/admin/stories/photo/<%= p.photo_id %>/consent"><%= !p.withdrawn_at && can.edit(user) ? 'Edit consent' : 'View consent' %></a>
-          <% if (!p.withdrawn_at && can.edit(user)) { %>
-          <form method="post" action="/admin/stories/photo/<%= p.photo_id %>/withdraw"><%- include('../partials/csrf') %><button class="btn btn-danger btn-sm" type="submit">Withdraw</button></form><% } %></td>
+          <% if (can.edit(user)) { %><% if (!p.withdrawn_at) { %><a class="btn btn-ghost btn-sm danger-text" href="/admin/stories/photo/<%= p.photo_id %>/consent#withdraw">Withdraw…</a><% } else { %><a class="btn btn-ghost btn-sm" href="/admin/stories/photo/<%= p.photo_id %>/consent#restore">Restore…</a><% } %><% } %></td>
       </tr>
     <% }) %>
     <% if (!photos.length) { %><tr><td colspan="5" class="muted center">No photos uploaded yet. They appear here once a field entry syncs.</td></tr><% } %>

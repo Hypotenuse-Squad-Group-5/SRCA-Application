@@ -107,7 +107,10 @@ app.use(refreshUser);
 app.use((req, res, next) => {
   const cookies = readCookies(req);
   res.locals.user = req.session.user || null;
-  res.locals.lowData = cookies.lowdata === '1';   // COOKIE: low-data mode (IS 403 cookie requirement)
+  // COOKIE: low-data mode (IS 403 cookie requirement). With no choice saved
+  // yet, a phone in data-saver mode (it sends "Save-Data: on") gets it on.
+  res.locals.lowDataChosen = cookies.lowdata === '1' || cookies.lowdata === '0';
+  res.locals.lowData = cookies.lowdata === '1' || (!res.locals.lowDataChosen && /^on$/i.test(req.get('save-data') || ''));
   res.locals.path = req.path;
   res.locals.can = can;
   res.locals.flash = req.session.flash || null;
@@ -127,6 +130,12 @@ app.use('/admin', require('./routes/admin'));
 
 app.use((req, res) => res.status(404).render('public/error', { title: 'Page not found', message: 'We couldn\'t find that page.' }));
 app.use((err, req, res, next) => {
+  // A record number that isn't a number (/admin/entries/abc) or is far too big
+  // is just a page that doesn't exist, not a server error.
+  if (req.method === 'GET' && (err.code === '22P02' || err.code === '22003')) {
+    if (req.originalUrl.startsWith('/api/')) return res.status(404).json({ error: 'not_found' });
+    return res.status(404).render('public/error', { title: 'Page not found', message: 'We couldn\'t find that page.' });
+  }
   console.error(err);
   if (req.originalUrl.startsWith('/api/')) return res.status(500).json({ error: 'server_error' });
   res.status(500).render('public/error', { title: 'Something went wrong', message: 'Please try again in a moment.' });

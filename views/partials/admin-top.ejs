@@ -19,13 +19,20 @@
         ['/admin/users', 'Users', ['admin']],
         ['/admin/audit', 'Staff activity', ['admin']],
       ];
-      var here = '/admin' + (path === '/' ? '' : path);
+      // path is the full address (e.g. /admin/entries/12). An item is "here"
+      // for its own page and every page under it (a single entry, a user...).
+      var here = path;
+      var isHere = function (href) { return href === '/admin' ? here === '/admin' || here === '/admin/' : here === href || here.indexOf(href + '/') === 0; };
+      var mine = nav.filter(function (n) { return n[2].includes(user.role); });
+      var current = mine.find(function (n) { return isHere(n[0]); });
     %>
-    <nav>
+    <% if (current) { %><span class="nav-here" aria-hidden="true"><%= current[1] %></span><% } %>
+    <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="true" aria-controls="admin-menu" hidden><span aria-hidden="true">☰</span> Menu</button>
+    <div class="admin-menu" id="admin-menu">
+    <nav aria-label="Admin pages">
       <ul>
-      <% nav.filter(function (n) { return n[2].includes(user.role); }).forEach(function (n) {
-           var active = n[0] === '/admin' ? here === '/admin' : here.indexOf(n[0]) === 0; %>
-        <li><a href="<%= n[0] %>" <%- active ? 'aria-current="page"' : '' %>><%= n[1] %></a></li>
+      <% mine.forEach(function (n) { %>
+        <li><a href="<%= n[0] %>" <%- isHere(n[0]) ? 'aria-current="page"' : '' %>><%= n[1] %></a></li>
       <% }) %>
       </ul>
     </nav>
@@ -37,6 +44,8 @@
       <p class="small"><a href="/account/password">Change password</a></p>
       <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit">Log out</button></form>
     </div>
+    </div>
+    <script src="/js/admin-nav.js"></script>
   </aside>
   <main id="main" class="admin-main">
   <div class="admin-help-bar"><a class="btn btn-secondary btn-sm" href="/admin/help"><span aria-hidden="true">?</span> Help &amp; Admin Guide</a></div>

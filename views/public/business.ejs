@@ -2,7 +2,7 @@
 <!-- A4 One business's public profile (/our-businesses/:id). Wording comes from
      Admin -> Site content; numbers only from approved field reports. -->
 <% var p = b.profile; var url = '/our-businesses/' + b.project_id; %>
-<%- include('../partials/page-hero', { title: b.name, lead: p.what_it_does, photo: b.photo,
+<%- include('../partials/page-hero', { title: b.name, lead: p.what_it_does, photo: b.photo, focus: p.photo_focus,
       crumbs: [['/our-businesses', 'Our Businesses'], [null, p.stage || 'SR&C business']] }) %>
 
 <section class="section-tight" aria-label="At a glance"><div class="container">
@@ -19,14 +19,14 @@
 <section class="section"><div class="container two-col-public">
   <div class="prose">
     <% if (p.why) { %>
-      <h2>Why this business</h2>
+      <h2><%= shared.why_title %></h2>
       <% contentHelpers.paragraphs(p.why).forEach(function (para) { %><p><%= para %></p><% }) %>
     <% } %>
     <% if (p.self_sustain_goal) { %>
-      <h2>What “paying its own way” means here</h2>
+      <h2><%= shared.sustain_title %></h2>
       <p><%= p.self_sustain_goal %></p>
     <% } %>
-    <h2>Latest from the field</h2>
+    <h2><%= shared.latest_title %></h2>
     <% if (reports.length) { %>
       <ul class="ruled-list report-list">
         <% reports.forEach(function (r) { %>
@@ -40,11 +40,11 @@
     <% } %>
   </div>
   <aside class="side-panel" aria-labelledby="help-h">
-    <h2 id="help-h" class="h3">How a partner can help</h2>
+    <h2 id="help-h" class="h3"><%= shared.help_title %></h2>
     <% var ways = contentHelpers.lines(p.how_to_help); if (ways.length) { %>
       <ul class="check-list"><% ways.forEach(function (w) { %><li><%= w %></li><% }) %></ul>
     <% } %>
-    <a class="btn btn-accent btn-block" href="/contact?type=business&amp;from=<%= encodeURIComponent(url) %>">Talk to us about this business</a>
+    <a class="btn btn-accent btn-block" href="/contact?type=business&amp;from=<%= encodeURIComponent(url) %>"><%= shared.help_btn %></a>
     <p><a class="text-link block-link" href="/impact-map?pillar=jobs">See it on the Impact Map →</a></p>
   </aside>
 </div></section>
@@ -59,11 +59,11 @@
 
 <% if (others.length) { %>
 <nav class="section band-white" aria-labelledby="more-h"><div class="container">
-  <h2 id="more-h" class="h3">Our other businesses</h2>
+  <h2 id="more-h" class="h3"><%= shared.others_title %></h2>
   <ul class="way-tiles two">
     <% others.forEach(function (o) { %>
       <li class="way-tile<%= o.photo && !lowData ? '' : ' no-photo' %>"><a href="/our-businesses/<%= o.project_id %>">
-        <% if (o.photo && !lowData) { %><%- include('../partials/photo', { name: o.photo, sizes: '(min-width: 760px) 50vw, 100vw' }) %><% } %>
+        <% if (o.photo && !lowData) { %><%- include('../partials/photo', { name: o.photo, sizes: '(min-width: 760px) 50vw, 100vw', focus: o.focus }) %><% } %>
         <span class="way-text"><span class="way-name"><%= o.name %></span><span class="way-summary"><%= o.place_name %></span></span>
       </a></li>
     <% }) %>

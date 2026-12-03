@@ -1,6 +1,6 @@
 <%- include('../partials/admin-top', { title }) %>
 <div class="page-head"><h1>Users &amp; roles</h1>
-<p class="muted">Resetting someone signs them out everywhere. Changing a role takes effect on their next click.</p>
+<p class="muted">Resetting someone signs them out everywhere. Changing a role takes effect on their next click. Untick <strong>Active</strong> to turn an account off; its history stays and its email can be used again. Only accounts that never signed in can be deleted (Edit details).</p>
 <p class="muted"><strong>Admin</strong> does everything · <strong>Editor</strong> edits and publishes content, works inquiries and entries · <strong>Viewer</strong> reads only · <strong>Field</strong> uses the field app only.</p></div>
 
 <% if (reveal) { %>
@@ -15,25 +15,72 @@
   <thead><tr><th>Name</th><th>Username</th><th>Role &amp; access</th><th>Last login</th><th>Reset</th></tr></thead>
   <tbody>
   <% users.forEach(function (u) { %>
-    <tr class="<%= u.is_active ? '' : 'row-muted' %>">
-      <td><strong><%= u.full_name %></strong><br><span class="small muted"><%= [u.job_title, u.base_location].filter(Boolean).join(' · ') %></span></td>
+    <tr class="<%= u.is_active ? '' : 'row-inactive' %>">
+      <td><strong><%= u.full_name %></strong><br><span class="small muted"><%= [u.job_title, u.base_location].filter(Boolean).join(' · ') %></span>
+        <button type="button" class="link-btn small user-edit-toggle" data-edit-toggle="edit-<%= u.user_id %>" aria-expanded="false" aria-controls="edit-<%= u.user_id %>">Edit details<span class="visually-hidden"> for <%= u.full_name %></span></button>
+      </td>
       <td><%= u.username %><br><span class="small muted"><%= u.email %></span></td>
       <td>
-        <form method="post" action="/admin/users/<%= u.user_id %>" class="row">
+        <form method="post" action="/admin/users/<%= u.user_id %>" class="row" data-dirty>
           <%- include('../partials/csrf') %>
           <label class="visually-hidden" for="role-<%= u.user_id %>">Role for <%= u.full_name %></label>
           <select id="role-<%= u.user_id %>" name="role" class="input-sm"><% ROLES.forEach(function (r) { %><option value="<%= r %>" <%= u.role === r ? 'selected' : '' %>><%= label('role', r) %></option><% }) %></select>
           <label class="check small"><input type="checkbox" name="is_active" <%= u.is_active ? 'checked' : '' %>> Active</label>
-          <button class="btn btn-secondary btn-sm" type="submit">Save</button>
+          <button class="btn btn-secondary btn-sm" type="submit" data-needs-change>Save</button>
         </form>
+        <% if (!u.is_active) { %><span class="small"><strong>Turned off.</strong> Tick Active and Save to turn it back on.</span><br><% } %>
         <span class="small muted"><% if (u.demo_mfa) { %><strong>! Demo sign-in</strong> (blocked on the live site; reset it)<% } else if (u.must_change_password || !u.has_mfa) { %>Waiting for first sign-in<% if (u.temp_password_expires_at) { %> · temporary password <%= new Date(u.temp_password_expires_at) < new Date() ? 'expired' : 'expires ' + fmtDateTime(u.temp_password_expires_at) %><% } %><% } else { %>✓ Authenticator set up<% } %></span>
       </td>
       <td class="small"><%= u.last_login_at ? fmtDateTime(u.last_login_at) : 'Never' %></td>
       <td>
-        <form method="post" action="/admin/users/<%= u.user_id %>/reset" class="stack-xs"><%- include('../partials/csrf') %>
-          <button class="btn btn-ghost btn-sm" type="submit" name="mfa" value="no">Reset password</button>
-          <button class="btn btn-ghost btn-sm" type="submit" name="mfa" value="yes">Reset password + authenticator</button>
-        </form>
+        <% if (u.user_id === user.user_id) { %>
+          <span class="small muted">That's you. Use “Change password” in the menu.</span>
+        <% } else if (!u.is_active) { %>
+          <button class="btn btn-ghost btn-sm" type="button" disabled>Reset password</button>
+          <button class="btn btn-ghost btn-sm" type="button" disabled>Reset password + authenticator</button>
+          <span class="small muted">Turn the account back on (Active) to reset it.</span>
+        <% } else { var first = u.full_name.split(' ')[0]; %>
+          <% [['no', 'Reset password', 'They get a new temporary password and are signed out everywhere. Their authenticator app keeps working.'],
+              ['yes', 'Reset password + authenticator', 'For a lost or new phone: a new temporary password, signed out everywhere, and they scan a new QR code when they sign in.']].forEach(function (r) { %>
+          <details class="reset-confirm">
+            <summary class="toggle-summary toggle-sm"><span><%= r[1] %>…<span class="visually-hidden"> for <%= u.full_name %></span></span></summary>
+            <form method="post" action="/admin/users/<%= u.user_id %>/reset" class="stack-xs reset-box"><%- include('../partials/csrf') %>
+              <input type="hidden" name="mfa" value="<%= r[0] %>">
+              <p class="small"><strong><%= r[1] %> for <%= first %>?</strong> <%= r[2] %></p>
+              <button class="btn btn-danger-solid btn-sm" type="submit" name="confirm_reset" value="yes">Yes, reset</button>
+            </form>
+          </details>
+          <% }) %>
+        <% } %>
+      </td>
+    </tr>
+    <%# Edit details: a full-width panel right under the person (shown with JavaScript; always shown without it). %>
+    <tr class="user-edit-row" id="edit-<%= u.user_id %>" data-edit-row>
+      <td colspan="5" data-label="">
+        <div class="user-edit-panel">
+          <h3 class="h-small">Edit details for <%= u.full_name %></h3>
+          <form method="post" action="/admin/users/<%= u.user_id %>/details" class="user-edit-form" data-dirty>
+            <%- include('../partials/csrf') %>
+            <div class="field"><label for="e-name-<%= u.user_id %>">Full name</label><input id="e-name-<%= u.user_id %>" name="full_name" type="text" value="<%= u.full_name %>" required></div>
+            <div class="field"><label for="e-user-<%= u.user_id %>">Username</label><input id="e-user-<%= u.user_id %>" name="username" type="text" value="<%= u.username %>" autocapitalize="none" required aria-describedby="e-user-hint-<%= u.user_id %>">
+              <span class="hint" id="e-user-hint-<%= u.user_id %>">Changing it signs them out; they sign in with the new one.</span></div>
+            <div class="field"><label for="e-email-<%= u.user_id %>">Email</label><input id="e-email-<%= u.user_id %>" name="email" type="email" value="<%= u.email %>" required></div>
+            <div class="field"><label for="e-title-<%= u.user_id %>">Job title</label><input id="e-title-<%= u.user_id %>" name="job_title" type="text" value="<%= u.job_title || '' %>"></div>
+            <div class="field"><label for="e-loc-<%= u.user_id %>">Based in</label><input id="e-loc-<%= u.user_id %>" name="base_location" type="text" value="<%= u.base_location || '' %>"></div>
+            <div class="user-edit-actions">
+              <button class="btn btn-sm" type="submit" data-needs-change>Save details</button>
+              <button class="btn btn-ghost btn-sm" type="button" data-edit-close="edit-<%= u.user_id %>">Close</button>
+            </div>
+          </form>
+          <% if (!u.last_login_at && u.user_id !== user.user_id) { %>
+          <form method="post" action="/admin/users/<%= u.user_id %>/delete" class="user-delete">
+            <%- include('../partials/csrf') %>
+            <p class="small"><strong>Made by mistake?</strong> This account has never signed in, so it can be deleted for good.</p>
+            <label class="check small"><input type="checkbox" name="confirm_delete" value="yes" required data-confirm-box> Yes, delete <%= u.username %> permanently</label>
+            <button class="btn btn-danger-solid btn-sm" type="submit" data-confirm-btn>Delete account</button>
+          </form>
+          <% } %>
+        </div>
       </td>
     </tr>
   <% }) %>

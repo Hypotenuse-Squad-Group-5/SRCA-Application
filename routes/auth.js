@@ -36,8 +36,23 @@ const MAX_CODE_TRIES = 5;             // then back to the password step
 //   per internet address: 10 failures / 15 min
 //   per username:         10 failures / 15 min (stops guessing from many addresses)
 //   per half-signed-in account, codes: 5 failures / 15 min
+// When a limit is hit, show the normal sign-in screen with a plain message
+// (not the library's bare "Too many requests").
+const TOO_MANY = 'Too many sign-in attempts. For your safety, wait 15 minutes and try again. Still stuck? Call the Honiara office and an SR&C admin can help.';
+function tooMany(req, res) {
+  if (req.path.endsWith('/account/password')) {
+    return res.status(429).render('auth/password', { ...pwLocals(req), error: 'Too many tries. Wait 15 minutes and try again.', done: false });
+  }
+  const inApp = req.path.startsWith('/field');
+  const base = inApp ? '/field/login' : '/login';
+  res.status(429).render('auth/login', {
+    base, inApp, manifest: inApp, signedOut: false, step: 'password', title: inApp ? 'Field login' : 'Admin login',
+    error: TOO_MANY, username: String(req.body?.username || '').trim().toLowerCase().slice(0, 60),
+  });
+}
 const limit = (keyGenerator, n) => rateLimit({
   windowMs: 15 * 60 * 1000, limit: n, standardHeaders: true, legacyHeaders: false, skipSuccessfulRequests: true,
+  handler: tooMany,
   ...(keyGenerator ? { keyGenerator } : {}),
 });
 const ipLimiter = limit(null, 10);

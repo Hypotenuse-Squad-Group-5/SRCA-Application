@@ -159,19 +159,61 @@ router.get('/export.csv', async (req, res) => {
   res.send('﻿' + csv);
 });
 
-// ------------------------------------------------------------ withdraw
-router.post('/photo/:id/withdraw', editorOnly, async (req, res) => {
-  await db.query('UPDATE photos SET withdrawn_at = now(), withdrawn_by = $2 WHERE photo_id = $1 AND withdrawn_at IS NULL', [Number(req.params.id), req.session.user.user_id]);
-  await audit(req, 'consent.withdraw_photo', 'photo', req.params.id, { reason: req.body.reason || null });
-  flash(req, 'Photo withdrawn. It no longer appears on the public site.');
-  res.redirect('/admin/stories');
-});
+// ------------------------------------------------------- withdraw / restore
+// Withdraw takes a photo or story off the public site straight away. It
+// needs a tick to confirm (no one-tap withdrawals). Restore puts it back,
+// and needs a reason: "withdrawn by mistake" or "they agreed again", plus a
+// note. Both are kept in the audit log and shown in the item's history.
+// Restoring something a removal request asked us to take down shows a
+// warning first, and needs a second tick.
+const RESTORE_REASONS = { mistake: 'Withdrawn by mistake', agreed_again: 'They agreed again' };
+const itemUrl = (kind, id) => `/admin/stories/${kind}/${id}/consent`;
+async function removalRequestsFor(kind, id) {
+  return db.many(`SELECT request_id, status, created_at FROM removal_requests WHERE ${kind === 'photo' ? 'photo_id' : 'entry_id'} = $1 ORDER BY created_at DESC`, [id]);
+}
 
-router.post('/story/:id/withdraw', editorOnly, async (req, res) => {
-  await db.query('UPDATE field_entries SET story_withdrawn_at = now() WHERE entry_id = $1 AND story_withdrawn_at IS NULL', [Number(req.params.id)]);
-  await audit(req, 'consent.withdraw_story', 'field_entry', req.params.id, { reason: req.body.reason || null });
-  flash(req, 'Story withdrawn. It no longer appears on the public site.');
-  res.redirect('/admin/stories');
+['photo', 'story'].forEach(kind => {
+  const entity = kind === 'photo' ? 'photo' : 'field_entry';
+  router.post(`/${kind}/:id/withdraw`, editorOnly, async (req, res) => {
+    const id = Number(req.params.id);
+    const back = req.body.from === 'list' ? '/admin/stories' : itemUrl(kind, id);
+    if (req.body.confirm_withdraw !== 'yes') {
+      flash(req, `Tick the box to confirm. Nothing was withdrawn yet.`, 'warn');
+      return res.redirect(itemUrl(kind, id) + '#withdraw');
+    }
+    const reason = String(req.body.reason || '').trim().slice(0, 300) || null;
+    const u = kind === 'photo'
+      ? await db.query('UPDATE photos SET withdrawn_at = now(), withdrawn_by = $2 WHERE photo_id = $1 AND withdrawn_at IS NULL', [id, req.session.user.user_id])
+      : await db.query("UPDATE field_entries SET story_withdrawn_at = now() WHERE entry_id = $1 AND entry_type = 'story' AND story_withdrawn_at IS NULL", [id]);
+    if (u.rowCount) {
+      await audit(req, `consent.withdraw_${kind}`, entity, id, { reason });
+      flash(req, `${kind === 'photo' ? 'Photo' : 'Story'} withdrawn. It no longer appears on the public site. You can restore it from this page if that was a mistake.`);
+    } else flash(req, 'It was already withdrawn.', 'warn');
+    res.redirect(back);
+  });
+
+  router.post(`/${kind}/:id/restore`, editorOnly, async (req, res) => {
+    const id = Number(req.params.id);
+    const why = RESTORE_REASONS[req.body.restore_reason] ? req.body.restore_reason : '';
+    const note = String(req.body.restore_note || '').trim().slice(0, 300);
+    const back = itemUrl(kind, id) + '#restore';
+    if (!why) { flash(req, 'Choose why it is being restored. Nothing was changed.', 'warn'); return res.redirect(back); }
+    if (!note) { flash(req, 'Write a short note (kept in the history). Nothing was changed.', 'warn'); return res.redirect(back); }
+    const requests = await removalRequestsFor(kind, id);
+    if (requests.length && req.body.confirm_request !== 'yes') {
+      flash(req, 'Someone asked us to remove this. Tick the box to confirm they agreed again. Nothing was changed.', 'warn');
+      return res.redirect(back);
+    }
+    const u = kind === 'photo'
+      ? await db.query('UPDATE photos SET withdrawn_at = NULL, withdrawn_by = NULL WHERE photo_id = $1 AND withdrawn_at IS NOT NULL', [id])
+      : await db.query("UPDATE field_entries SET story_withdrawn_at = NULL WHERE entry_id = $1 AND entry_type = 'story' AND story_withdrawn_at IS NOT NULL", [id]);
+    if (u.rowCount) {
+      await audit(req, `consent.restore_${kind}`, entity, id, { reason_code: why, reason: RESTORE_REASONS[why], note, removal_requests: requests.map(r => r.request_id) });
+      flash(req, `${kind === 'photo' ? 'Photo' : 'Story'} restored. It shows on the public site again if its entry is approved.` +
+        (why === 'agreed_again' ? ' Update the consent date below to the day they agreed again.' : ''));
+    } else flash(req, 'It was not withdrawn.', 'warn');
+    res.redirect(itemUrl(kind, id));
+  });
 });
 
 // ------------------------------------------------------------ edit consent
@@ -187,10 +229,12 @@ async function loadItem(kind, id) {
   const people = await db.many(`SELECT c.consent_id, c.person_name, c.is_child, c.guardian_name, c.consented_on, u.full_name AS recorded_by_name
                                 FROM consent_people c JOIN staff_users u ON u.user_id = c.recorded_by
                                 WHERE ${kind === 'photo' ? 'c.photo_id = $1' : 'c.entry_id = $1 AND c.photo_id IS NULL'} ORDER BY c.consent_id`, [id]);
-  const history = await db.many(`SELECT a.created_at, a.detail, u.full_name FROM audit_log a LEFT JOIN staff_users u ON u.user_id = a.user_id
-                                 WHERE a.action = 'consent.edit' AND a.entity = $1 AND a.entity_id = $2 ORDER BY a.created_at DESC`,
+  const history = await db.many(`SELECT a.action, a.created_at, a.detail, u.full_name FROM audit_log a LEFT JOIN staff_users u ON u.user_id = a.user_id
+                                 WHERE a.action IN ('consent.edit', 'consent.withdraw_${kind}', 'consent.restore_${kind}') AND a.entity = $1 AND a.entity_id = $2
+                                 ORDER BY a.created_at DESC, a.audit_id DESC`,
     [kind === 'photo' ? 'photo' : 'field_entry', String(id)]);
-  return { kind, id, item, people, history };
+  const requests = await removalRequestsFor(kind, id);
+  return { kind, id, item, people, history, requests, RESTORE_REASONS };
 }
 
 const snapshot = (status, people) => ({
@@ -241,8 +285,8 @@ function renderEdit(res, data, errors = [], values = null) {
     if (after.some(p => p.child && !p.guardian)) errors.push('Each child needs a parent or guardian\'s name.');
     if (after.some(p => !validDate(p.on))) errors.push('Each consent date must be a real date, not in the future.');
     if (status === 'consent_recorded' && !after.length) {
-      errors.push(kind === 'photo' && data.item.consent_status === 'consent_recorded'
-        ? 'A photo with recorded consent needs at least one person. If nobody agreed any more, use Withdraw instead.'
+      errors.push(data.people.length
+        ? `A ${kind} with recorded consent needs at least one person. If nobody agrees any more, use “Withdraw this ${kind}” on this page instead.`
         : 'Add at least one person who agreed.');
     }
     if (status === 'no_people' && after.length) errors.push('To add people to this photo, change it to “Consent recorded”.');

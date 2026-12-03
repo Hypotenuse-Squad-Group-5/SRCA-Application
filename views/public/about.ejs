@@ -1,32 +1,41 @@
 <%- include('../partials/public-top', { title }) %>
-<!-- A5 About -->
-<%- include('../partials/page-hero', { title: 'About Solomon Rise & Care', bg: true, photo: PAGE_PHOTO.about,
-      lead: 'To uplift families in the Solomon Islands by bridging the gap between need and opportunity, empowering lives of dignity, faith and self-reliance.' }) %>
-<section class="section"><div class="container two-col-public">
-  <div class="prose">
+<!-- A5 About (Our story). All wording and photos: Admin → Content → About.
+     Layout: desktop = story on the left; values, then partners and legal status on the right.
+     Phones = values, then the story, then partners (CSS grid areas, same reading order). -->
+<% var H = contentHelpers; %>
+<%- include('../partials/page-hero', { title: page.hero_title, bg: true, photo: PHOTOS[page.hero_photo] ? page.hero_photo : PAGE_PHOTO.about, focus: page.hero_photo_focus, lead: page.hero_lead }) %>
+<section class="section"><div class="container about-grid">
+  <aside class="about-values side-panel" aria-labelledby="values-h">
+    <h2 id="values-h" class="h3"><%= page.values_title %></h2>
+    <ul class="icon-list values">
+      <% H.rows(page.values).forEach(function (r) { %>
+        <li><span class="icon-badge"><%- include('../partials/icon', { name: H.iconFor(r[0]) }) %></span>
+          <span><strong><%= r[0] %></strong><% if (r[1]) { %><span class="icon-list-sub"><%= r[1] %></span><% } %></span></li>
+      <% }) %>
+    </ul>
+  </aside>
+
+  <div class="about-story prose">
     <%- include('../partials/who-we-help', { variant: 'full' }) %>
-    <h2>Our history</h2>
-    <% contentHelpers.paragraphs(page.history).forEach(function (p) { %><p><%= p %></p><% }) %>
-    <h2>Our mission in action</h2>
-    <p>SR&amp;C works to bridge the gap between need and opportunity. Its three focus areas are education, clean water and shelter, and job creation. The aim is not only to respond to immediate needs, but to help families build dignity, faith and self-reliance.</p>
-    <h2>Who we serve</h2>
-    <p>SR&amp;C primarily serves members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands. The organization may also assist others in the community when Church leaders direct.</p>
-    <h2>How families are identified</h2>
-    <p>Local Church leaders, Relief Society sisters and ministering visits help identify families who may be most in need. This local approach helps the team understand circumstances and connect support with families.</p>
-    <h2>How the organization operates</h2>
-    <p>SR&amp;C is run by a local team based in Honiara. Orchard Charities has been its primary funder to date, while the organization works to broaden its donor base and develop revenue over time.</p>
+    <h2><%= page.history_title %></h2>
+    <%- H.paras(page.history) %>
+    <% [['mission_title', 'mission_text'], ['serve_title', 'serve_text'], ['identify_title', 'identify_text'], ['operate_title', 'operate_text']].forEach(function (k) { %>
+      <% if (page[k[0]]) { %><h2><%= page[k[0]] %></h2><% } %>
+      <%- H.paras(page[k[1]]) %>
+    <% }) %>
   </div>
-  <aside class="side-panel" aria-labelledby="values-h">
-    <h2 id="values-h" class="h3">Our values</h2>
-    <dl class="values">
-      <div><dt>Faith in action</dt><dd>Gospel-centred service</dd></div>
-      <div><dt>Compassion</dt><dd>We listen and act with respect</dd></div>
-      <div><dt>Integrity</dt><dd>Honesty and accountability</dd></div>
-      <div><dt>Self-reliance</dt><dd>Families sustain their own progress</dd></div>
-      <div><dt>Family-centred</dt><dd>Strong families, strong communities</dd></div>
-    </dl>
-    <h2 class="h3">Legal status</h2>
-    <p><%= page.legal_status %></p>
+
+  <aside class="about-partners side-panel" aria-labelledby="partners-h">
+    <h2 id="partners-h" class="h3"><%= page.partners_title %></h2>
+    <ul class="icon-list partners">
+      <% H.lines(page.partners).forEach(function (p) { %>
+        <li><span class="icon-badge"><%- include('../partials/icon', { name: H.iconFor(p) }) %></span><span><%= p %></span></li>
+      <% }) %>
+    </ul>
+    <% if (page.legal_status) { %>
+      <h2 class="h3"><%= page.legal_title %></h2>
+      <p><%= page.legal_status %></p>
+    <% } %>
   </aside>
 </div></section>
 
@@ -34,98 +43,61 @@
   <div class="container">
     <div class="context-heading">
       <div>
-        <p class="eyebrow">A country of islands and communities</p>
-        <h2 id="glance-h">The Solomon Islands at a glance</h2>
-        <p class="muted">Explore a few facts about the country, its communities and the challenges that shape daily life.</p>
+        <p class="eyebrow"><%= page.glance_eyebrow %></p>
+        <h2 id="glance-h"><%= page.glance_title %></h2>
+        <p class="muted"><%= page.glance_text %></p>
       </div>
-      <p class="context-instruction">Use the arrows or choose a chapter to explore</p>
+      <p class="context-instruction"><%= page.glance_hint %></p>
     </div>
 
     <div class="context-deck" data-context-deck>
-      <article class="context-slide<%= lowData ? " context-low-data" : "" %> is-active" data-context-slide aria-roledescription="slide" aria-label="1 of 4">
-        <% if (!lowData) { %><div class="context-slide-photo"><%- include('../partials/photo', { name: 'village-stilts', sizes: '(min-width: 900px) 48vw, 100vw' }) %></div><% } %>
+      <% [1, 2, 3, 4].forEach(function (n) { var ph = page['slide' + n + '_photo']; %>
+      <article class="context-slide<%= lowData ? " context-low-data" : "" %><%= n === 1 ? ' is-active' : '' %>" data-context-slide aria-roledescription="slide" aria-label="<%= n %> of 4">
+        <% if (!lowData && PHOTOS[ph]) { %><div class="context-slide-photo"><%- include('../partials/photo', { name: ph, sizes: '(min-width: 900px) 48vw, 100vw', focus: page['slide' + n + '_photo_focus'] }) %></div><% } %>
         <div class="context-slide-copy">
-          <span class="context-count">01 / 04 · Geography</span>
-          <h3>Nearly 1,000 islands</h3>
-          <p>The Solomon Islands is an archipelago spread across the South Pacific. Many communities live far from major towns, and travel between islands can be difficult.</p>
-          <p class="context-stat"><strong>Nearly 1,000</strong><span>islands across the country</span></p>
+          <span class="context-count">0<%= n %> / 04 · <%= page['slide' + n + '_label'] %></span>
+          <h3><%= page['slide' + n + '_title'] %></h3>
+          <%- H.paras(page['slide' + n + '_text']) %>
+          <% H.rows(page['slide' + n + '_stats']).forEach(function (s) { %><p class="context-stat"><strong><%= s[0] %></strong><span><%= s[1] %></span></p><% }) %>
         </div>
       </article>
-
-      <article class="context-slide<%= lowData ? " context-low-data" : "" %>" data-context-slide aria-roledescription="slide" aria-label="2 of 4">
-        <% if (!lowData) { %><div class="context-slide-photo"><%- include('../partials/photo', { name: 'beach-group', sizes: '(min-width: 900px) 48vw, 100vw' }) %></div><% } %>
-        <div class="context-slide-copy">
-          <span class="context-count">02 / 04 · People</span>
-          <h3>Strong community ties</h3>
-          <p>Families and communities are spread across many islands, villages and rural areas. Local relationships matter when connecting people with support and opportunity.</p>
-          <p class="context-stat"><strong>~840,000</strong><span>people · population estimate</span></p>
-          <p class="context-stat"><strong>~75%</strong><span>living in rural areas</span></p>
-        </div>
-      </article>
-
-      <article class="context-slide<%= lowData ? " context-low-data" : "" %>" data-context-slide aria-roledescription="slide" aria-label="3 of 4">
-        <% if (!lowData) { %><div class="context-slide-photo"><%- include('../partials/photo', { name: 'village-hut', sizes: '(min-width: 900px) 48vw, 100vw' }) %></div><% } %>
-        <div class="context-slide-copy">
-          <span class="context-count">03 / 04 · Everyday access</span>
-          <h3>Distance changes what is possible</h3>
-          <p>Limited roads, electricity and internet access can make education, health information, services and economic opportunities harder to reach, especially in remote communities.</p>
-          <p class="context-stat"><strong>17%</strong><span>estimated access to grid electricity</span></p>
-          <p class="context-stat"><strong>~29%</strong><span>estimated internet use</span></p>
-        </div>
-      </article>
-
-      <article class="context-slide<%= lowData ? " context-low-data" : "" %>" data-context-slide aria-roledescription="slide" aria-label="4 of 4">
-        <% if (!lowData) { %><div class="context-slide-photo"><%- include('../partials/photo', { name: 'women-meeting', sizes: '(min-width: 900px) 48vw, 100vw' }) %></div><% } %>
-        <div class="context-slide-copy">
-          <span class="context-count">04 / 04 · Opportunity</span>
-          <h3>Opportunity should reach every family</h3>
-          <p>Access to education, safe water, shelter and meaningful work can help families build greater stability and self-reliance. These are the areas SR&amp;C focuses on alongside local communities.</p>
-          <p class="context-stat"><strong>61%</strong><span>of people lived below the US$3.65-a-day poverty line, according to a national household survey</span></p>
-        </div>
-      </article>
+      <% }) %>
 
       <div class="context-controls">
         <button type="button" class="btn btn-secondary context-prev" data-context-prev disabled>Previous</button>
         <div class="context-dots" role="group" aria-label="Choose a chapter">
-          <button type="button" class="context-dot is-active" data-context-to="0" aria-label="Chapter 1: Geography" aria-current="step"></button>
-          <button type="button" class="context-dot" data-context-to="1" aria-label="Chapter 2: People"></button>
-          <button type="button" class="context-dot" data-context-to="2" aria-label="Chapter 3: Everyday access"></button>
-          <button type="button" class="context-dot" data-context-to="3" aria-label="Chapter 4: Opportunity"></button>
+          <% [1, 2, 3, 4].forEach(function (n) { %><button type="button" class="context-dot<%= n === 1 ? ' is-active' : '' %>" data-context-to="<%= n - 1 %>" aria-label="Chapter <%= n %>: <%= page['slide' + n + '_label'] %>"<%- n === 1 ? ' aria-current="step"' : '' %>></button>
+          <% }) %>
         </div>
         <button type="button" class="btn btn-accent context-next" data-context-next>Next</button>
       </div>
-      <p class="context-source small muted">National context figures draw on sources including the World Bank, UNDP, IMF, ITU and UN DESA. They come from different source years and definitions and are not SR&amp;C results. The poverty estimate is based on a national household survey.</p>
+      <p class="context-source small muted"><%= page.glance_source %></p>
       <p class="visually-hidden" data-context-status aria-live="polite">Chapter 1 of 4</p>
     </div>
   </div>
 </section>
 
 <section class="section" aria-labelledby="founders-h"><div class="container">
-  <div class="feature-row<%= lowData ? ' no-photo' : '' %>">
-    <% if (!lowData) { %><div class="feature-photo"><%- include('../partials/photo', { name: 'founders-village', sizes: '(min-width: 900px) 45vw, 100vw' }) %></div><% } %>
+  <% var fp = PHOTOS[page.founders_photo] && !lowData ? page.founders_photo : null; %>
+  <div class="feature-row<%= fp ? '' : ' no-photo' %>">
+    <% if (fp) { %><div class="feature-photo"><%- include('../partials/photo', { name: fp, sizes: '(min-width: 900px) 45vw, 100vw', focus: page.founders_photo_focus }) %></div><% } %>
     <div class="feature-text prose">
-      <p class="eyebrow">Where it started</p>
-      <h2 id="founders-h">Our founders</h2>
-      <% contentHelpers.paragraphs(page.founders).forEach(function (p) { %><p><%= p %></p><% }) %>
+      <p class="eyebrow"><%= page.founders_eyebrow %></p>
+      <h2 id="founders-h"><%= page.founders_title %></h2>
+      <%- H.paras(page.founders) %>
     </div>
   </div>
 </div></section>
 
 <section class="section band-white" aria-labelledby="lead-h"><div class="container">
-  <div class="two-col-public">
-    <div class="prose">
-      <h2 id="lead-h">Board and leadership</h2>
-      <% contentHelpers.paragraphs(page.leadership).forEach(function (p) { %><p><%= p %></p><% }) %>
-    </div>
-    <div>
-      <h2 class="h3">Current partners</h2>
-      <ul class="ruled-list"><% contentHelpers.lines(page.partners).forEach(function (p) { %><li><%= p %></li><% }) %></ul>
-    </div>
+  <div class="prose leadership-text">
+    <h2 id="lead-h"><%= page.leadership_title %></h2>
+    <%- H.paras(page.leadership) %>
   </div>
-  <% if (!lowData) { %>
+  <% if (!lowData && PHOTOS[page.team_photo]) { %>
   <figure class="wide-figure">
-    <%- include('../partials/photo', { name: 'office-team', sizes: '(min-width: 1140px) 1120px, 100vw' }) %>
-    <figcaption>Our local team in the Honiara office, with visiting volunteers.</figcaption>
+    <%- include('../partials/photo', { name: page.team_photo, sizes: '(min-width: 1140px) 1120px, 100vw', focus: page.team_photo_focus }) %>
+    <% if (page.team_caption) { %><figcaption><%= page.team_caption %></figcaption><% } %>
   </figure>
   <% } %>
 </div></section>
