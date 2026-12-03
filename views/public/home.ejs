@@ -115,13 +115,5 @@
 </section>
 <% } %>
 
-<section class="cta-band" aria-labelledby="cta-h">
-  <div class="container narrow center">
-    <h2 id="cta-h"><%= home.cta_title %></h2>
-    <p><%= home.cta_text %></p>
-    <a class="btn btn-accent btn-lg" href="/get-involved">Get involved</a>
-    <%- include('../partials/who-we-help', { variant: 'line' }) %>
-  </div>
-</section>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <%- include('../partials/public-bottom', { scripts: ['home', 'zoom-intro', 'impact-map'] }) %>
