@@ -16,7 +16,7 @@ const { UPLOAD_DIR } = require('../lib/uploads');
 const mailer = require('../lib/mailer');
 const { getPublished, lines, rows, paragraphs, people } = require('../lib/content');
 const fmt = require('../lib/format');
-const { GIVING_RANGES, COUNTRIES, LABELS } = fmt;
+const { GIVING_RANGES, COUNTRIES, US_STATES, LABELS } = fmt;
 const { PHOTOS, PILLAR_PHOTO, HOME_OPENING_PHOTO, PAGE_PHOTO, PILLAR_GALLERY, BUSINESS_PHOTO } = require('../lib/photos');
 
 const router = express.Router();
@@ -221,7 +221,7 @@ router.get('/contact', async (req, res) => {
   const from = String(req.query.from || req.get('referer') || '/contact').replace(/^https?:\/\/[^/]+/, '').slice(0, 200);
   res.render('public/contact', {
     title: 'Contact us', pillars: await pillarsQ(), values: { inquiry_type: type, source_page: from, pillars: [], support_types: [] },
-    errors: {}, TYPES, SUPPORT, GIVING_RANGES, COUNTRIES, page: await getPublished('contact', res.locals.previewId),
+    errors: {}, TYPES, SUPPORT, GIVING_RANGES, COUNTRIES, US_STATES, page: await getPublished('contact', res.locals.previewId),
   });
 });
 
@@ -234,8 +234,9 @@ router.post('/contact', inquiryLimiter, async (req, res) => {
   const v = {
     inquiry_type: b.inquiry_type, full_name: String(b.full_name || '').trim(), email: String(b.email || '').trim().toLowerCase(),
     phone: String(b.phone || '').trim(), organization: String(b.organization || '').trim(), org_role: String(b.org_role || '').trim(),
-    country_region: b.country_region, pillars: arr(b.pillars).map(Number), support_types: arr(b.support_types).filter(s => SUPPORT.includes(s)),
-    giving_range: b.giving_range, university_program: String(b.university_program || '').trim(), message: String(b.message || '').trim(),
+    country: String(b.country || '').trim(), state: String(b.state || '').trim(), country_region: '',
+    pillars: arr(b.pillars).map(Number), support_types: arr(b.support_types).filter(s => SUPPORT.includes(s)),
+    giving_range: b.giving_range, allocation_percentages: null, university_program: String(b.university_program || '').trim(), message: String(b.message || '').trim(),
     newsletter: b.newsletter === 'yes', consent: b.consent === 'yes', source_page: String(b.source_page || '/contact').slice(0, 200),
     is_individual: b.is_individual === 'yes',
   };
@@ -244,10 +245,28 @@ router.post('/contact', inquiryLimiter, async (req, res) => {
 
   const pillars = await pillarsQ();
   const e = {};
+  v.country_region = COUNTRIES.includes(v.country)
+    ? [v.country, v.country === 'United States' && US_STATES.includes(v.state) ? v.state : null].filter(Boolean).join(', ')
+    : '';
+  const allocation = {};
+  let allocationTouched = false;
+  for (const p of pillars) {
+    const raw = String(b['allocation_' + p.slug] || '').trim();
+    if (raw !== '') allocationTouched = true;
+    allocation[p.slug] = raw === '' ? null : Number(raw);
+  }
+  if (['donor', 'funder'].includes(v.inquiry_type) && allocationTouched) v.allocation_percentages = allocation;
   if (!TYPES.includes(v.inquiry_type)) e.inquiry_type = 'Choose what best describes you.';
   if (!v.full_name) e.full_name = 'Add your name.';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) e.email = 'Add an email address like name@example.com.';
-  if (!COUNTRIES.includes(v.country_region)) e.country_region = 'Choose where you are.';
+  if (!COUNTRIES.includes(v.country)) e.country = 'Choose a country from the list.';
+  if (v.country === 'United States' && v.state && !US_STATES.includes(v.state)) e.state = 'Choose a U.S. state from the list, or leave it blank.';
+  if (['donor', 'funder'].includes(v.inquiry_type) && allocationTouched) {
+    const values = pillars.map(p => allocation[p.slug]);
+    const valid = values.every(value => Number.isInteger(value) && value >= 0 && value <= 100)
+      && values.reduce((sum, value) => sum + value, 0) === 100;
+    if (!valid) e.allocation = 'If you set an allocation, enter a whole percentage for each area and make sure the total is 100%.';
+  }
   if (!v.pillars.length || !v.pillars.every(id => pillars.some(p => p.pillar_id === id))) e.pillars = 'Choose at least one area.';
   if (!v.support_types.length) e.support_types = 'Choose at least one type of support.';
   if (!v.message) e.message = 'Tell us a little about what you have in mind.';
@@ -258,7 +277,7 @@ router.post('/contact', inquiryLimiter, async (req, res) => {
   if (v.inquiry_type !== 'university') v.university_program = null;
 
   if (Object.keys(e).length) {
-    return res.status(400).render('public/contact', { title: 'Contact us', pillars, values: v, errors: e, TYPES, SUPPORT, GIVING_RANGES, COUNTRIES, page: await getPublished('contact') });
+    return res.status(400).render('public/contact', { title: 'Contact us', pillars, values: v, errors: e, TYPES, SUPPORT, GIVING_RANGES, COUNTRIES, US_STATES, page: await getPublished('contact') });
   }
 
   const staff = await db.many("SELECT user_id, full_name, role FROM staff_users WHERE is_active AND role IN ('admin','editor')");
@@ -272,7 +291,8 @@ router.post('/contact', inquiryLimiter, async (req, res) => {
     // this person typed is kept on the inquiry (submitted_details) and staff
     // see it there if it differs.
     const submitted = { full_name: v.full_name, phone: v.phone || null, organization: v.is_individual ? null : v.organization || null,
-      org_role: v.is_individual ? null : v.org_role || null, country_region: v.country_region };
+      org_role: v.is_individual ? null : v.org_role || null, country_region: v.country_region,
+      allocation_percentages: v.allocation_percentages };
     const contact = (await c.query(`
       INSERT INTO contacts (full_name, email, phone, organization, org_role, country_region, newsletter_opt_in)
       VALUES ($1,$2,$3,$4,$5,$6,$7)
