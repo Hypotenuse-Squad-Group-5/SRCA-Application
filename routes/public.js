@@ -36,7 +36,13 @@ router.use(async (req, res, next) => {
   res.locals.previewId = isStaff(req) && /^\d+$/.test(req.query.preview || '') ? Number(req.query.preview) : null;
   const contact = await getPublished('contact');
   const about = await getPublished('about');
-  res.locals.footer = { people: people(contact.people), office: contact.office, legal: about.legal_status, replyDays: contact.reply_days || 5 };
+  const contactPeople = people(contact.people);
+  const placeholderContacts = !contactPeople.some(p => p.tel || p.email);
+  if (placeholderContacts) contactPeople.push({
+    name: 'SR&C Contact Team', role: 'Temporary sample contact details',
+    phone: '+677 000 0000', tel: '+6770000000', email: 'contact@example.org', placeholder: true,
+  });
+  res.locals.footer = { people: contactPeople, placeholderContacts, office: contact.office, legal: about.legal_status, replyDays: contact.reply_days || 5 };
   next();
 });
 
