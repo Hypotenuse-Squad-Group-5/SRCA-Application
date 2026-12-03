@@ -36,7 +36,7 @@
     <dl class="contact-facts">
       <% if (mainEmail) { %><div><dt>Email</dt><dd><a href="mailto:<%= mainEmail %>"><%= mainEmail %></a></dd></div><% } %>
       <% if (page.office) { %><div><dt>Office</dt><dd><%= page.office %></dd></div><% } %>
-      <div><dt>Time zone</dt><dd>Solomon Islands time (UTC+11): 18 hours ahead of Utah, 17 in summer.</dd></div>
+      <div><dt>Time zone</dt><dd>Solomon Islands time (UTC+11). That is 18 hours ahead of U.S. Mountain Standard Time and 17 hours ahead during Mountain Daylight Time.</dd></div>
       <div><dt>Replies</dt><dd>Within <%= replyDays %> business days, from a named person.</dd></div>
     </dl>
     <p class="small">About a photo or story of you or your child? <a href="/privacy/remove?from=/contact">Ask us to remove it</a>.</p>
@@ -70,9 +70,17 @@
         <div class="field"><label for="f-full_name">Your name <span class="req">*</span></label><input id="f-full_name" name="full_name" type="text" autocomplete="name" value="<%= values.full_name || '' %>" required <%- inv('full_name') %>><%- err('full_name') %></div>
         <div class="field"><label for="f-email">Email <span class="req">*</span></label><input id="f-email" name="email" type="email" autocomplete="email" value="<%= values.email || '' %>" required <%- inv('email') %>><%- err('email') %></div>
         <div class="field"><label for="f-phone">Phone</label><input id="f-phone" name="phone" type="tel" autocomplete="tel" value="<%= values.phone || '' %>"></div>
-        <div class="field"><label for="f-country_region">Country / state <span class="req">*</span></label>
-          <select id="f-country_region" name="country_region" required <%- inv('country_region') %>><option value="">Choose</option>
-            <% COUNTRIES.forEach(function (c) { %><option <%= values.country_region === c ? 'selected' : '' %>><%= c %></option><% }) %></select><%- err('country_region') %></div>
+        <div class="field"><label for="f-country">Country <span class="req">*</span></label>
+          <input id="f-country" name="country" type="text" list="country-options" autocomplete="country-name" placeholder="Start typing a country" value="<%= values.country || '' %>" required <%- inv('country') %>>
+          <datalist id="country-options"><% COUNTRIES.forEach(function (c) { %><option value="<%= c %>"><% }) %></datalist>
+          <%- err('country') %>
+        </div>
+        <div class="field" id="country-state-field" <%= (values.country || '') === 'United States' ? '' : 'hidden' %>>
+          <label for="f-state">U.S. state <span class="small muted">(optional)</span></label>
+          <select id="f-state" name="state"><option value="">Choose a state (optional)</option>
+            <% US_STATES.forEach(function (s) { %><option value="<%= s %>" <%= values.state === s ? 'selected' : '' %>><%= s %></option><% }) %>
+          </select><%- err('state') %>
+        </div>
       </div>
 
       <label class="check"><input type="checkbox" name="is_individual" value="yes" id="is_individual" <%= indiv ? 'checked' : '' %>> <span>I'm contacting you as an individual</span></label>
@@ -92,7 +100,20 @@
       <div class="field" data-show-for="donor funder"><label for="f-giving_range">Giving range (optional)</label>
         <select id="f-giving_range" name="giving_range"><option value="">Prefer not to say</option>
           <% GIVING_RANGES.forEach(function (g) { %><option <%= values.giving_range === g ? 'selected' : '' %>><%= g %></option><% }) %></select>
-        <span class="hint">Helps us suggest the right project. This is not a payment.</span></div>
+        <span class="hint">This is an estimate of the support you may be considering. No money is collected or committed through this form.</span></div>
+      <fieldset class="field giving-allocation" id="f-allocation" data-show-for="donor funder">
+        <legend>How would you like your support to be divided? <span class="small muted">(optional)</span></legend>
+        <p class="hint">If you choose to set a preference, enter a percentage for each area. The three percentages must add up to 100%.</p>
+        <div class="form-2">
+          <% pillars.forEach(function (p) { %>
+            <div class="field"><label for="allocation-<%= p.slug %>"><%= p.name %> (%)</label>
+              <input id="allocation-<%= p.slug %>" name="allocation_<%= p.slug %>" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="0–100" value="<%= values.allocation_percentages && values.allocation_percentages[p.slug] != null ? values.allocation_percentages[p.slug] : '' %>">
+            </div>
+          <% }) %>
+        </div>
+        <p class="hint" id="allocation-total" aria-live="polite">Optional. Leave all three blank if you do not have a preference.</p>
+        <%- err('allocation') %>
+      </fieldset>
 
       <div class="field" data-show-for="university"><label for="f-university_program">University and program</label><input id="f-university_program" name="university_program" type="text" value="<%= values.university_program || '' %>" placeholder="e.g. BYU, Civil Engineering capstone"></div>
 
