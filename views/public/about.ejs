@@ -30,19 +30,75 @@
   </aside>
 </div></section>
 
-<section class="section band-white" aria-labelledby="glance-h"><div class="container">
-  <h2 id="glance-h">The Solomon Islands at a glance</h2>
-  <p class="muted">Context figures cited in the SR&amp;C presentation, drawing on sources including the World Bank, UNDP, IMF, ITU and UN DESA. These are national context figures, not SR&amp;C results.</p>
-  <dl class="fact-strip glance">
-    <div><dt class="fact-label">Population</dt><dd class="fact-num small-num">Approximately 840,000</dd></div>
-    <div><dt class="fact-label">Rural population</dt><dd class="fact-num small-num">About 75%</dd></div>
-    <div><dt class="fact-label">GDP per person</dt><dd class="fact-num small-num">Approximately US$2,300</dd></div>
-    <div><dt class="fact-label">Living below US$3.65/day</dt><dd class="fact-num small-num">61% (last household survey)</dd></div>
-    <div><dt class="fact-label">Connected to the power grid</dt><dd class="fact-num small-num">17%</dd></div>
-    <div><dt class="fact-label">Internet use</dt><dd class="fact-num small-num">Approximately 29%</dd></div>
-  </dl>
-  <p class="small muted">The presentation also highlights the country's nearly 1,000 islands, remote communities, and limited roads, power and internet access. Figures have different source years; see the original source publications for definitions and dates.</p>
-</div></section>
+<section class="section band-white solomon-context-section" aria-labelledby="glance-h">
+  <div class="container">
+    <div class="context-heading">
+      <div>
+        <p class="eyebrow">A country of islands and communities</p>
+        <h2 id="glance-h">The Solomon Islands at a glance</h2>
+        <p class="muted">Explore a few facts about the country, its communities and the challenges that shape daily life.</p>
+      </div>
+      <p class="context-instruction">Use the arrows or choose a chapter to explore</p>
+    </div>
+
+    <div class="context-deck" data-context-deck>
+      <article class="context-slide is-active" data-context-slide aria-roledescription="slide" aria-label="1 of 4">
+        <div class="context-slide-photo"><%- include('../partials/photo', { name: 'village-stilts', sizes: '(min-width: 900px) 48vw, 100vw' }) %></div>
+        <div class="context-slide-copy">
+          <span class="context-count">01 / 04 · Geography</span>
+          <h3>Nearly 1,000 islands</h3>
+          <p>The Solomon Islands is an archipelago spread across the South Pacific. Many communities live far from major towns, and travel between islands can be difficult.</p>
+          <p class="context-stat"><strong>Nearly 1,000</strong><span>islands across the country</span></p>
+        </div>
+      </article>
+
+      <article class="context-slide" data-context-slide aria-roledescription="slide" aria-label="2 of 4">
+        <div class="context-slide-photo"><%- include('../partials/photo', { name: 'beach-group', sizes: '(min-width: 900px) 48vw, 100vw' }) %></div>
+        <div class="context-slide-copy">
+          <span class="context-count">02 / 04 · People</span>
+          <h3>Strong community ties</h3>
+          <p>Families and communities are spread across many islands, villages and rural areas. Local relationships matter when connecting people with support and opportunity.</p>
+          <p class="context-stat"><strong>~840,000</strong><span>people · population estimate cited in SR&amp;C's presentation</span></p>
+          <p class="context-stat"><strong>~75%</strong><span>living in rural areas</span></p>
+        </div>
+      </article>
+
+      <article class="context-slide" data-context-slide aria-roledescription="slide" aria-label="3 of 4">
+        <div class="context-slide-photo"><%- include('../partials/photo', { name: 'village-hut', sizes: '(min-width: 900px) 48vw, 100vw' }) %></div>
+        <div class="context-slide-copy">
+          <span class="context-count">03 / 04 · Everyday access</span>
+          <h3>Distance changes what is possible</h3>
+          <p>Limited roads, electricity and internet access can make education, health information, services and economic opportunities harder to reach, especially in remote communities.</p>
+          <p class="context-stat"><strong>17%</strong><span>connected to the power grid in the presentation's cited estimate</span></p>
+          <p class="context-stat"><strong>~29%</strong><span>internet use in the presentation's cited estimate</span></p>
+        </div>
+      </article>
+
+      <article class="context-slide" data-context-slide aria-roledescription="slide" aria-label="4 of 4">
+        <div class="context-slide-photo"><%- include('../partials/photo', { name: 'women-meeting', sizes: '(min-width: 900px) 48vw, 100vw' }) %></div>
+        <div class="context-slide-copy">
+          <span class="context-count">04 / 04 · Opportunity</span>
+          <h3>Opportunity should reach every family</h3>
+          <p>Access to education, safe water, shelter and meaningful work can help families build greater stability and self-reliance. These are the areas SR&amp;C focuses on alongside local communities.</p>
+          <p class="context-stat"><strong>61%</strong><span>below US$3.65/day in the last household survey cited in the presentation</span></p>
+        </div>
+      </article>
+
+      <div class="context-controls">
+        <button type="button" class="btn btn-secondary context-prev" data-context-prev disabled>Previous</button>
+        <div class="context-dots" role="group" aria-label="Choose a chapter">
+          <button type="button" class="context-dot is-active" data-context-to="0" aria-label="Chapter 1: Geography" aria-current="step"></button>
+          <button type="button" class="context-dot" data-context-to="1" aria-label="Chapter 2: People"></button>
+          <button type="button" class="context-dot" data-context-to="2" aria-label="Chapter 3: Everyday access"></button>
+          <button type="button" class="context-dot" data-context-to="3" aria-label="Chapter 4: Opportunity"></button>
+        </div>
+        <button type="button" class="btn btn-accent context-next" data-context-next>Next</button>
+      </div>
+      <p class="context-source small muted">National context figures shown here are drawn from the SR&amp;C presentation shared in November 2026, which cites sources including the World Bank, UNDP, IMF, ITU and UN DESA. The figures come from different source years and definitions; they are not SR&amp;C results. The poverty figure is from the last household survey cited in that presentation.</p>
+      <p class="visually-hidden" data-context-status aria-live="polite">Chapter 1 of 4</p>
+    </div>
+  </div>
+</section>
 
 <section class="section" aria-labelledby="founders-h"><div class="container">
   <div class="feature-row<%= lowData ? ' no-photo' : '' %>">
@@ -73,4 +129,4 @@
   </figure>
   <% } %>
 </div></section>
-<%- include('../partials/public-bottom') %>
+<%- include('../partials/public-bottom', { scripts: ['solomon-context'] }) %>
