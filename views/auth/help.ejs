@@ -3,15 +3,19 @@
 <main class="auth-wrap" id="main">
   <div class="auth-card card">
     <span class="brand"><img class="brand-mark" src="/img/mark-96.png" alt="" width="36" height="36"><span class="brand-name"><%= inApp ? 'SR&C Field' : 'Solomon Rise & Care' %></span></span>
+    <% if (inApp) { %><div class="lang-toggle" role="group" aria-label="Language"><button type="button" data-lang="pis" aria-pressed="false">Pijin</button><button type="button" data-lang="en" aria-pressed="true">English</button></div><p id="field-language-note" class="small muted" hidden>Pijin wording is a first draft and needs fluent local-speaker review before important instructions are relied on.</p><% } %>
     <h1 class="auth-title">Forgot your username or password?</h1>
     <p>For your safety, only an SR&amp;C admin can reset staff accounts.</p>
     <ol>
-      <li>Call or text the Honiara office: <a href="tel:+6777150132">+677 715 0132</a>.</li>
+      <li>Call or text the SR&amp;C contact team: <a href="tel:+6770000000">+677 000 0000</a>, <a href="sms:+6770000000">text</a>, or <a href="https://wa.me/6770000000" rel="noopener">WhatsApp</a>.</li>
+      <li>Email: <a href="mailto:contact@example.org">contact@example.org</a>.</li>
       <li>An admin resets your password in <strong>Users &amp; roles</strong> and tells you a new one.</li>
       <li>Lost your phone or authenticator app? Tell the admin — they will set it up again.</li>
     </ol>
+    <p class="small muted">Temporary sample contact details — these are not real SR&amp;C contacts. Replace them with verified details before launch.</p>
     <a class="btn btn-secondary btn-block" href="<%= base %>">Back to login</a>
   </div>
 </main>
+<% if (inApp) { %><script src="/js/field/translations.js"></script><script src="/js/field/i18n.js"></script><% } %>
 </body>
 </html>
