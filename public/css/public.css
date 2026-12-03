@@ -1185,3 +1185,24 @@ a.feature-photo:hover img { transform: scale(1.03); }
 @media (prefers-reduced-motion:reduce) {
   .footer-nav-group .footer-links a { transition:none; }
 }
+
+
+/* Contact form: clear, optional giving-allocation preferences. */
+.giving-allocation {
+  margin-top: var(--s-3);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--c-line);
+}
+.giving-allocation legend { font-weight: 700; color: var(--c-navy-ink); }
+.giving-allocation .hint { max-width: 720px; }
+.giving-allocation input[type="number"] { max-width: 100%; }
+
+/* A selected Impact Map pin is visibly connected to its detail panel. */
+.impact-marker-wrap.is-selected .impact-marker {
+  transform: scale(1.35);
+  box-shadow: 0 0 0 5px rgba(111,155,112,.24), 0 4px 14px rgba(25,55,68,.34);
+}
+.impact-marker-wrap:focus-visible .impact-marker {
+  outline: 3px solid var(--c-sunset);
+  outline-offset: 3px;
+}

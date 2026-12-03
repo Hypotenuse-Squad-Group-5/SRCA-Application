@@ -131,6 +131,11 @@
     close.type = 'button';
     close.addEventListener('click', () => {
       selectedId = null;
+      markers.forEach(marker => {
+        const element = marker.getElement();
+        if (element) element.classList.remove('is-selected');
+      });
+      if (projectsGrid) projectsGrid.querySelectorAll('.map-project-card.is-selected').forEach(el => el.classList.remove('is-selected'));
       detail.replaceChildren(make('div', 'detail-empty'));
       const empty = detail.firstElementChild;
       empty.append(make('span', 'detail-spark', '✳'), make('p', 'eyebrow', 'A closer look'), make('h2', '', 'Stories from the field'),
@@ -139,17 +144,28 @@
     detail.append(close);
   }
 
-  function selectProject(project, moveMap) {
+  function selectProject(project, moveMap, focusDetail = false) {
     selectedId = String(project.id);
     renderDetail(project);
+
+    // Keep the selected map pin, project card, and detail panel in sync.
+    markers.forEach((marker, id) => {
+      const element = marker.getElement();
+      if (element) element.classList.toggle('is-selected', id === selectedId);
+    });
+    if (projectsGrid) {
+      projectsGrid.querySelectorAll('.map-project-card.is-selected').forEach(el => el.classList.remove('is-selected'));
+      const card = projectsGrid.querySelector('[data-project-id="' + CSS.escape(selectedId) + '"]');
+      if (card) card.classList.add('is-selected');
+    }
+
     if (!preview && moveMap && Number.isFinite(Number(project.lat)) && Number.isFinite(Number(project.lng))) {
       map.flyTo([Number(project.lat), Number(project.lng)], Math.max(map.getZoom(), 10), { duration: 0.85 });
     }
-    if (!projectsGrid) return;
-    const card = projectsGrid.querySelector('[data-project-id="' + CSS.escape(selectedId) + '"]');
-    if (card) {
-      projectsGrid.querySelectorAll('.map-project-card.is-selected').forEach(el => el.classList.remove('is-selected'));
-      card.classList.add('is-selected');
+    if (!preview && focusDetail && detail) {
+      detail.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
+      const heading = detail.querySelector('.detail-title');
+      if (heading) heading.focus({ preventScroll: true });
     }
   }
 
@@ -181,7 +197,7 @@
       }
       const button = make('button', 'btn btn-secondary btn-sm', 'Explore this location');
       button.type = 'button';
-      button.addEventListener('click', () => selectProject(project, true));
+      button.addEventListener('click', () => selectProject(project, true, true));
       body.append(button);
       article.append(body);
       projectsGrid.append(article);
@@ -209,6 +225,10 @@
       selectProject(visibleProjects[0], false);
     } else if (!visibleProjects.length) {
       selectedId = null;
+      markers.forEach(marker => {
+        const element = marker.getElement();
+        if (element) element.classList.remove('is-selected');
+      });
       detail.replaceChildren(make('div', 'detail-empty'));
       const empty = detail.firstElementChild;
       empty.append(make('span', 'detail-spark', '✳'), make('p', 'eyebrow', 'A closer look'), make('h2', '', 'No locations in this area yet'),
@@ -240,6 +260,7 @@
         });
         const marker = L.marker([lat, lng], { icon, title: project.label, alt: project.label, interactive: !preview })
           .addTo(map);
+        marker.on('click', () => selectProject(project, false, true));
         markers.set(String(project.id), marker);
       });
       applyFilter(activeFilter);
