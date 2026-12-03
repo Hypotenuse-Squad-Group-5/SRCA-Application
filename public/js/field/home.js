@@ -38,7 +38,7 @@
       .map(e => item(`/field/conflict?id=${e.client_uuid}`, name(e), 'Changed in the office too — choose a version', statusBadge('conflict')));
     const waiting = onPhone.map(e => item(`/field/entries#${e.client_uuid}`, name(e), `${TYPE_LABEL[e.entry_type]} · ${fmtDate(e.entry_date)}`, statusBadge(e.status)));
     const returned = entries.filter(e => e.status === 'needs_changes')
-      .map(e => item(`/field/new?id=${e.client_uuid}`, name(e), `Office says: “${esc(e.review_reason || 'Please check this entry')}”`, statusBadge('needs_changes')));
+      .map(e => item(`/field/new?id=${e.client_uuid}`, name(e), `Office says: “<span data-no-translate>${esc(e.review_reason || 'Please check this entry')}</span>”`, statusBadge('needs_changes')));
     // Rejected ("Not counted") — shown until the worker taps "Got it" on My entries.
     const notCounted = entries.filter(e => e.status === 'rejected' && e.rejection_seen !== e.reviewed_at)
       .map(e => item(`/field/entries#${e.client_uuid}`, name(e), `Nothing you need to do. ${esc(e.review_reason || '')}`, statusBadge('rejected')));
@@ -62,7 +62,7 @@
     });
     const rows = Object.values(owners);
     $('others').hidden = !rows.length;
-    $('others-body').innerHTML = rows.map(o => `<tr><td>${esc(o.name)}</td><td>${o.drafts}</td><td>${o.waiting}</td><td>${esc(fmtDate(o.oldest))}</td></tr>`).join('');
+    $('others-body').innerHTML = rows.map(o => `<tr><td data-no-translate>${esc(o.name)}</td><td>${o.drafts}</td><td>${o.waiting}</td><td>${esc(fmtDate(o.oldest))}</td></tr>`).join('');
 
     const pct = await FieldApp.storageWarning();
     $('storage-warning').innerHTML = pct
@@ -81,7 +81,7 @@
   }
 
   function item(href, title, sub, badge) {
-    return `<li><a class="entry-item" href="${href}"><span class="entry-main"><strong>${title}</strong><span class="small muted">${sub}</span></span><span class="entry-badge">${badge}</span></a></li>`;
+    return `<li><a class="entry-item" href="${href}"><span class="entry-main"><strong data-no-translate>${title}</strong><span class="small muted">${sub}</span></span><span class="entry-badge">${badge}</span></a></li>`;
   }
 
   FieldApp.ready.then(() => {
