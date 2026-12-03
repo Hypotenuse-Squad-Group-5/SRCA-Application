@@ -164,7 +164,7 @@ router.get('/:id', async (req, res) => {
   let draft = inq.ai_draft_reply;
   try {
     if (!draft && !inq.triage_is_spam) {
-      draft = ai.draftReply(inq, inq.owner_name || req.session.user.full_name);
+      draft = await ai.draftReply(inq, inq.owner_name || req.session.user.full_name);
       await db.query('UPDATE inquiries SET ai_draft_reply = $2 WHERE inquiry_id = $1', [inq.inquiry_id, draft]);
     }
     if ((process.env.AI_MODE || 'mock') === 'off') throw new ai.AiUnavailable();

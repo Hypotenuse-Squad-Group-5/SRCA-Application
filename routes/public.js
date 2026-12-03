@@ -263,7 +263,7 @@ router.post('/contact', inquiryLimiter, async (req, res) => {
 
   const staff = await db.many("SELECT user_id, full_name, role FROM staff_users WHERE is_active AND role IN ('admin','editor')");
   let triage = { type: null, pillar_id: null, value: null, is_spam: null, owner_id: null };
-  try { triage = ai.triage({ ...v }, pillars, staff); } catch (err) { if (!(err instanceof ai.AiUnavailable)) throw err; }
+  try { triage = await ai.triage({ ...v }, pillars, staff); } catch (err) { if (!(err instanceof ai.AiUnavailable)) throw err; }
 
   const inquiryId = await db.tx(async c => {
     // Repeat submitters: one contact per email address. A public form must
