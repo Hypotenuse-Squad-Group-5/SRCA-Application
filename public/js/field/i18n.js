@@ -137,10 +137,15 @@
 
   function translateValue(value, lang) {
     if (lang !== 'pis') return value;
-    const lead = value.match(/^\s*/)[0];
-    const trail = value.match(/\s*$/)[0];
+    const lead = value.match(/^\\s*/)[0];
+    const trail = value.match(/\\s*$/)[0];
     const core = value.slice(lead.length, value.length - trail.length);
-    return lead + (P[core] || core) + trail;
+    let translated = P[core] || core;
+    let match = core.match(/^(\\d+) entries saved on phone, waiting to upload\\.$/);
+    if (match) translated = match[1] + ' olketa ripot save long phone, wetim upload.';
+    match = core.match(/^(\\d+) entry saved on phone, waiting to upload\\.$/);
+    if (match) translated = match[1] + ' ripot save long phone, wetim upload.';
+    return lead + translated + trail;
   }
 
   function translateNode(node, lang) {
