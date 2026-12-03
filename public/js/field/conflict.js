@@ -65,10 +65,10 @@
       const b = office[k] == null || office[k] === '' ? '—' : (f ? f(office[k]) : office[k]);
       if (String(a) === String(b) && a === '—') return '';
       const diff = String(a) !== String(b);
-      return `<tr class="${diff ? 'diff' : ''}"><th scope="row">${label}${diff ? ' <span class="badge badge-warn">Different</span>' : ''}</th><td>${esc(a)}</td><td>${esc(b)}</td></tr>`;
+      return `<tr class="${diff ? 'diff' : ''}"><th scope="row">${label}${diff ? ' <span class="badge badge-warn">Different</span>' : ''}</th><td data-no-translate>${esc(a)}</td><td data-no-translate>${esc(b)}</td></tr>`;
     }).join('');
     return `<div class="table-wrap"><table class="conflict-table"><thead><tr><th scope="col">Field</th><th scope="col">On your phone</th>
-      <th scope="col">In the office${office.changed_by ? ' (' + esc(office.changed_by) + ')' : ''}<br><span class="small muted">${esc(fmtTime(office.updated_at))}</span></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      <th scope="col">In the office${office.changed_by ? ' (<span data-no-translate>' + esc(office.changed_by) + '</span>)' : ''}<br><span class="small muted">${esc(fmtTime(office.updated_at))}</span></th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
   FieldApp.ready.then(render);
 })();
