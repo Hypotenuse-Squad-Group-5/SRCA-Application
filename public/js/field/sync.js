@@ -371,10 +371,6 @@
   window.addEventListener('online', () => sync());
   window.addEventListener('offline', () => renderBadge());
   if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener('change', () => sync());
-  document.addEventListener('DOMContentLoaded', () => {
-    // Pijin / English toggle: VISUAL PLACEHOLDER ONLY (spec section 2).
-    document.querySelectorAll('[data-lang]').forEach(btn => btn.addEventListener('click', e => e.preventDefault()));
-  });
   // Every screen waits for this before showing anything personal.
   FieldApp.ready = init();
 })();
