@@ -386,6 +386,40 @@
     'Temporary sample contact details — these are not real SR&C contacts. Replace them with verified details before launch.': 'Temporary sample contact details — olketa hia no real contact bilong SR&C. Replace witim verified details bifoa launch.'
   });
 
+
+  // Fine-grained fragments used when JavaScript inserts text around HTML tags.
+  Object.assign(P, {
+    'Please fix:': 'Plis stretim:',
+    'Couldn\'t save.': 'No savve save.',
+    'The phone may be full.': 'Phone savve hem fulap.',
+    'Type the name of at least one person.': 'Typeim nem bilong at least wanfala person.',
+    'Confirm that each person agreed.': 'Confirmim each person hem agree.',
+    'Confirm that each named person (or their parent or guardian) agreed to share this story.': 'Confirmim each person wea nem bilong hem stap (or parent or guardian bilong hem) agree for shareim disfala story.',
+    'Upload your entries so photos can be cleared from the phone.': 'Uploadim olketa ripot bilong iu mekem olketa photo savve lusim phone.',
+    'Opens straight to your reports and works with no signal.': 'Open stret long olketa ripot bilong iu and waka taem no signal.',
+    'Saved ✓': 'Save finis ✓',
+    'Changes not saved yet.': 'Olketa change no save yet.',
+    'They are saved on': 'Olketa save long',
+    'They will upload the next time you sign in': 'Bae olketa upload next taem iu login',
+    'on this phone': 'long disfala phone',
+    'You can\'t open them from another phone, and other people who sign in here can\'t see them.': 'Iu no savve openim olketa from nara phone, and olketa nara man wea login hia no savve lukim olketa.',
+    'This person is a child (under 18)': 'Disfala person hem pikinini (anda 18)',
+    'Please check this entry.': 'Plis checkim disfala ripot.',
+    'Fix it and submit again.': 'Stretim and sendem moa.',
+    'Try another photo, or take a new one.': 'Traem nara photo, or tekem niu wan.',
+    'Date recorded automatically:': 'Date record seleva:',
+    'Photo you just added': 'Photo wea iu addim jes',
+    'Photo needing consent': 'Photo wea needim permission',
+    'No changes since the last save': 'No change bihaen last save',
+    'Nothing to save yet': 'No samting for save yet',
+    'Last entry: none yet': 'Last ripot: no eni yet',
+    'People you met (optional)': 'Olketa pipol wea iu meetim (optional)',
+    'New people served since the previous report': 'Niu pipol wea kasem help bihaen last ripot',
+    'Please wait.': 'Plis wet lelebet.',
+    'The upload is still running.': 'Upload hem waka yet.',
+    'Not signed in.': 'Iu no sign in yet.'
+  });
+
   function currentLanguage() {
     try { return localStorage.getItem(KEY) === 'pis' ? 'pis' : 'en'; }
     catch (_) { return 'en'; }
