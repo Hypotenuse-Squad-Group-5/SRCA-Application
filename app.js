@@ -48,9 +48,9 @@ app.use(helmet({
       // Only the exact Leaflet version we load (not all of unpkg.com, which
       // would allow any npm package's JavaScript).
       scriptSrc: ["'self'", 'https://unpkg.com/leaflet@1.9.4/'],
-      styleSrc: ["'self'", 'https://fonts.googleapis.com', 'https://unpkg.com/leaflet@1.9.4/'],
+      styleSrc: ["'self'", 'https://unpkg.com/leaflet@1.9.4/'],
       styleSrcAttr: ["'unsafe-inline'"],
-      fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+      fontSrc: ["'self'"],
       imgSrc: ["'self'", 'data:', 'blob:', 'https://server.arcgisonline.com'],
       connectSrc: ["'self'"],
       workerSrc: ["'self'"],
