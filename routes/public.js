@@ -36,7 +36,13 @@ router.use(async (req, res, next) => {
   res.locals.previewId = isStaff(req) && /^\d+$/.test(req.query.preview || '') ? Number(req.query.preview) : null;
   const [contact, about, site] = await Promise.all([getPublished('contact'), getPublished('about'), getPublished('site', res.locals.previewId)]);
   res.locals.site = site;   // shared wording: footer, "Who we help"
-  res.locals.footer = { people: people(contact.people), office: contact.office, legal: about.legal_status, replyDays: contact.reply_days || 5 };
+  const contactPeople = people(contact.people);
+  const placeholderContacts = !contactPeople.some(p => p.tel || p.email);
+  if (placeholderContacts) contactPeople.push({
+    name: 'SR&C Contact Team', role: 'Temporary sample contact details',
+    phone: '+677 000 0000', tel: '+6770000000', email: 'contact@example.org',
+  });
+  res.locals.footer = { people: contactPeople, placeholderContacts, office: contact.office, legal: about.legal_status, replyDays: contact.reply_days || 5 };
   next();
 });
 
