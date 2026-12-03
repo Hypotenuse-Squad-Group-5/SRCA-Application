@@ -144,7 +144,7 @@
     detail.append(close);
   }
 
-  function selectProject(project, moveMap, focusDetail = true) {
+  function selectProject(project, moveMap, focusDetail = false) {
     selectedId = String(project.id);
     renderDetail(project);
 
