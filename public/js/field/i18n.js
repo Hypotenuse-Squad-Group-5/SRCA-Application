@@ -165,7 +165,74 @@
     'That code was already used. Wait for the next code in your app (up to 30 seconds), then enter it.': 'Olketa yusim finis disfala code. Wetim next code long app bilong iu (kasem 30 second), then enterim.',
     'Temporary sample contact details — these are not real SR&C contacts. Replace them with verified details before launch.': 'Temporary sample contact details — olketa hia no real contact bilong SR&C. Replace witim verified details bifoa launch.',
     'Call or text the SR&C contact team:': 'Call or textim SR&C contact team:',
-    'Email:': 'Email:'
+    'Email:': 'Email:',
+    'No project list on this phone yet.': 'No list bilong olketa project long disfala phone yet.',
+    'Connect once so the app can download your projects, then you can work offline.': 'Connectim once mekem app savve downloadim olketa project bilong iu, then iu savve waka taem no internet.',
+    'Choose…': 'Chusim…',
+    'Project or business': 'Project or bisnis',
+    'Last entry:': 'Last ripot:',
+    'For a People served report, enter only additional people served since the previous report for this project. Do not repeat a running total or count the same people again.': 'For report bilong pipol wea kasem help, enterim olketa extra pipol nomoa bihaen last ripot bilong disfala project. No repeatim total wea iu countim finis or countim sem pipol moa.',
+    'Who agreed to share this story?': 'Hu nao agree for shareim disfala story?',
+    'Type each person\'s name. For a child, also type a parent or guardian\'s name.': 'Typeim nem bilong each person. Sapos hem pikinini, typeim nem bilong parent or guardian tu.',
+    '＋ Add another person': '＋ Addim nara person',
+    'I confirm that each named person agreed to share this story, and that a parent or guardian agreed for each child.': 'Mi confirmim each person wea nem bilong hem stap hem agree for shareim disfala story, and parent or guardian agree for each pikinini.',
+    'Get consent before you leave the site.': 'Askem permission bifoa iu lusim ples.',
+    'You can add photos now and record consent after.': 'Iu savve addim photo distaem and recordim permission bihaen.',
+    'Photos are made smaller on the phone to save data.': 'Phone bae mekem olketa photo for smol mekem data hem no tumas.',
+    'Type the name of each person shown. Never tick a box without names.': 'Typeim nem bilong each person wea stap long photo. No tickim box sapos no gat nem.',
+    'Each person (and guardian, for a child) agreed that SR&C can use this photo.': 'Each person (and guardian for pikinini) agree for SR&C yusim disfala photo.',
+    'Date recorded automatically:': 'Date record seleva:',
+    'Photos in this entry': 'Olketa photo long disfala ripot',
+    'No projects on this phone yet.': 'No project long disfala phone yet.',
+    'People served': 'Olketa pipol wea kasem help',
+    'Employees': 'Olketa waka',
+    'Hours worked': 'Olketa hour waka',
+    'Story': 'Story',
+    'Type': 'Kaen',
+    'Date': 'Date',
+    'Location': 'Ples',
+    'Note': 'Note',
+    'The phone won\'t delete saved work to free up space.': 'Phone bae no deleteim olketa saved waka for mekem space.',
+    'Installing the app usually turns this on. Upload regularly to be safe.': 'Taem iu installim app, diswan savve turn on. Upload evritaem for keepim waka bilong iu safe.',
+    'Nothing unfinished': 'No waka wea no finis',
+    'All your work is uploaded.': 'Evri waka bilong iu upload finis.',
+    'On Wi-Fi now': 'Yusim Wi-Fi distaem',
+    'Not on Wi-Fi now': 'No yusim Wi-Fi distaem',
+    'This phone can\'t tell the app when it\'s on Wi-Fi, so nothing will upload by itself. Use “Upload now” on the home screen when you\'re on Wi-Fi.': 'Disfala phone no savve talem app taem hem yusim Wi-Fi, so no samting bae upload seleva. Yusim “Upload distaem” long hom screen taem iu stap long Wi-Fi.',
+    'Waiting for Wi-Fi before uploading.': 'Wetim Wi-Fi bifoa upload.',
+    'Uploads are paused until you tap “Upload now”.': 'Upload stop go kasem iu presim “Upload distaem”.',
+    'Uploads start by themselves when there is signal.': 'Upload bae start seleva taem signal hem stap.',
+    'Phone storage is': 'Storage bilong phone hem',
+    'full. Upload your entries so photos can be cleared from the phone.': 'fulap. Uploadim olketa ripot bilong iu mekem olketa photo savve lusim phone.',
+    'Office review status as of last sync:': 'Office review status long last sync:',
+    'Office updates shown as of last sync': 'Olketa update from office wea show long last sync',
+    'No entries here yet.': 'No eni ripot hia yet.',
+    'Thanks for sending it in.': 'Thank iu for sendem.',
+    'Questions? Ask the office.': 'Garem kwestin? Askem office.',
+    'Not counted — nothing you need to do.': 'No count — no samting iu need for duim.',
+    'Choose a version': 'Chusim version',
+    'Changed in the office too — choose a version': 'Office changeim tu — chusim wanfala version',
+    'Your report is live': 'Ripot bilong iu hem live',
+    'No identifiable people': 'No pipol wea man savve luksave',
+    'Can someone be recognised in this photo?': 'Eniwan savve luksave long man long disfala photo?',
+    'No people': 'No pipol',
+    'Consent recorded': 'Permission record finis',
+    'Needs consent': 'Needim permission',
+    'Save draft': 'Save draft',
+    'Try GPS again': 'Traem GPS moa',
+    'Location unavailable': 'Location no available',
+    'Use this location': 'Yusim disfala location',
+    'Remove': 'Aotem',
+    'Delete': 'Delete',
+    'Save': 'Save',
+    'Search': 'Lukaotem',
+    'Submit': 'Sendem',
+    'Next': 'Next',
+    'Step': 'Step',
+    'Review': 'Review',
+    'Details': 'Details',
+    'Photos': 'Olketa photo',
+    'Home': 'Hom'
   };
 
   function currentLanguage() {
@@ -183,6 +250,10 @@
     if (match) translated = match[1] + ' olketa ripot save long phone, wetim upload.';
     match = core.match(/^(\d+) entry saved on phone, waiting to upload\.$/);
     if (match) translated = match[1] + ' ripot save long phone, wetim upload.';
+    match = core.match(/^Step (\d+) of (\d+)$/);
+    if (match) translated = 'Step ' + match[1] + ' long ' + match[2];
+    match = core.match(/^(\d+) photo(s?)$/);
+    if (match) translated = match[1] + (match[2] ? ' olketa photo' : ' photo');
     return lead + translated + trail;
   }
 
