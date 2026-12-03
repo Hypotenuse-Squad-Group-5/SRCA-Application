@@ -42,8 +42,8 @@
     </div>
 
     <div class="context-deck" data-context-deck>
-      <article class="context-slide is-active" data-context-slide aria-roledescription="slide" aria-label="1 of 4">
-        <div class="context-slide-photo"><%- include('../partials/photo', { name: 'village-stilts', sizes: '(min-width: 900px) 48vw, 100vw' }) %></div>
+      <article class="context-slide<%= lowData ? " context-low-data" : "" %> is-active" data-context-slide aria-roledescription="slide" aria-label="1 of 4">
+        <% if (!lowData) { %><div class="context-slide-photo"><%- include('../partials/photo', { name: 'village-stilts', sizes: '(min-width: 900px) 48vw, 100vw' }) %></div><% } %>
         <div class="context-slide-copy">
           <span class="context-count">01 / 04 · Geography</span>
           <h3>Nearly 1,000 islands</h3>
@@ -52,8 +52,8 @@
         </div>
       </article>
 
-      <article class="context-slide" data-context-slide aria-roledescription="slide" aria-label="2 of 4">
-        <div class="context-slide-photo"><%- include('../partials/photo', { name: 'beach-group', sizes: '(min-width: 900px) 48vw, 100vw' }) %></div>
+      <article class="context-slide<%= lowData ? " context-low-data" : "" %>" data-context-slide aria-roledescription="slide" aria-label="2 of 4">
+        <% if (!lowData) { %><div class="context-slide-photo"><%- include('../partials/photo', { name: 'beach-group', sizes: '(min-width: 900px) 48vw, 100vw' }) %></div><% } %>
         <div class="context-slide-copy">
           <span class="context-count">02 / 04 · People</span>
           <h3>Strong community ties</h3>
@@ -64,7 +64,7 @@
       </article>
 
       <article class="context-slide" data-context-slide aria-roledescription="slide" aria-label="3 of 4">
-        <div class="context-slide-photo"><%- include('../partials/photo', { name: 'village-hut', sizes: '(min-width: 900px) 48vw, 100vw' }) %></div>
+        <% if (!lowData) { %><div class="context-slide-photo"><%- include('../partials/photo', { name: 'village-hut', sizes: '(min-width: 900px) 48vw, 100vw' }) %></div><% } %>
         <div class="context-slide-copy">
           <span class="context-count">03 / 04 · Everyday access</span>
           <h3>Distance changes what is possible</h3>
@@ -75,7 +75,7 @@
       </article>
 
       <article class="context-slide" data-context-slide aria-roledescription="slide" aria-label="4 of 4">
-        <div class="context-slide-photo"><%- include('../partials/photo', { name: 'women-meeting', sizes: '(min-width: 900px) 48vw, 100vw' }) %></div>
+        <% if (!lowData) { %><div class="context-slide-photo"><%- include('../partials/photo', { name: 'women-meeting', sizes: '(min-width: 900px) 48vw, 100vw' }) %></div><% } %>
         <div class="context-slide-copy">
           <span class="context-count">04 / 04 · Opportunity</span>
           <h3>Opportunity should reach every family</h3>
