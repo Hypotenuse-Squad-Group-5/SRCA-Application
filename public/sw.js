@@ -16,12 +16,12 @@
    IndexedDB rule: if you change how entries are STORED on the phone, add
    upgrade code in public/js/field/db.js (onupgradeneeded), or old saved
    entries could break. */
-const VERSION = 'srandc-field-v13';
+const VERSION = 'srandc-field-v14';
 const SHELL = [
   '/field', '/field/new', '/field/entries', '/field/conflict', '/field/account',
   '/field/login', '/field/login/help',
   '/css/base.css', '/css/field.css',
-  '/js/field/db.js', '/js/field/sync.js', '/js/field/i18n.js', '/js/field/home.js', '/js/field/new-entry.js',
+  '/js/field/db.js', '/js/field/sync.js', '/js/field/translations.js', '/js/field/i18n.js', '/js/field/home.js', '/js/field/new-entry.js',
   '/js/field/compress.js', '/js/field/entries.js', '/js/field/conflict.js', '/js/field/account.js', '/js/field/login.js',
   '/img/mark-96.png', '/img/favicon-48.png', '/img/icon-192.png', '/img/icon-512.png', '/manifest.webmanifest',
 ];
