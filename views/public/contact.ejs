@@ -75,7 +75,7 @@
           <datalist id="country-options"><% COUNTRIES.forEach(function (c) { %><option value="<%= c %>"></option><% }) %></datalist>
           <%- err('country') %>
         </div>
-        <div class="field" id="country-state-field" <%= (values.country || '') === 'United States' ? '' : 'hidden' %>>
+        <div class="field" id="country-state-field">
           <label for="f-state">U.S. state <span class="small muted">(optional)</span></label>
           <select id="f-state" name="state"><option value="">Choose a state (optional)</option>
             <% US_STATES.forEach(function (s) { %><option value="<%= s %>" <%= values.state === s ? 'selected' : '' %>><%= s %></option><% }) %>
