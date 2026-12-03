@@ -1,6 +1,12 @@
 /* Public site: donors, funders, partners. Mobile-first, then desktop.
    Uses the one heading web font (Source Serif 4) unless low-data mode. */
+/* Served from /fonts (SIL Open Font License, public/fonts/OFL-source-serif-4.txt).
+   font-display: swap shows Georgia at once and swaps when the font arrives,
+   so slow connections never wait for text. Low-data mode never loads it. */
+@font-face { font-family: "Source Serif 4"; font-style: normal; font-weight: 600; font-display: swap; src: url("/fonts/source-serif-4-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Source Serif 4"; font-style: normal; font-weight: 700; font-display: swap; src: url("/fonts/source-serif-4-latin-700-normal.woff2") format("woff2"); }
 .public { --f-head: "Source Serif 4", Georgia, "Times New Roman", serif; }
+.public.low-data { --f-head: Georgia, "Times New Roman", serif; }
 
 /* ---- Design refresh (Dec 2026) ---------------------------------------
    Goal: a calm, editorial charity site that looks made by people, not
