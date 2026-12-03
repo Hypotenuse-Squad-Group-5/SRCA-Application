@@ -95,15 +95,16 @@
     <h2 id="lead-h"><%= page.leadership_title %></h2>
     <%- H.paras(page.leadership) %>
   </div>
-  <% if (page.leadership_profiles_note) { %><p class="leadership-template-note"><%= page.leadership_profiles_note %></p><% } %>
+  <h3 class="leadership-profiles-note">The people who guide SR&C’s work.</h3>
   <div class="leadership-profile-grid">
-    <% [1, 2, 3].forEach(function (n) { var pname = page['profile' + n + '_name'] || ''; if (!pname) return; var initials = pname.split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase(); %>
+    <% [1, 2, 3].forEach(function (n) { %>
       <article class="leadership-profile-card">
-        <div class="leadership-profile-mark" aria-hidden="true"><%= initials %></div>
-        <div>
+        <div class="leadership-profile-mark" aria-hidden="true"><%= (page['profile' + n + '_name'] || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase() %></div>
+        <div class="leadership-profile-copy">
           <h3><%= page['profile' + n + '_name'] %></h3>
           <p class="leadership-profile-role"><%= page['profile' + n + '_role'] %></p>
           <p><%= page['profile' + n + '_bio'] %></p>
+          <p class="leadership-profile-status">Pending SR&C confirmation</p>
         </div>
       </article>
     <% }) %>
