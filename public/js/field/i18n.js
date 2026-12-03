@@ -47,6 +47,8 @@
   }
 
   function translateNode(node, lang) {
+    const element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+    if (element && element.closest('[data-no-translate], [data-me-name], [data-me-first], [data-me-base], input, textarea, select, option, code, pre, [contenteditable="true"]')) return;
     if (node.nodeType === Node.TEXT_NODE) {
       if (node.__fieldOriginal === undefined || (node.__fieldLastTranslation !== undefined && node.nodeValue !== node.__fieldLastTranslation)) {
         node.__fieldOriginal = node.nodeValue;
