@@ -431,6 +431,37 @@
     'full. Upload your entries so photos can be cleared from the phone.': 'fulap. Uploadim olketa ripot bilong iu mekem olketa photo savve lusim phone.'
   });
 
+
+  // Translator-assisted Pijin wording supplied by the project user.
+  // These entries intentionally override the earlier starter translations.
+  Object.assign(P, {
+    'Field app': 'Fild ap',
+    'Home': 'Houm',
+    'New entry': 'Niu entri',
+    'My entries': 'Mi olketa entri',
+    'Account': 'Akaont',
+    'Language': 'Langwis',
+    'Sync': 'Sink',
+    'Upload now': 'Uplod nao',
+    'Upload settings': 'Seting blong uplod',
+    'Needs attention': 'Nidim atenshen',
+    'Drafts': 'Draft',
+    'Not uploaded': 'No uplod',
+    'When to upload': 'Wen for uplod',
+    'Automatically': 'Otomatikli',
+    'Only on Wi-Fi': 'Onli long Wi-Fi',
+    'Only when I tap “Upload now”': 'Onli taem mi tapim Uplod nao',
+    'This phone': 'Dis fon',
+    'Password': 'Paswod',
+    'Change my password': 'Senisim mi paswod',
+    'Sign out': 'Saen aot',
+    'Stay signed in': 'Stap saen in',
+    'Loading…': 'Lodim…',
+    'All clear.': 'Olgeta klin.',
+    'Nothing needs your attention.': 'Nating nidim atenshen blong iu.',
+    'Nothing you need to do.': 'Nating iu nid for duim.'
+  });
+
   function currentLanguage() {
     try { return localStorage.getItem(KEY) === 'pis' ? 'pis' : 'en'; }
     catch (_) { return 'en'; }
