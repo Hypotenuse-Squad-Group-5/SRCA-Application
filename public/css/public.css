@@ -1264,8 +1264,8 @@ a.feature-photo:hover img { transform: scale(1.03); }
   font-size: 1.05rem; font-weight: 700;
 }
 .leadership-profile-status {
-  margin: 0 0 var(--s-2); color: var(--c-muted); font-size: .68rem;
-  font-weight: 700; letter-spacing: .045em; text-transform: uppercase;
+  margin: var(--s-3) 0 0 !important; color: #858d96 !important; font-size: .82rem !important;
+  font-weight: 600; letter-spacing: 0; text-transform: none;
 }
 .leadership-profile-card h3 { margin: 0; font-size: 1.1rem; }
 .leadership-profile-role { margin: .2rem 0 .65rem; color: var(--c-lagoon, #1d4f91); font-weight: 600; }
