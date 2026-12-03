@@ -22,9 +22,12 @@
       <p class="small">Interested in supporting families and communities in the Solomon Islands?</p>
       <a class="btn btn-accent btn-sm" href="/get-involved">Explore ways to help</a>
       <h3 class="footer-subhead">Talk to a person</h3>
+      <% if (footer.placeholderContacts) { %><p class="small muted">Temporary sample contact details — replace before launch.</p><% } %>
       <% footer.people.slice(0, 1).forEach(function (p) { %>
         <p class="small"><strong><%= p.name || p.role %></strong><% if (p.name && p.role) { %><br><%= p.role %><% } %>
-          <% if (p.phone) { %><br><a href="tel:<%= p.tel %>"><%= p.phone %></a><% } %><% if (p.email) { %><br><a href="mailto:<%= p.email %>"><%= p.email %></a><% } %></p>
+          <% if (p.phone) { %><br><a href="tel:<%= p.tel %>"><%= p.phone %></a><% } %>
+          <% if (p.tel) { %><br><a href="sms:<%= p.tel %>">Text</a> · <a href="https://wa.me/<%= p.tel.replace('+', '') %>" rel="noopener">WhatsApp</a><% } %>
+          <% if (p.email) { %><br><a href="mailto:<%= p.email %>"><%= p.email %></a><% } %></p>
       <% }) %>
       <a class="small" href="/contact">All contact options</a>
     </div>
