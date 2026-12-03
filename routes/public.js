@@ -14,9 +14,9 @@ const map = require('../lib/map');
 const fx = require('../lib/fx');
 const { UPLOAD_DIR } = require('../lib/uploads');
 const mailer = require('../lib/mailer');
-const { getPublished, lines, rows, paragraphs, people } = require('../lib/content');
+const { getPublished, people, helpers: contentHelpers } = require('../lib/content');
 const fmt = require('../lib/format');
-const { GIVING_RANGES, COUNTRIES, LABELS } = fmt;
+const { GIVING_RANGES, COUNTRIES, US_STATES, LABELS } = fmt;
 const { PHOTOS, PILLAR_PHOTO, HOME_OPENING_PHOTO, PAGE_PHOTO, PILLAR_GALLERY, BUSINESS_PHOTO } = require('../lib/photos');
 
 const router = express.Router();
@@ -27,21 +27,28 @@ const isStaff = req => ['admin', 'editor', 'viewer'].includes(req.session.user?.
 router.use(async (req, res, next) => {
   if (req.path.startsWith('/media/')) return next();
   res.locals.webFont = true;
-  res.locals.contentHelpers = { lines, rows, paragraphs, people };
+  res.locals.contentHelpers = contentHelpers;
   res.locals.PHOTOS = PHOTOS;
   res.locals.PILLAR_PHOTO = PILLAR_PHOTO;
   res.locals.HOME_OPENING_PHOTO = HOME_OPENING_PHOTO;
   res.locals.PAGE_PHOTO = PAGE_PHOTO;
   // Staff can preview an unpublished draft through the real page.
   res.locals.previewId = isStaff(req) && /^\d+$/.test(req.query.preview || '') ? Number(req.query.preview) : null;
-  const contact = await getPublished('contact');
-  const about = await getPublished('about');
+  const [contact, about, site] = await Promise.all([getPublished('contact'), getPublished('about'), getPublished('site', res.locals.previewId)]);
+  res.locals.site = site;   // shared wording: footer, "Who we help"
   res.locals.footer = { people: people(contact.people), office: contact.office, legal: about.legal_status, replyDays: contact.reply_days || 5 };
   next();
 });
 
 const pillarsQ = () => db.many('SELECT * FROM pillars WHERE is_active ORDER BY sort_order');
 const resultsQ = () => db.many('SELECT * FROM public_results ORDER BY sort_order');
+// Each pillar's editable content (photos for tiles and rows), by slug.
+async function pillarCopy(pillars, previewKey = null, previewId = null) {
+  const out = {};
+  for (const p of pillars) out[p.slug] = await getPublished(`pillar:${p.slug}`, previewKey === p.slug ? previewId : null);
+  return out;
+}
+const photoOr = (name, fallback) => (PHOTOS[name] ? name : (PHOTOS[fallback] ? fallback : null));
 
 // Approved, consented, not-withdrawn photos only.
 // A photo is public only if its entry is approved, it isn't withdrawn, AND it
@@ -106,7 +113,7 @@ async function impactQ() {
     // names or free-text notes (those can hold personal details).
     db.many(`
       SELECT e.entry_id, e.entry_date, e.entry_type, e.people_served, e.employees,
-             p.name AS project_name, p.place_name, pl.slug AS pillar_slug, pl.short_name AS pillar_name
+             p.project_id, p.name AS project_name, p.place_name, pl.slug AS pillar_slug, pl.short_name AS pillar_name
       FROM field_entries e JOIN projects p ON p.project_id = e.project_id JOIN pillars pl ON pl.pillar_id = p.pillar_id
       WHERE e.review_status = 'approved' AND pl.is_active
       ORDER BY e.entry_date DESC, e.entry_id DESC LIMIT 4`),
@@ -118,12 +125,15 @@ router.get('/', async (req, res) => {
   const [home, pillars, results, story, pins, impact] = await Promise.all([
     getPublished('home', res.locals.previewId), pillarsQ(), resultsQ(), featuredStory(), mapPins(), impactQ(),
   ]);
-  res.render('public/home', { title: null, home, pillars, results, story, map, pins, impact });
+  const copy = await pillarCopy(pillars);
+  res.render('public/home', { title: null, home, pillars, results, story, map, pins, impact, copy });
 });
 
 // ---- A2 Our Work (one template per pillar) ---------------------------
 router.get('/our-work', async (req, res) => {
-  res.render('public/our-work-index', { title: 'Our Work', pillars: await pillarsQ(), results: await resultsQ() });
+  const pillars = await pillarsQ();
+  res.render('public/our-work-index', { title: 'Our Work', pillars, results: await resultsQ(), copy: await pillarCopy(pillars),
+    page: await getPublished('our-work', res.locals.previewId) });
 });
 router.get('/our-work/:slug', async (req, res, next) => {
   const pillar = await db.one('SELECT * FROM pillars WHERE slug = $1 AND is_active', [req.params.slug]);
@@ -140,7 +150,10 @@ router.get('/our-work/:slug', async (req, res, next) => {
              WHERE p.pillar_id = $1 AND ${PUBLIC_PHOTO} ORDER BY ph.created_at DESC LIMIT 6`, [pillar.pillar_id]),
     pillarsQ(),
   ]);
-  res.render('public/pillar', { title: pillar.name, pillar, page, result, projects, story, photos, pillars, gallery: PILLAR_GALLERY[pillar.slug] || [] });
+  const shared = await getPublished('our-work');
+  const copy = await pillarCopy(pillars);
+  const gallery = contentHelpers.lines(page.gallery).filter(n => PHOTOS[n]);
+  res.render('public/pillar', { title: pillar.name, pillar, page, shared, copy, result, projects, story, photos, pillars, gallery });
 });
 
 // ---- A3 Impact Map ---------------------------------------------------
@@ -151,7 +164,7 @@ router.get('/impact-map', async (req, res) => {
   const pins = filter ? all.filter(p => p.pillar_slug === filter) : all;
   // Low-data visitors get the list first; the map is one tap away.
   const view = req.query.view === 'list' || (res.locals.lowData && req.query.view !== 'map') ? 'list' : 'map';
-  res.render('public/impact-map', { title: 'Impact Map', pillars, pins, filter, view, map });
+  res.render('public/impact-map', { title: 'Impact Map', pillars, pins, filter, view, map, page: await getPublished('impact-map', res.locals.previewId) });
 });
 
 // ---- A4 Our Businesses -------------------------------------------------
@@ -173,7 +186,7 @@ router.get('/our-businesses', async (req, res) => {
   const businesses = [];
   for (const b of list) businesses.push(await withProfile(b, res.locals.previewId));
   const jobs = await db.one(`SELECT * FROM public_results WHERE slug = 'jobs'`);
-  res.render('public/businesses', { title: 'Our Businesses', businesses, jobs });
+  res.render('public/businesses', { title: 'Our Businesses', businesses, jobs, page: await getPublished('our-businesses', res.locals.previewId) });
 });
 
 // One business's public profile page.
@@ -191,8 +204,8 @@ router.get('/our-businesses/:id', async (req, res, next) => {
              WHERE p.project_id = $1 AND ${PUBLIC_PHOTO} ORDER BY ph.created_at DESC LIMIT 6`, [row.project_id]),
     db.many(`SELECT project_id, name, place_name FROM projects WHERE kind = 'business' AND is_active AND project_id <> $1 ORDER BY start_date, name`, [row.project_id]),
   ]);
-  for (const o of others) o.photo = (await withProfile(o, null)).photo;
-  res.render('public/business', { title: b.name, b, reports, photos, others });
+  for (const o of others) { const w = await withProfile(o, null); o.photo = w.photo; o.focus = w.profile.photo_focus; }
+  res.render('public/business', { title: b.name, b, reports, photos, others, shared: await getPublished('our-businesses') });
 });
 
 // ---- A5 About ------------------------------------------------------------
@@ -215,13 +228,29 @@ router.get('/get-involved', async (req, res) => {
 const TYPES = Object.keys(LABELS.inquiry_type);
 const SUPPORT = Object.keys(LABELS.support_type);
 const arr = v => (Array.isArray(v) ? v : v == null || v === '' ? [] : [v]);
+// Form limits (inquiry and removal forms). The same numbers are on the form
+// fields (maxlength) so people see the limit before they hit it; the server
+// checks again because a browser can be bypassed. They also keep every value
+// inside its database column (a too-long value used to cause a server error).
+const LIMITS = { full_name: 120, email: 254, phone: 25, organization: 160, org_role: 120, university_program: 160, message: 5000,
+  requester_name: 120, where_seen: 300, description: 2000 };
+// Phone: digits, spaces, + ( ) - . only, with 6 to 15 digits.
+const phoneProblem = p => {
+  if (!p) return null;
+  if (!/^[+\d\s().-]+$/.test(p)) return 'Use only numbers, spaces and + ( ) - in the phone number.';
+  const digits = p.replace(/\D/g, '').length;
+  return digits < 6 || digits > 15 ? 'Check the phone number: it should have 6 to 15 digits.' : null;
+};
+function tooLong(v, e, keys) {
+  for (const k of keys) if (v[k] && String(v[k]).length > LIMITS[k]) e[k] = e[k] || `Please keep this under ${LIMITS[k].toLocaleString('en-US')} characters (it has ${String(v[k]).length.toLocaleString('en-US')}).`;
+}
 
 router.get('/contact', async (req, res) => {
   const type = TYPES.includes(req.query.type) ? req.query.type : '';
   const from = String(req.query.from || req.get('referer') || '/contact').replace(/^https?:\/\/[^/]+/, '').slice(0, 200);
   res.render('public/contact', {
     title: 'Contact us', pillars: await pillarsQ(), values: { inquiry_type: type, source_page: from, pillars: [], support_types: [] },
-    errors: {}, TYPES, SUPPORT, GIVING_RANGES, COUNTRIES, page: await getPublished('contact', res.locals.previewId),
+    errors: {}, TYPES, SUPPORT, GIVING_RANGES, COUNTRIES, US_STATES, LIMITS, page: await getPublished('contact', res.locals.previewId),
   });
 });
 
@@ -234,31 +263,52 @@ router.post('/contact', inquiryLimiter, async (req, res) => {
   const v = {
     inquiry_type: b.inquiry_type, full_name: String(b.full_name || '').trim(), email: String(b.email || '').trim().toLowerCase(),
     phone: String(b.phone || '').trim(), organization: String(b.organization || '').trim(), org_role: String(b.org_role || '').trim(),
-    country_region: b.country_region, pillars: arr(b.pillars).map(Number), support_types: arr(b.support_types).filter(s => SUPPORT.includes(s)),
-    giving_range: b.giving_range, university_program: String(b.university_program || '').trim(), message: String(b.message || '').trim(),
+    country: String(b.country || '').trim(), state: String(b.state || '').trim(), country_region: '',
+    pillars: arr(b.pillars).map(Number), support_types: arr(b.support_types).filter(s => SUPPORT.includes(s)),
+    giving_range: b.giving_range, allocation_percentages: null, university_program: String(b.university_program || '').trim(), message: String(b.message || '').trim(),
     newsletter: b.newsletter === 'yes', consent: b.consent === 'yes', source_page: String(b.source_page || '/contact').slice(0, 200),
     is_individual: b.is_individual === 'yes',
   };
   // Honeypot: real people never fill this hidden field. Pretend success.
-  if (b.website) return res.render('public/contact-thanks', { title: 'Thank you', owner: null, replyDays: res.locals.footer.replyDays, type: v.inquiry_type });
+  if (b.website) return res.render('public/contact-thanks', { title: 'Thank you', owner: null, replyDays: res.locals.footer.replyDays, type: v.inquiry_type, page: await getPublished('contact') });
 
   const pillars = await pillarsQ();
   const e = {};
+  v.country_region = COUNTRIES.includes(v.country)
+    ? [v.country, v.country === 'United States' && US_STATES.includes(v.state) ? v.state : null].filter(Boolean).join(', ')
+    : '';
+  const allocation = {};
+  let allocationTouched = false;
+  for (const p of pillars) {
+    const raw = String(b['allocation_' + p.slug] || '').trim();
+    if (raw !== '') allocationTouched = true;
+    allocation[p.slug] = raw === '' ? null : Number(raw);
+  }
+  if (['donor', 'funder'].includes(v.inquiry_type) && allocationTouched) v.allocation_percentages = allocation;
   if (!TYPES.includes(v.inquiry_type)) e.inquiry_type = 'Choose what best describes you.';
   if (!v.full_name) e.full_name = 'Add your name.';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) e.email = 'Add an email address like name@example.com.';
-  if (!COUNTRIES.includes(v.country_region)) e.country_region = 'Choose where you are.';
+  if (!COUNTRIES.includes(v.country)) e.country = 'Choose a country from the list.';
+  if (v.country === 'United States' && v.state && !US_STATES.includes(v.state)) e.state = 'Choose a U.S. state from the list, or leave it blank.';
+  if (['donor', 'funder'].includes(v.inquiry_type) && allocationTouched) {
+    const values = pillars.map(p => allocation[p.slug]);
+    const valid = values.every(value => Number.isInteger(value) && value >= 0 && value <= 100)
+      && values.reduce((sum, value) => sum + value, 0) === 100;
+    if (!valid) e.allocation = 'If you set an allocation, enter a whole percentage for each area and make sure the total is 100%.';
+  }
   if (!v.pillars.length || !v.pillars.every(id => pillars.some(p => p.pillar_id === id))) e.pillars = 'Choose at least one area.';
   if (!v.support_types.length) e.support_types = 'Choose at least one type of support.';
   if (!v.message) e.message = 'Tell us a little about what you have in mind.';
   if (!v.consent) e.consent = 'We need your permission to contact you.';
   if (!v.is_individual && !v.organization) e.organization = 'Add your organization, or tick "I\'m contacting you as an individual".';
+  const pe = phoneProblem(v.phone); if (pe) e.phone = pe;
+  tooLong(v, e, ['full_name', 'email', 'phone', 'organization', 'org_role', 'university_program', 'message']);
   // Conditional fields only kept when they apply.
   if (!['donor', 'funder'].includes(v.inquiry_type) || !GIVING_RANGES.includes(v.giving_range)) v.giving_range = null;
   if (v.inquiry_type !== 'university') v.university_program = null;
 
   if (Object.keys(e).length) {
-    return res.status(400).render('public/contact', { title: 'Contact us', pillars, values: v, errors: e, TYPES, SUPPORT, GIVING_RANGES, COUNTRIES, page: await getPublished('contact') });
+    return res.status(400).render('public/contact', { title: 'Contact us', pillars, values: v, errors: e, TYPES, SUPPORT, GIVING_RANGES, COUNTRIES, US_STATES, LIMITS, page: await getPublished('contact') });
   }
 
   const staff = await db.many("SELECT user_id, full_name, role FROM staff_users WHERE is_active AND role IN ('admin','editor')");
@@ -271,7 +321,8 @@ router.post('/contact', inquiryLimiter, async (req, res) => {
     // this person typed is kept on the inquiry (submitted_details) and staff
     // see it there if it differs.
     const submitted = { full_name: v.full_name, phone: v.phone || null, organization: v.is_individual ? null : v.organization || null,
-      org_role: v.is_individual ? null : v.org_role || null, country_region: v.country_region };
+      org_role: v.is_individual ? null : v.org_role || null, country_region: v.country_region,
+      allocation_percentages: v.allocation_percentages };
     const contact = (await c.query(`
       INSERT INTO contacts (full_name, email, phone, organization, org_role, country_region, newsletter_opt_in)
       VALUES ($1,$2,$3,$4,$5,$6,$7)
@@ -309,10 +360,12 @@ router.post('/contact', inquiryLimiter, async (req, res) => {
       text: `Hi ${v.full_name.split(' ')[0]},\n\nThank you for contacting Solomon Rise & Care. ${owner ? owner.full_name : 'Someone from our team'} will reply within ${replyDays} business days.\n\nRising Together, Caring Forever.` });
     if (owner) await mailer.send({ to: `${owner.full_name} (staff)`, subject: `New ${v.inquiry_type} inquiry #${inquiryId}`, text: `Suggested for you: ${process.env.APP_URL || 'http://localhost:3000'}/admin/inquiries/${inquiryId}` });
   }
-  res.render('public/contact-thanks', { title: 'Thank you', owner, replyDays, type: v.inquiry_type });
+  res.render('public/contact-thanks', { title: 'Thank you', owner, replyDays, type: v.inquiry_type, page: await getPublished('contact') });
 });
 
-router.get('/privacy', (req, res) => res.render('public/privacy', { title: 'Privacy policy' }));
+// Plain text pages: all wording from Admin -> Content.
+[['/privacy', 'privacy', 'Privacy policy'], ['/accessibility', 'accessibility', 'Accessibility statement'], ['/report-issue', 'report-issue', 'Report an issue']]
+  .forEach(([url, key, title]) => router.get(url, async (req, res) => res.render(`public/${key}`, { title, page: await getPublished(key, res.locals.previewId) })));
 
 // ---- Photo / story removal request ------------------------------------------
 // The privacy policy promises anyone can ask us to take down a photo or story
@@ -326,9 +379,9 @@ const removalLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardH
 
 const safeFrom = v => (fmt.isLocalPath(String(v || '')) ? String(v) : '');
 
-router.get('/privacy/remove', (req, res) => {
+router.get('/privacy/remove', async (req, res) => {
   res.render('public/remove-request', {
-    title: 'Ask us to remove a photo or story', RELATIONSHIPS, KINDS, errors: {},
+    title: 'Ask us to remove a photo or story', RELATIONSHIPS, KINDS, LIMITS, errors: {}, page: await getPublished('privacy-remove', res.locals.previewId),
     values: { where_seen: safeFrom(req.query.from), item_kind: KINDS[req.query.kind] ? req.query.kind : '' },
   });
 });
@@ -336,26 +389,28 @@ router.get('/privacy/remove', (req, res) => {
 router.post('/privacy/remove', removalLimiter, async (req, res) => {
   const b = req.body;
   const v = {
-    requester_name: String(b.requester_name || '').trim().slice(0, 120),
-    email: String(b.email || '').trim().toLowerCase().slice(0, 255),
-    phone: String(b.phone || '').trim().slice(0, 40),
+    requester_name: String(b.requester_name || '').trim(),
+    email: String(b.email || '').trim().toLowerCase(),
+    phone: String(b.phone || '').trim(),
     relationship: b.relationship, item_kind: b.item_kind,
-    where_seen: String(b.where_seen || '').trim().slice(0, 300),
-    description: String(b.description || '').trim().slice(0, 3000),
+    where_seen: String(b.where_seen || '').trim(),
+    description: String(b.description || '').trim(),
     consent: b.consent === 'yes',
   };
   const days = res.locals.footer.replyDays;
-  if (b.website) return res.render('public/remove-thanks', { title: 'Request received', days: 2 });   // honeypot: pretend success
+  if (b.website) return res.render('public/remove-thanks', { title: 'Request received', days: 2, page: await getPublished('privacy-remove') });   // honeypot: pretend success
   const e = {};
   if (!v.requester_name) e.requester_name = 'Add your name.';
   if (!v.email && !v.phone) e.email = 'Add an email address or a phone number so we can reply.';
   if (v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) e.email = 'Add an email address like name@example.com.';
   if (!RELATIONSHIPS[v.relationship]) e.relationship = 'Tell us who is in the photo or story.';
   if (!KINDS[v.item_kind]) e.item_kind = 'Choose photo, story or not sure.';
+  const pe = phoneProblem(v.phone); if (pe) e.phone = pe;
+  tooLong(v, e, ['requester_name', 'email', 'phone', 'where_seen', 'description']);
   if (!v.description) e.description = 'Describe what it shows, so we can find it.';
   if (!v.consent) e.consent = 'We need your permission to contact you about this request.';
   if (Object.keys(e).length) {
-    return res.status(400).render('public/remove-request', { title: 'Ask us to remove a photo or story', RELATIONSHIPS, KINDS, errors: e, values: v });
+    return res.status(400).render('public/remove-request', { title: 'Ask us to remove a photo or story', RELATIONSHIPS, KINDS, LIMITS, errors: e, values: v, page: await getPublished('privacy-remove') });
   }
   const row = await db.one(`
     INSERT INTO removal_requests (requester_name, email, phone, relationship, item_kind, where_seen, description)
@@ -367,7 +422,7 @@ router.post('/privacy/remove', removalLimiter, async (req, res) => {
   }
   await mailer.send({ to: 'SR&C admins', subject: `Removal request #${row.request_id}`,
     text: `${process.env.APP_URL || 'http://localhost:3000'}/admin/stories/requests/${row.request_id}` });
-  res.render('public/remove-thanks', { title: 'Request received', days: 2 });
+  res.render('public/remove-thanks', { title: 'Request received', days: 2, page: await getPublished('privacy-remove') });
 });
 
 // Low-data mode: a COOKIE remembers the choice for a year (IS 403 cookie use).

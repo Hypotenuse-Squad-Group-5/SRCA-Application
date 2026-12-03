@@ -25,6 +25,14 @@
         <div><dt>Pillars of interest</dt><dd><%= pillarsChosen.map(function (p) { return p.short_name; }).join(', ') || '—' %></dd></div>
         <div><dt>Type of support</dt><dd><%= supports.map(function (s) { return label('support_type', s.support_type); }).join(', ') || '—' %></dd></div>
         <% if (inq.giving_range) { %><div><dt>Giving range</dt><dd><%= inq.giving_range %></dd></div><% } %>
+        <% var allocations = inq.submitted_details && inq.submitted_details.allocation_percentages;
+           if (allocations && Object.keys(allocations).length) { %>
+          <div><dt>Preferred allocation</dt><dd><ul class="plain-list">
+            <% Object.keys(allocations).forEach(function (slug) { var area = pillars.find(function (p) { return p.slug === slug; }); %>
+              <li><%= area ? area.short_name : slug %>: <strong><%= allocations[slug] %>%</strong></li>
+            <% }) %>
+          </ul></dd></div>
+        <% } %>
         <% if (inq.university_program) { %><div><dt>University &amp; program</dt><dd><%= inq.university_program %></dd></div><% } %>
         <div><dt>Received</dt><dd><%= fmtDateTime(inq.created_at) %> from <code><%= inq.source_page %></code></dd></div>
         <div><dt>Consent to contact</dt><dd>✓ Yes</dd></div>

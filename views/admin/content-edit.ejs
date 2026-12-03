@@ -1,68 +1,150 @@
 <%- include('../partials/admin-top', { title }) %>
+<%
+  var ro = !can.publish(user);
+  var val = function (k) { return working[k] == null ? '' : String(working[k]); };
+  var rowsFor = function (f, v) {
+    var lines = v.split('\n').length, len = v.length;
+    if (f.type === 'rich') return Math.min(40, Math.max(12, lines + 4));
+    if (f.type === 'lines') return Math.min(14, Math.max(3, lines + 1));
+    return Math.min(14, Math.max(3, lines + Math.ceil(len / 90)));
+  };
+  var photoName = function (n) { return PHOTOS[n] ? PHOTOS[n].alt : 'No photo'; };
+%>
 <p><a href="/admin/content">← All content</a></p>
 <div class="row-between page-head">
-  <h1><%= item.label %></h1>
+  <div>
+    <h1><%= item.label %></h1>
+    <p class="small muted">
+      <% if (live) { %>Live: v<%= live.version_no %>, published <%= fmtDateTime(live.published_at) %> by <%= live.published_by_name %>.<% } else { %>Live: the starting wording (never changed here).<% } %>
+    </p>
+  </div>
   <a class="btn btn-ghost btn-sm" href="<%= item.url %>" target="_blank" rel="noopener">View live page ↗</a>
 </div>
-<!-- Draft → Preview → Publish -->
-<ol class="pipeline small-pipeline" aria-label="Publishing steps">
-  <li class="<%= draft ? 'done' : 'current' %>">1. Edit &amp; save draft</li>
-  <li class="<%= draft ? 'current' : '' %>">2. Preview</li>
-  <li>3. Publish</li>
-</ol>
+
 <% if (draft) { %>
-  <div class="alert alert-warn">
-    <p><strong>You're editing an unpublished draft</strong> (saved <%= fmtDateTime(draft.created_at) %> by <%= draft.created_by_name %>). The public site still shows the live version.</p>
+  <div class="alert alert-warn content-draft-bar">
+    <p><strong>Unpublished changes in <%= changed.size %> box<%= changed.size === 1 ? '' : 'es' %></strong>
+      (last saved <%= fmtDateTime(draft.updated_at || draft.created_at) %> by <%= draft.updated_by_name || draft.created_by_name %>). The public site still shows the live version. Changed boxes are marked below.</p>
     <div class="row">
       <a class="btn btn-secondary btn-sm" href="<%= item.url %>?preview=<%= draft.version_id %>" target="_blank" rel="noopener">Preview draft ↗</a>
-      <% if (can.publish(user)) { %>
-      <form method="post" action="/admin/content/<%= item.item_id %>/publish/<%= draft.version_id %>"><%- include('../partials/csrf') %><button class="btn btn-accent btn-sm" type="submit">Publish this draft</button></form>
+      <% if (!ro) { %>
+      <a class="btn btn-accent btn-sm" href="/admin/content/review#item-<%= item.item_id %>">Review &amp; publish</a>
+      <form method="post" action="/admin/content/<%= item.item_id %>/discard" class="inline-form"><%- include('../partials/csrf') %>
+        <details class="discard-confirm"><summary class="toggle-summary toggle-sm toggle-danger"><span>Throw away draft…</span></summary>
+          <p class="small">Your unpublished changes on this page will be lost. The live page doesn't change.</p>
+          <button class="btn btn-danger-solid btn-sm" type="submit">Yes, throw it away</button></details>
+      </form>
       <% } %>
     </div>
   </div>
 <% } %>
 
-<div class="detail-grid">
-  <form method="post" action="/admin/content/<%= item.item_id %>/draft" class="card">
+<div class="content-layout">
+  <nav class="content-toc card" aria-label="Sections on this page">
+    <p class="small"><strong>On this page</strong></p>
+    <ol>
+      <% sections.forEach(function (s, i) { var n = s.fields.filter(function (f) { return changed.has(f.key); }).length; %>
+        <li><a href="#sec-<%= i %>"><%= s.title %></a><% if (n) { %> <span class="badge badge-warn"><%= n %> changed</span><% } %></li>
+      <% }) %>
+    </ol>
+  </nav>
+
+  <form method="post" action="/admin/content/<%= item.item_id %>/draft" class="content-form" data-dirty>
     <%- include('../partials/csrf') %>
-    <% var ro = can.publish(user) ? '' : 'readonly'; %>
-    <% schema.forEach(function (f) { var val = working.fields[f.key] || ''; %>
-      <div class="field">
-        <label for="f-<%= f.key %>"><%= f.label %></label>
+    <% sections.forEach(function (s, i) { var n = s.fields.filter(function (f) { return changed.has(f.key); }).length; %>
+    <details class="card content-section" id="sec-<%= i %>" <%= i === 0 || n ? 'open' : '' %>>
+      <summary><h2 class="h3"><%= s.title %><% if (n) { %> <span class="badge badge-warn"><%= n %> changed</span><% } %></h2></summary>
+      <% if (s.note) { %><p class="small muted"><%= s.note %></p><% } %>
+      <% s.fields.forEach(function (f) { if (f.type === 'focus') return; var v = val(f.key); var id = 'f-' + f.key; var ch = changed.has(f.key) || changed.has(f.key + '_focus'); var describe = f.help ? 'aria-describedby="h-' + f.key + '"' : ''; %>
+      <div class="field content-field<%= ch ? ' is-changed' : '' %>">
+        <label for="<%= id %>"><%= f.label %><% if (ch) { %> <span class="badge badge-warn">Changed, not live yet</span><% } %></label>
         <% if (f.help) { %><span class="hint" id="h-<%= f.key %>"><%= f.help %></span><% } %>
-        <% if (f.type === 'text') { %><input id="f-<%= f.key %>" name="<%= f.key %>" type="text" value="<%= val %>" <%= ro %> <%- f.help ? 'aria-describedby="h-' + f.key + '"' : '' %>>
-        <% } else if (f.type === 'photo') { %><select id="f-<%= f.key %>" name="<%= f.key %>" <%= ro ? 'disabled' : '' %> <%- f.help ? 'aria-describedby="h-' + f.key + '"' : '' %>>
-            <option value="">Default</option>
-            <% Object.keys(PHOTOS).forEach(function (n) { %><option value="<%= n %>" <%= val === n ? 'selected' : '' %>><%= PHOTOS[n].alt %></option><% }) %></select>
-          <% if (val && PHOTOS[val]) { %><img class="photo-pick-preview" src="/img/photos/<%= val %>-480.jpg" alt="" width="240"><% } %>
-        <% } else if (f.type === 'number') { %><input id="f-<%= f.key %>" name="<%= f.key %>" type="number" min="0" value="<%= val %>" <%= ro %>>
-        <% } else { %><textarea id="f-<%= f.key %>" name="<%= f.key %>" rows="<%= f.type === 'lines' ? 5 : 6 %>" <%= ro %> <%- f.help ? 'aria-describedby="h-' + f.key + '"' : '' %>><%= val %></textarea><% } %>
+        <% if (f.type === 'text' && v.length <= 110 && (f.default || '').length <= 110) { %>
+          <input id="<%= id %>" name="<%= f.key %>" type="text" value="<%= v %>" <%= ro ? 'readonly' : '' %> <%- describe %>>
+        <% } else if (f.type === 'number') { %>
+          <input id="<%= id %>" name="<%= f.key %>" type="number" min="0" step="1" value="<%= v %>" class="input-sm" <%= ro ? 'readonly' : '' %>>
+        <% } else if (f.type === 'photo') { var fk = f.key + '_focus', fv = val(fk), shown = PHOTOS[v] ? v : ''; %>
+          <div class="photo-field" data-photo-field>
+            <p class="small" id="<%= id %>-now"><strong>Now:</strong> <span data-photo-name><%= photoName(v) %></span></p>
+            <%# Focus point: click the photo where it must stay in view (and, on the home opening, where the "o" starts). %>
+            <div class="focus-picker" data-focus-picker <%= shown ? '' : 'hidden' %>>
+              <div class="focus-stage"><img data-focus-img src="<%= shown ? '/img/photos/' + shown + '-960.jpg' : '' %>" alt="<%= shown ? PHOTOS[shown].alt : '' %>"><span class="focus-dot" data-focus-dot aria-hidden="true"></span></div>
+              <div class="focus-side">
+                <p class="small"><strong>Focus point</strong><% if (changed.has(fk)) { %> <span class="badge badge-warn">Changed</span><% } %><br><span class="muted"><%= ro ? 'Where the crop keeps the photo in view.' : 'Click the photo on what must stay in view when it is cropped (faces, the main subject).' %><% if (f.key === 'opening_photo') { %> The “o” starts here.<% } %></span></p>
+                <div class="focus-inputs">
+                  <label>Across <input type="number" min="0" max="100" step="1" class="input-sm" data-focus-x aria-describedby="<%= id %>-fhelp" <%= ro ? 'readonly' : '' %>>%</label>
+                  <label>Down <input type="number" min="0" max="100" step="1" class="input-sm" data-focus-y aria-describedby="<%= id %>-fhelp" <%= ro ? 'readonly' : '' %>>%</label>
+                </div>
+                <input type="hidden" name="<%= fk %>" value="<%= fv %>" data-focus-value>
+                <p class="small muted" id="<%= id %>-fhelp" data-focus-status><%= fv ? 'Set to ' + fv : 'Automatic (the middle of the photo)' %></p>
+                <% if (!ro) { %><button type="button" class="btn btn-ghost btn-sm" data-focus-reset>Use automatic</button><% } %>
+                <p class="small"><strong>How it crops:</strong></p>
+                <div class="focus-previews" aria-hidden="true"><span class="fp-wide"><img data-focus-prev alt=""></span><span class="fp-tall"><img data-focus-prev alt=""></span><span class="fp-square"><img data-focus-prev alt=""></span></div>
+              </div>
+            </div>
+            <% if (!ro) { %>
+            <details class="photo-picker">
+              <summary class="btn btn-secondary btn-sm">Choose a different photo</summary>
+              <fieldset><legend class="visually-hidden"><%= f.label %></legend>
+                <div class="photo-grid">
+                  <label class="photo-choice photo-none"><input type="radio" name="<%= f.key %>" value="" <%= v ? '' : 'checked' %> data-photo-choice data-alt="No photo"><span>No photo / site default</span></label>
+                  <% Object.keys(PHOTOS).forEach(function (n) { %>
+                    <label class="photo-choice"><input type="radio" name="<%= f.key %>" value="<%= n %>" <%= v === n ? 'checked' : '' %> data-photo-choice data-alt="<%= PHOTOS[n].alt %>">
+                      <img src="/img/photos/<%= n %>-480.jpg" alt="" loading="lazy" width="160" height="120"><span><%= PHOTOS[n].alt %></span></label>
+                  <% }) %>
+                </div>
+              </fieldset>
+            </details>
+            <% } %>
+          </div>
+        <% } else if (f.type === 'photos') { var chosen = v.split('\n').filter(Boolean); %>
+          <div class="photo-field">
+            <p class="small"><strong>Now:</strong> <%= chosen.length %> photo<%= chosen.length === 1 ? '' : 's' %></p>
+            <fieldset <%= ro ? 'disabled' : '' %>><legend class="visually-hidden"><%= f.label %></legend>
+              <div class="photo-grid">
+                <% Object.keys(PHOTOS).forEach(function (n) { %>
+                  <label class="photo-choice"><input type="checkbox" name="<%= f.key %>" value="<%= n %>" <%= chosen.includes(n) ? 'checked' : '' %>>
+                    <img src="/img/photos/<%= n %>-480.jpg" alt="" loading="lazy" width="160" height="120"><span><%= PHOTOS[n].alt %></span></label>
+                <% }) %>
+              </div>
+            </fieldset>
+          </div>
+        <% } else { %>
+          <textarea id="<%= id %>" name="<%= f.key %>" rows="<%= rowsFor(f, v) %>" <%= ro ? 'readonly' : '' %> <%- describe %>><%= v %></textarea>
+        <% } %>
+        <% if (changed.has(f.key) && f.type !== 'photo' && f.type !== 'photos') { %><details class="small live-value"><summary>What's live now</summary><pre><%= liveValues[f.key] %></pre></details><% } %>
       </div>
+      <% }) %>
+    </details>
     <% }) %>
-    <% if (can.publish(user)) { %>
-      <div class="field"><label for="note">What changed? (optional)</label><input id="note" name="note" type="text" placeholder="e.g. Updated founders bio"></div>
+
+    <% if (!ro) { %>
+    <div class="content-actions card">
+      <div class="field"><label for="note">What changed? (optional, shown in Review &amp; publish)</label><input id="note" name="note" type="text" maxlength="200" placeholder="e.g. Updated founders bio"></div>
       <div class="row">
-        <button class="btn" type="submit" name="then" value="stay">Save draft</button>
-        <button class="btn btn-secondary" type="submit" name="then" value="preview">Save &amp; preview</button>
+        <button class="btn" type="submit" name="then" value="stay" data-needs-change>Save draft</button>
+        <button class="btn btn-secondary" type="submit" name="then" value="preview" data-needs-change>Save &amp; preview</button>
+        <span class="small muted" data-dirty-note>Change something to save. Saving updates this page's one draft.</span>
       </div>
+    </div>
     <% } else { %><p class="muted">Viewers can read but not change content.</p><% } %>
   </form>
-
-  <section class="card" aria-labelledby="hist-h">
-    <h2 id="hist-h">Version history</h2>
-    <ul class="timeline">
-    <% versions.forEach(function (v) { %>
-      <li>
-        <% if (v.status === 'published') { %><span class="badge badge-ok"><span aria-hidden="true">✓</span> Live</span><% } else if (v.status === 'draft') { %><span class="badge badge-warn"><span aria-hidden="true">✎</span> Draft</span><% } else { %><span class="badge">Old version</span><% } %>
-        <strong>v<%= v.version_id %></strong> · <%= v.created_by_name %> · <%= fmtDateTime(v.created_at) %>
-        <% if (v.note) { %><br><span class="small"><%= v.note %></span><% } %>
-        <% if (v.published_at) { %><br><span class="small muted">Published <%= fmtDateTime(v.published_at) %> by <%= v.published_by_name %></span><% } %>
-        <% if (v.status === 'archived' && can.publish(user)) { %>
-          <form method="post" action="/admin/content/<%= item.item_id %>/restore/<%= v.version_id %>" class="inline-form"><%- include('../partials/csrf') %><button class="btn btn-ghost btn-sm" type="submit">Restore as draft</button></form>
-        <% } %>
-      </li>
-    <% }) %>
-    </ul>
-  </section>
 </div>
-<%- include('../partials/admin-bottom') %>
+
+<section class="card section-sm" aria-labelledby="hist-h">
+  <h2 id="hist-h">Published versions</h2>
+  <% if (!history.length) { %><p class="muted">Never published from here yet: the page shows its starting wording.</p><% } %>
+  <ul class="timeline">
+  <% history.forEach(function (v) { %>
+    <li>
+      <% if (v.status === 'published') { %><span class="badge badge-ok"><span aria-hidden="true">✓</span> Live</span><% } %>
+      <strong>v<%= v.version_no %></strong> · published <%= fmtDateTime(v.published_at) %> by <%= v.published_by_name || '—' %>
+      <% if (v.note) { %><br><span class="small"><%= v.note %></span><% } %>
+      <% if (v.status !== 'published' && !ro) { %>
+        <form method="post" action="/admin/content/<%= item.item_id %>/restore/<%= v.version_id %>" class="inline-form"><%- include('../partials/csrf') %><button class="btn btn-ghost btn-sm" type="submit">Copy into my draft</button></form>
+      <% } %>
+    </li>
+  <% }) %>
+  </ul>
+</section>
+<%- include('../partials/admin-bottom', { scripts: ['content-edit'] }) %>

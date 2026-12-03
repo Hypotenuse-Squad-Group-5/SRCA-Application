@@ -20,32 +20,37 @@
   let activeFilter = 'all';
   let selectedId = null;
 
+  const preview = mapElement.dataset.preview === 'true';
+  const countryBounds = [[-12.6, 154.4], [-4.7, 170.2]];
   const map = L.map(mapElement, {
-    center: [-9.25, 160.15],
-    zoom: 6,
-    minZoom: 5,
-    maxZoom: 16,
-    scrollWheelZoom: true,
-    maxBounds: [[-13.2, 154.5], [-4.5, 168.5]],
+    center: [-8.8, 161.3],
+    zoom: preview ? 5.5 : 5,
+    zoomSnap: preview ? 0.25 : 1,
+    minZoom: preview ? 5.5 : 5,
+    maxZoom: preview ? 5.5 : 16,
+    dragging: !preview,
+    scrollWheelZoom: !preview,
+    doubleClickZoom: !preview,
+    touchZoom: !preview,
+    boxZoom: !preview,
+    keyboard: !preview,
+    zoomControl: !preview,
+    tap: !preview,
+    maxBounds: [[-13.2, 154.2], [-4.3, 170.5]],
     maxBoundsViscosity: 0.8
   });
 
   // Keep the view focused on the Solomon Islands, including the eastern Santa Cruz group.
   // These labels are geographic reference points, separate from project markers.
   const islandLabels = [
-    { name: 'Choiseul', coords: [-6.9, 156.9] },
-    { name: 'Shortland Islands', coords: [-7.1, 155.9] },
-    { name: 'Santa Isabel', coords: [-8.0, 159.0] },
-    { name: 'New Georgia', coords: [-8.3, 157.3] },
-    { name: 'Russell Islands', coords: [-9.0, 159.2] },
-    { name: 'Florida Islands', coords: [-9.0, 160.2] },
-    { name: 'Savo', coords: [-9.1, 159.8] },
-    { name: 'Guadalcanal', coords: [-9.6, 160.1] },
-    { name: 'Malaita', coords: [-8.9, 160.7] },
-    { name: 'Ulawa', coords: [-9.8, 161.9] },
+    { name: 'Choiseul', coords: [-6.75, 156.9] },
+    { name: 'New Georgia', coords: [-8.25, 157.7] },
+    { name: 'Santa Isabel', coords: [-7.95, 159.1] },
+    { name: 'Guadalcanal', coords: [-9.52, 160.0] },
+    { name: 'Malaita', coords: [-8.85, 160.75] },
     { name: 'Makira', coords: [-10.5, 161.9] },
-    { name: 'Rennell', coords: [-11.7, 160.3] },
-    { name: 'Santa Cruz Islands', coords: [-10.7, 166.0] }
+    { name: 'Rennell', coords: [-11.65, 160.25] },
+    { name: 'Nendo', coords: [-10.72, 165.82] }
   ];
   islandLabels.forEach(island => {
     const labelIcon = L.divIcon({
@@ -76,12 +81,15 @@
   };
 
   function renderDetail(project) {
+    if (!detail || preview) return;
     detail.replaceChildren();
     const top = make('div', 'detail-topline');
     const category = make('span', 'project-tag tag-' + safePillar(project.pillar_slug), project.pillar_name || 'Project');
     const kind = make('span', 'project-kind', project.kind === 'business' ? 'Local business' : 'Project');
     top.append(category, kind);
-    detail.append(top, make('h2', 'detail-title', project.label), make('p', 'detail-place', project.place_name), make('p', 'detail-summary', project.summary));
+    const title = make('h2', 'detail-title', project.label);
+    title.tabIndex = -1;
+    detail.append(top, title, make('p', 'detail-place', project.place_name), make('p', 'detail-summary', project.summary));
     if (project.kind === 'business') {
       const profile = make('a', 'text-link', 'Read this business\'s profile →');
       profile.href = '/our-businesses/' + encodeURIComponent(project.id);
@@ -123,6 +131,11 @@
     close.type = 'button';
     close.addEventListener('click', () => {
       selectedId = null;
+      markers.forEach(marker => {
+        const element = marker.getElement();
+        if (element) element.classList.remove('is-selected');
+      });
+      if (projectsGrid) projectsGrid.querySelectorAll('.map-project-card.is-selected').forEach(el => el.classList.remove('is-selected'));
       detail.replaceChildren(make('div', 'detail-empty'));
       const empty = detail.firstElementChild;
       empty.append(make('span', 'detail-spark', '✳'), make('p', 'eyebrow', 'A closer look'), make('h2', '', 'Stories from the field'),
@@ -131,58 +144,126 @@
     detail.append(close);
   }
 
-  function selectProject(project, moveMap) {
+  function selectProject(project, moveMap, focusDetail = false) {
     selectedId = String(project.id);
     renderDetail(project);
-    if (moveMap && Number.isFinite(Number(project.lat)) && Number.isFinite(Number(project.lng))) {
-      map.flyTo([Number(project.lat), Number(project.lng)], Math.max(map.getZoom(), 9), { duration: 0.7 });
-    }
-    const card = projectsGrid.querySelector('[data-project-id="' + CSS.escape(selectedId) + '"]');
-    if (card) {
+
+    // Keep the selected map pin, project card, and detail panel in sync.
+    markers.forEach((marker, id) => {
+      const element = marker.getElement();
+      if (element) element.classList.toggle('is-selected', id === selectedId);
+    });
+    if (projectsGrid) {
       projectsGrid.querySelectorAll('.map-project-card.is-selected').forEach(el => el.classList.remove('is-selected'));
-      card.classList.add('is-selected');
+      const card = projectsGrid.querySelector('[data-project-id="' + CSS.escape(selectedId) + '"]');
+      if (card) card.classList.add('is-selected');
+    }
+
+    if (!preview && moveMap && Number.isFinite(Number(project.lat)) && Number.isFinite(Number(project.lng))) {
+      map.flyTo([Number(project.lat), Number(project.lng)], Math.max(map.getZoom(), 10), { duration: 0.85 });
+    }
+    // A place hidden behind a column's "Show all" opens its column first.
+    if (projectsGrid) {
+      const hiddenCard = projectsGrid.querySelector('[data-project-id="' + CSS.escape(selectedId) + '"]');
+      if (hiddenCard && hiddenCard.hidden) renderCards();
+    }
+    if (!preview && focusDetail && detail) {
+      detail.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
+      const heading = detail.querySelector('.detail-title');
+      if (heading) heading.focus({ preventScroll: true });
     }
   }
 
+  // The list under the map: one column per pillar, each under its own
+  // heading. A column shows its first 3 places; "Show all" opens the rest.
+  const COLUMN_START = 3;
+  const opened = new Set();
+  function pillarOrder() {
+    const order = [];
+    try { JSON.parse(projectsGrid.dataset.pillars || '[]').forEach(p => order.push({ slug: p.slug, name: p.name })); } catch (e) { /* fall back to the data */ }
+    projects.forEach(p => { if (!order.some(o => o.slug === p.pillar_slug)) order.push({ slug: p.pillar_slug, name: p.pillar_name || 'Other' }); });
+    return order;
+  }
+  function card(project) {
+    const article = make('article', 'map-project-card' + (String(project.id) === selectedId ? ' is-selected' : ''));
+    article.dataset.projectId = project.id;
+    article.dataset.pillar = project.pillar_slug;
+    const body = make('div', 'map-project-card-body');
+    body.append(make('p', 'eyebrow', project.kind === 'business' ? 'Local business' : 'Project'),
+      make('h4', 'map-card-title', project.label), make('p', 'small muted', project.place_name), make('p', '', project.summary));
+    if (project.kind === 'business') {
+      const more = make('p', '', '');
+      const link = make('a', 'text-link', 'Business profile →');
+      link.href = '/our-businesses/' + encodeURIComponent(project.id);
+      more.append(link);
+      body.append(more);
+    }
+    if (!lowData && project.photos && project.photos.length) {
+      const img = document.createElement('img');
+      img.className = 'map-card-photo';
+      img.src = '/media/photo/' + encodeURIComponent(project.photos[0].photo_id);
+      img.alt = 'Approved photo from ' + project.label;
+      img.loading = 'lazy';
+      article.prepend(img);
+    }
+    const button = make('button', 'btn btn-secondary btn-sm', 'Explore this location');
+    button.type = 'button';
+    button.addEventListener('click', () => selectProject(project, true, true));
+    body.append(button);
+    article.append(body);
+    return article;
+  }
   function renderCards() {
     projectsGrid.replaceChildren();
-    projects.filter(p => activeFilter === 'all' || p.pillar_slug === activeFilter).forEach(project => {
-      const article = make('article', 'map-project-card' + (String(project.id) === selectedId ? ' is-selected' : ''));
-      article.dataset.projectId = project.id;
-      article.dataset.pillar = project.pillar_slug;
-      const body = make('div', 'map-project-card-body');
-      const eyebrow = make('p', 'eyebrow');
-      const tag = make('span', 'project-tag tag-' + safePillar(project.pillar_slug), project.pillar_name || 'Project');
-      eyebrow.append(tag, document.createTextNode(project.kind === 'business' ? ' · Local business' : ' · Project'));
-      body.append(eyebrow, make('h3', '', project.label), make('p', 'small muted', project.place_name), make('p', '', project.summary));
-      if (project.kind === 'business') {
-        const more = make('p', '', '');
-        const link = make('a', 'text-link', 'Business profile →');
-        link.href = '/our-businesses/' + encodeURIComponent(project.id);
-        more.append(link);
-        body.append(more);
+    projectsGrid.classList.add('map-columns');
+    const cols = pillarOrder().filter(o => activeFilter === 'all' || o.slug === activeFilter);
+    projectsGrid.classList.toggle('one-column', cols.length === 1);
+    cols.forEach(col => {
+      const list = projects.filter(p => p.pillar_slug === col.slug);
+      if (!list.length && activeFilter === 'all') return;
+      const section = make('section', 'map-column col-' + safePillar(col.slug));
+      // The column heading is the filter: choose it to show only this area
+      // on the map and in the list; choose it again to see every area.
+      const head = make('h3', 'map-column-head');
+      const filterBtn = make('button', 'map-column-filter');
+      filterBtn.type = 'button';
+      filterBtn.dataset.filter = col.slug;
+      filterBtn.setAttribute('aria-pressed', String(activeFilter === col.slug));
+      const pin = make('span', 'legend-pin pin-' + safePillar(col.slug));
+      pin.setAttribute('aria-hidden', 'true');
+      filterBtn.append(pin, document.createTextNode(col.name + ' '), make('span', 'map-column-count', '(' + list.length + ')'));
+      const how = make('span', 'map-column-how', activeFilter === col.slug ? 'Showing only this area · show all' : 'Show only on the map');
+      filterBtn.append(how);
+      head.append(filterBtn);
+      section.append(head);
+      const holder = make('div', 'map-column-cards');
+      holder.id = 'col-' + safePillar(col.slug);
+      // A single filtered column, or one the visitor opened, shows everything.
+      const showAll = cols.length === 1 || opened.has(col.slug) || list.slice(COLUMN_START).some(p => String(p.id) === selectedId);
+      list.forEach((p, i) => { const c = card(p); if (!showAll && i >= COLUMN_START) c.hidden = true; holder.append(c); });
+      if (!list.length) holder.append(make('p', 'small muted', 'No locations here yet.'));
+      section.append(holder);
+      if (list.length > COLUMN_START && cols.length > 1) {
+        const more = make('button', 'btn btn-ghost btn-sm map-column-more', showAll ? 'Show fewer' : 'Show all ' + list.length);
+        more.type = 'button';
+        more.setAttribute('aria-expanded', String(showAll));
+        more.setAttribute('aria-controls', holder.id);
+        more.addEventListener('click', () => {
+          if (opened.has(col.slug)) opened.delete(col.slug); else opened.add(col.slug);
+          renderCards();
+          const again = projectsGrid.querySelector('.col-' + safePillar(col.slug) + ' .map-column-more');
+          if (again) again.focus();
+        });
+        section.append(more);
       }
-      if (!lowData && project.photos && project.photos.length) {
-        const img = document.createElement('img');
-        img.className = 'map-card-photo';
-        img.src = '/media/photo/' + encodeURIComponent(project.photos[0].photo_id);
-        img.alt = 'Approved photo from ' + project.label;
-        img.loading = 'lazy';
-        article.prepend(img);
-      }
-      const button = make('button', 'btn btn-secondary btn-sm', 'Explore this location');
-      button.type = 'button';
-      button.addEventListener('click', () => selectProject(project, true));
-      body.append(button);
-      article.append(body);
-      projectsGrid.append(article);
+      projectsGrid.append(section);
     });
-    count.textContent = projects.filter(p => activeFilter === 'all' || p.pillar_slug === activeFilter).length + ' locations';
+    if (count) count.textContent = projects.filter(p => activeFilter === 'all' || p.pillar_slug === activeFilter).length + ' locations';
   }
 
   function applyFilter(filter) {
     activeFilter = filter;
-    tabs.querySelectorAll('[data-filter]').forEach(button => {
+    if (tabs) tabs.querySelectorAll('[data-filter]').forEach(button => {
       const active = button.dataset.filter === filter;
       button.classList.toggle('is-active', active);
       button.setAttribute('aria-pressed', String(active));
@@ -192,13 +273,18 @@
       if (project && (filter === 'all' || project.pillar_slug === filter)) marker.addTo(map);
       else map.removeLayer(marker);
     });
-    renderCards();
+    if (projectsGrid) renderCards();
+    if (preview) return;
     const visibleProjects = projects.filter(p => filter === 'all' || p.pillar_slug === filter);
     const currentIsVisible = visibleProjects.some(p => String(p.id) === selectedId);
     if (!currentIsVisible && visibleProjects.length) {
       selectProject(visibleProjects[0], false);
     } else if (!visibleProjects.length) {
       selectedId = null;
+      markers.forEach(marker => {
+        const element = marker.getElement();
+        if (element) element.classList.remove('is-selected');
+      });
       detail.replaceChildren(make('div', 'detail-empty'));
       const empty = detail.firstElementChild;
       empty.append(make('span', 'detail-spark', '✳'), make('p', 'eyebrow', 'A closer look'), make('h2', '', 'No locations in this area yet'),
@@ -206,7 +292,16 @@
     }
   }
 
-  tabs.addEventListener('click', event => {
+  if (projectsGrid) projectsGrid.addEventListener('click', event => {
+    const button = event.target.closest('.map-column-filter');
+    if (!button) return;
+    const slug = button.dataset.filter;
+    applyFilter(activeFilter === slug ? 'all' : slug);
+    const again = projectsGrid.querySelector('.map-column-filter[data-filter="' + CSS.escape(activeFilter === 'all' ? slug : activeFilter) + '"]');
+    if (again) again.focus();
+    if (status) status.textContent = activeFilter === 'all' ? 'Showing every area on the map.' : 'Showing only ' + button.textContent.replace(/\s*\(\d+\).*$/, '') + ' on the map.';
+  });
+  if (tabs) tabs.addEventListener('click', event => {
     const button = event.target.closest('[data-filter]');
     if (button) applyFilter(button.dataset.filter);
   });
@@ -228,26 +323,31 @@
           iconSize: [22, 22],
           iconAnchor: [11, 11]
         });
-        const marker = L.marker([lat, lng], { icon, title: project.label, alt: project.label })
-          .on('click', () => selectProject(project, false))
+        const marker = L.marker([lat, lng], { icon, title: project.label, alt: project.label, interactive: !preview })
           .addTo(map);
+        marker.on('click', () => selectProject(project, false, true));
         markers.set(String(project.id), marker);
       });
+      const params = new URLSearchParams(location.search);
+      if (params.get('pillar') && projects.some(p => p.pillar_slug === params.get('pillar'))) activeFilter = params.get('pillar');
       applyFilter(activeFilter);
-      status.textContent = projects.length + ' project and business locations loaded from approved project records. Select a marker to explore.';
-      if (!projects.length) status.textContent = 'No active project locations are available yet.';
-      if (projects.length) {
-        const bounds = L.latLngBounds(projects.filter(p => Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng)))
-          .map(p => [Number(p.lat), Number(p.lng)]));
-        if (bounds.isValid()) map.fitBounds(bounds.pad(0.18), { maxZoom: 7 });
+      if (status) {
+        status.textContent = projects.length + ' approved project and business locations loaded.';
+        if (!projects.length) status.textContent = 'No active project locations are available yet.';
       }
+      // Keep the complete island chain in view. The home-page preview is fixed;
+      // the full Impact Map can be explored with normal pan and zoom controls.
+      map.fitBounds(countryBounds, { padding: [10, 10], maxZoom: preview ? 5.5 : 5, animate: false });
       map.invalidateSize();
+      // Linked from "Latest from the field": open that place on the map.
+      const wanted = !preview && projects.find(p => String(p.id) === params.get('project'));
+      if (wanted) { selectProject(wanted, true); mapElement.scrollIntoView({ block: 'center' }); }
     })
     .catch(error => {
-      status.textContent = error.message + ' You can still browse the project list below.';
+      if (status) status.textContent = error.message;
     });
 
-  projectsGrid.addEventListener('click', event => {
+  if (projectsGrid) projectsGrid.addEventListener('click', event => {
     const button = event.target.closest('[data-select-project]');
     if (!button) return;
     const project = projects.find(p => String(p.id) === button.dataset.selectProject);

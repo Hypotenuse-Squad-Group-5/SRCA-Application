@@ -1,0 +1,7 @@
+<%- include('../partials/public-top', { title }) %>
+<%# Wording: Admin → Content → this page. %>
+<%- include('../partials/page-hero', { title: page.hero_title, lead: page.hero_lead }) %>
+<section class="section"><div class="container narrow prose">
+<%- contentHelpers.blocks(page.body) %>
+</div></section>
+<%- include('../partials/public-bottom') %>

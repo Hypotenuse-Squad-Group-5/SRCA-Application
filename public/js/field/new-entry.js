@@ -106,33 +106,82 @@
   function typeChanged() {
     const t = (document.querySelector('input[name=entry_type]:checked') || {}).value;
     document.querySelectorAll('[data-for-type]').forEach(el => { el.hidden = !t || !el.dataset.forType.split(' ').includes(t); });
-    $('people-label').innerHTML = t === 'visit' ? 'People you met (optional)' : 'New people served since the previous report <span class="req">*</span>';
+    $('people-label').innerHTML = t === 'visit' ? 'Number of people met (optional)' : 'New people served since the previous report <span class="req">*</span>';
   }
   document.querySelectorAll('input[name=entry_type]').forEach(r => r.addEventListener('change', typeChanged));
 
   // ------------------------------------------------------------- location
+  // GPS status is always shown in words: Finding GPS… / GPS found / GPS not
+  // found / Location is off / No GPS on this phone. In airplane mode the phone
+  // can't use Wi-Fi or cell towers, so a first GPS fix can take a minute or more
+  // (outdoors) and may never come indoors. We keep listening for up to
+  // GPS_WAIT_MS, take the best reading, and never block saving: until GPS is
+  // found the entry uses the project's location, and says so.
+  const GPS_WAIT_MS = 90 * 1000;
+  const GOOD_ENOUGH_M = 50;
+  let lastGpsState = 'not_found', gpsWatch = null, gpsTimer = null, gpsTick = null, gpsBest = null, gpsStarted = 0;
+  const badge = (cls, text) => `<span class="badge ${cls}"><span aria-hidden="true">⌖</span> ${text}</span>`;
   function setProjectLocation(reason) {
     const p = projects.find(x => x.project_id === Number($('project_id').value));
     entry.location_source = 'project';
     entry.latitude = p ? p.lat : null;
     entry.longitude = p ? p.lng : null;
-    $('location-status').innerHTML = p
-      ? `<span class="badge badge-warn"><span aria-hidden="true">⌖</span> Using project location</span> ${esc(p.place_name)}${reason ? ' — ' + esc(reason) : ''}`
-      : `<span class="badge badge-warn"><span aria-hidden="true">⌖</span> No GPS yet</span> ${reason ? esc(reason) : 'Choose a project to use its location.'}`;
+    if (gpsWatch != null) return;   // still searching: keep showing "Finding GPS…"
+    if (reason) lastGpsState = reason;
+    showGpsStatus(lastGpsState);
+  }
+  function showGpsStatus(state, extra) {
+    const p = projects.find(x => x.project_id === Number($('project_id').value));
+    const fallback = p ? ` Using the project's location for now (${esc(p.place_name)}).` : ' Choose a project to use its location.';
+    const html = {
+      searching: badge('badge-info', 'Finding GPS…') + ` ${extra || ''}<span class="small muted">This can take a minute outdoors, longer in airplane mode. You can keep working.</span>`,
+      found: badge('badge-ok', 'GPS found') + ` ${extra || ''}`,
+      not_found: badge('badge-warn', 'GPS not found') + `${fallback} <span class="small muted">Go outside, away from buildings, and tap “Try GPS again”.</span>`,
+      denied: badge('badge-bad', 'Location is off for this app') + `${fallback} <span class="small muted">Turn on Location for this app in the phone's settings, then tap “Try GPS again”.</span>`,
+      unsupported: badge('badge-warn', 'No GPS on this phone') + fallback,
+    }[state];
+    $('location-status').innerHTML = html;
+    $('location-status').dataset.state = state;
+    $('retry-gps').hidden = state === 'searching' || state === 'found';
+  }
+  function stopGps() {
+    if (gpsWatch != null) navigator.geolocation.clearWatch(gpsWatch);
+    clearTimeout(gpsTimer); clearInterval(gpsTick);
+    gpsWatch = null;
+  }
+  async function useFix(pos) {
+    entry.latitude = +pos.coords.latitude.toFixed(5);
+    entry.longitude = +pos.coords.longitude.toFixed(5);
+    entry.location_source = 'gps';
+    showGpsStatus('found', `±${Math.round(pos.coords.accuracy)} m`);
+    // The worker may have saved before GPS arrived: keep the phone's copy up to date.
+    if (saved && entry.status === 'draft') { try { await DB.put('entries', entry); } catch (e) { /* next save writes it */ } }
   }
   function locate() {
     if (entry.location_source === 'gps' && entry.latitude) {
-      $('location-status').innerHTML = `<span class="badge badge-ok"><span aria-hidden="true">⌖</span> GPS saved</span> ${Number(entry.latitude).toFixed(4)}, ${Number(entry.longitude).toFixed(4)}`;
+      showGpsStatus('found', `${Number(entry.latitude).toFixed(4)}, ${Number(entry.longitude).toFixed(4)}`);
       return;
     }
-    if (!navigator.geolocation) return setProjectLocation('GPS not available on this phone');
-    $('location-status').textContent = 'Getting location…';
-    navigator.geolocation.getCurrentPosition(pos => {
-      entry.latitude = +pos.coords.latitude.toFixed(5);
-      entry.longitude = +pos.coords.longitude.toFixed(5);
-      entry.location_source = 'gps';
-      $('location-status').innerHTML = `<span class="badge badge-ok"><span aria-hidden="true">⌖</span> GPS saved</span> ±${Math.round(pos.coords.accuracy)} m`;
-    }, () => setProjectLocation('GPS not found'), { enableHighAccuracy: true, timeout: 15000, maximumAge: 300000 });
+    if (!navigator.geolocation) return setProjectLocation('unsupported');
+    stopGps();
+    gpsBest = null;
+    gpsStarted = Date.now();
+    showGpsStatus('searching', '0 s. ');
+    gpsTick = setInterval(() => {
+      if (gpsWatch != null && !gpsBest) showGpsStatus('searching', Math.round((Date.now() - gpsStarted) / 1000) + ' s. ');
+    }, 5000);
+    const finish = state => { stopGps(); if (gpsBest) useFix(gpsBest); else setProjectLocation(state); };
+    gpsWatch = navigator.geolocation.watchPosition(pos => {
+      if (!gpsBest || pos.coords.accuracy < gpsBest.coords.accuracy) gpsBest = pos;
+      useFix(gpsBest);
+      if (gpsBest.coords.accuracy <= GOOD_ENOUGH_M) stopGps();
+    }, err => {
+      if (err.code === 1) return finish('denied');   // permission refused: waiting won't help
+      // "Unavailable" or a timeout: keep listening until GPS_WAIT_MS is up.
+    }, { enableHighAccuracy: true, maximumAge: 5 * 60 * 1000, timeout: GPS_WAIT_MS });
+    gpsTimer = setTimeout(() => finish('not_found'), GPS_WAIT_MS);
+    // Meanwhile the project's location is used, so saving is never blocked.
+    if (entry.location_source !== 'gps') { entry.location_source = 'project'; const p = projects.find(x => x.project_id === Number($('project_id').value)); entry.latitude = p ? p.lat : null; entry.longitude = p ? p.lng : null; }
   }
   $('retry-gps').addEventListener('click', () => { entry.location_source = null; locate(); });
 
@@ -299,29 +348,48 @@
   });
 
   // ---------------------------------------------------------------- photos
-  $('photo-input').addEventListener('change', async e => {
-    const file = e.target.files[0];
-    e.target.value = '';
-    if (!file) return;
-    $('photo-status').innerHTML = '<p class="muted">Making the photo smaller…</p>';
-    try {
-      if (!saved) await save(true);   // photos need their entry on the phone first
-      const c = await window.compressPhoto(file);
-      const photo = {
-        client_uuid: DB.uuid(), entry_uuid: entry.client_uuid, blob: c.blob, thumb: c.thumb,
-        bytes: c.bytes, original_bytes: c.original_bytes, consent: 'needs_consent', people: [], uploaded: false,
-        added_at: new Date().toISOString(),
-      };
-      await DB.put('photos', photo);
-      photos.push(photo);
-      await save(true);
-      $('photo-status').innerHTML = `<p class="small"><span class="badge badge-ok"><span aria-hidden="true">✓</span> Photo added</span> ${window.formatBytes(c.original_bytes)} → <strong>${window.formatBytes(c.bytes)}</strong></p>`;
-      renderPhotos();
-      openConsent(photo);
-    } catch (err) {
-      $('photo-status').innerHTML = `<div class="alert alert-bad" role="alert"><strong>Couldn't add that photo.</strong> ${esc(err.friendly ? err.message : 'Try another photo, or take a new one.')}</div>`;
+  // Take photo (camera) or Choose from gallery (one or several at once).
+  const MAX_PHOTOS = 30;   // same limit as the server
+  async function addFiles(files) {
+    files = files.filter(Boolean);
+    if (!files.length) return;
+    const room = MAX_PHOTOS - photos.length;
+    if (room <= 0) { $('photo-status').innerHTML = `<div class="alert alert-warn" role="alert">This entry already has ${MAX_PHOTOS} photos, the most one entry can hold.</div>`; return; }
+    const skipped = files.length - room;
+    files = files.slice(0, room);
+    const added = [];
+    const problems = []; let before = 0, after = 0;
+    if (!saved) await save(true);   // photos need their entry on the phone first
+    for (let i = 0; i < files.length; i++) {
+      $('photo-status').innerHTML = `<p class="muted">Making ${files.length > 1 ? `photo ${i + 1} of ${files.length}` : 'the photo'} smaller…</p>`;
+      try {
+        const c = await window.compressPhoto(files[i]);
+        const photo = {
+          client_uuid: DB.uuid(), entry_uuid: entry.client_uuid, blob: c.blob, thumb: c.thumb,
+          bytes: c.bytes, original_bytes: c.original_bytes, consent: 'needs_consent', people: [], uploaded: false,
+          added_at: new Date().toISOString(),
+        };
+        await DB.put('photos', photo);
+        photos.push(photo);
+        added.push(photo);
+        before += c.original_bytes; after += c.bytes;
+      } catch (err) { problems.push(err.friendly ? err.message : 'Try another photo, or take a new one.'); }
     }
-  });
+    if (added.length) await save(true);
+    renderPhotos();
+    let msg = '';
+    if (added.length) msg += `<p class="small"><span class="badge badge-ok"><span aria-hidden="true">✓</span> ${added.length === 1 ? 'Photo added' : added.length + ' photos added'}</span> ${window.formatBytes(before)} → <strong>${window.formatBytes(after)}</strong></p>`;
+    if (added.length > 1) msg += '<p class="small">Each one needs a consent answer. Tap <strong>Record consent</strong> on each photo below.</p>';
+    if (problems.length) msg += `<div class="alert alert-bad" role="alert"><strong>${problems.length === 1 ? "Couldn't add that photo." : `Couldn't add ${problems.length} photos.`}</strong> ${[...new Set(problems)].map(esc).join(' ')}</div>`;
+    if (skipped > 0) msg += `<div class="alert alert-warn" role="alert">${skipped} photo${skipped > 1 ? 's were' : ' was'} not added: one entry can hold ${MAX_PHOTOS}.</div>`;
+    $('photo-status').innerHTML = msg;
+    if (added.length) openConsent(added[0]);
+  }
+  ['photo-input', 'gallery-input'].forEach(id => $(id).addEventListener('change', e => {
+    const files = [...e.target.files];
+    e.target.value = '';
+    addFiles(files);
+  }));
 
   function renderPhotos() {
     $('photo-list').innerHTML = photos.map(p => `
@@ -412,8 +480,8 @@
     const p = projects.find(x => x.project_id === entry.project_id) || {};
     const rows = [
       ['Project', p.name], ['Pillar', p.pillar_name], ['Type', TYPE_LABEL[entry.entry_type]], ['Date', fmtDate(entry.entry_date)],
-      ['Location', entry.location_source === 'gps' ? 'GPS' : `Project location (${p.place_name || '—'})`],
-      ['People served', entry.people_served], ['Employees', entry.employees], ['Hours worked', entry.hours_worked],
+      ['Location', entry.location_source === 'gps' ? 'GPS' : `Project location (${p.place_name || '—'}), GPS not found`],
+      [entry.entry_type === 'visit' ? 'Number of people met' : 'People served', entry.people_served], ['Employees', entry.employees], ['Hours worked', entry.hours_worked],
       ['Money earned (SBD)', entry.monthly_revenue], ['Story', entry.entry_type === 'story' ? entry.story_text : null],
       ['Story consent', entry.entry_type === 'story' ? entry.story_people.map(x => x.name + (x.is_child ? ` (guardian: ${x.guardian})` : '')).join(', ') : null],
       ['Consent confirmed', entry.entry_type === 'story' ? (entry.story_consent_confirmed ? 'Yes' : 'No') : null],

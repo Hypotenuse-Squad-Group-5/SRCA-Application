@@ -44,6 +44,38 @@ function readFilters(q) {
   };
 }
 
+// ---- Which list the reviewer came from -------------------------------------
+// Entry links carry the list (tab) and its filters (?list=pending&project=3),
+// so after a decision the reviewer lands back where they were:
+//   - reviewing a Pending entry (from Pending or All): on to the next pending
+//     entry in that same filtered list, then back to the list after the last one;
+//   - any other list (Needs changes, Approved, Rejected): back to that list.
+const FILTER_KEYS = ['project', 'pillar', 'worker', 'source', 'from', 'to', 'q'];
+function readContext(src) {
+  const raw = typeof src === 'string' ? Object.fromEntries(new URLSearchParams(src)) : (src || {});
+  const f = readFilters(raw);
+  f.list = TABS.includes(raw.list) ? raw.list : '';
+  return f;
+}
+function contextQuery(ctx, list = ctx.list) {
+  const q = new URLSearchParams();
+  if (list) q.set('list', list);
+  FILTER_KEYS.forEach(k => { if (ctx[k]) q.set(k, ctx[k]); });
+  return q.toString();
+}
+function listUrl(ctx, status) {
+  const q = new URLSearchParams({ status: status || ctx.list || 'pending' });
+  FILTER_KEYS.forEach(k => { if (ctx[k]) q.set(k, ctx[k]); });
+  return '/admin/entries?' + q.toString();
+}
+const entryUrl = (id, ctx, list) => { const q = contextQuery(ctx, list); return `/admin/entries/${id}${q ? '?' + q : ''}`; };
+// The next pending entry in the same filtered list (oldest first), or null.
+async function nextPendingIn(ctx, exceptId) {
+  const rows = await listEntries({ ...ctx, status: 'pending' }, { limit: 300 });
+  const sorted = rows.filter(r => r.entry_id !== exceptId).sort((a, b) => new Date(a.created_at) - new Date(b.created_at) || a.entry_id - b.entry_id);
+  return sorted[0] || null;
+}
+
 async function listEntries(f, { limit = 300, forExport = false } = {}) {
   const where = [];
   const params = [];
@@ -101,16 +133,49 @@ router.get('/', async (req, res) => {
   // Keep the non-status filters when switching tabs.
   const keep = new URLSearchParams(Object.entries(f).filter(([k, v]) => k !== 'status' && v)).toString();
   const filtered = ['project', 'pillar', 'worker', 'source', 'from', 'to', 'q'].some(k => f[k]);
-  res.render('admin/entries', { title: 'Field entries', entries, tab: f.status, f, keep, filtered, counts, TABS, projects, pillars, workers });
+  res.render('admin/entries', { title: 'Field entries', entries, tab: f.status, f, keep, filtered, counts, TABS, projects, pillars, workers, REJECT_REASONS });
 });
 
-// Bulk approve (Pending tab). Uses the SAME rules as approving one entry,
-// plus one more: entries with an open phone conflict are skipped, because the
-// field worker still has to choose a version. Each approval is audit-logged.
-router.post('/bulk-approve', editorOnly, async (req, res) => {
+// Bulk actions. Each uses the SAME rules as deciding one entry, and each
+// change is audit-logged on its own (with via: 'bulk').
+//   Pending:        approve · send back (one reason for all) · reject (one reason for all)
+//   Needs changes:  reject
+//   Approved / Rejected: move back to Pending (with a note)
+// Entries that no longer fit the action (someone else decided them a moment
+// ago, photos still uploading, a phone conflict) are skipped and listed.
+const BULK = {
+  approve:   { from: ['pending'],                  done: 'Approved' },
+  send_back: { from: ['pending'],                  done: 'Sent back' },
+  reject:    { from: ['pending', 'needs_changes'], done: 'Rejected' },
+  reopen:    { from: ['approved', 'rejected'],     done: 'Moved back to Pending' },
+};
+async function bulk(req, res) {
+  const action = req.path.endsWith('bulk-approve') ? 'approve' : String(req.body.action || '');
   const ids = [].concat(req.body.ids || []).map(Number).filter(Number.isInteger).slice(0, 300);
   const back = '/admin/entries' + (req.body.back && String(req.body.back).startsWith('?') ? req.body.back : '');
+  const rule = BULK[action];
+  if (!rule) { flash(req, 'Choose what to do with the selected entries.', 'warn'); return res.redirect(back); }
   if (!ids.length) { flash(req, 'Tick at least one entry first.', 'warn'); return res.redirect(back); }
+  // What the chosen action needs, checked before anything changes.
+  let reason = null, detailBase = {};
+  if (action === 'send_back') {
+    reason = String(req.body.bulk_reason || '').trim().slice(0, 1000);
+    if (!reason) { flash(req, 'Write what they should fix. Nothing was changed.', 'warn'); return res.redirect(back); }
+    detailBase = { reason };
+  }
+  if (action === 'reject') {
+    const code = String(req.body.reject_reason || '');
+    const note = String(req.body.reject_note || '').trim().slice(0, 500);
+    reason = rejectText(code, note);
+    if (!reason) { flash(req, code === 'other' ? 'You chose “Other reason”, so write a note. Nothing was changed.' : 'Choose why they aren’t counted. Nothing was changed.', 'warn'); return res.redirect(back); }
+    if (req.body.confirm_reject !== 'yes') { flash(req, 'Tick the box to confirm the reject. Nothing was changed.', 'warn'); return res.redirect(back); }
+    detailBase = { reason_code: code, note: note || null, reason };
+  }
+  if (action === 'reopen') {
+    const note = String(req.body.reopen_note || '').trim().slice(0, 300);
+    if (!note) { flash(req, 'Say why they go back to Pending (kept in each entry’s History). Nothing was changed.', 'warn'); return res.redirect(back); }
+    detailBase = { note };
+  }
   const rows = await db.many(`
     SELECT e.entry_id, e.review_status, e.photos_expected, e.location_source,
            e.latitude::float AS lat, e.longitude::float AS lng, p.latitude::float AS proj_lat, p.longitude::float AS proj_lng,
@@ -118,30 +183,39 @@ router.post('/bulk-approve', editorOnly, async (req, res) => {
            ${CONFLICT_OPEN} AS conflict_open
     FROM field_entries e JOIN projects p ON p.project_id = e.project_id ${CONFLICT_JOIN}
     WHERE e.entry_id = ANY($1)`, [ids]);
-  const approved = [];
-  const skipped = { photos: [], conflict: [], notPending: [], far: [] };
+  const changed = [];
+  const skipped = { photos: [], conflict: [], moved: [], far: [] };
+  const me = req.session.user.user_id;
   for (const r of rows) {
-    if (r.review_status !== 'pending') { skipped.notPending.push(r.entry_id); continue; }
-    if (r.photos_received < r.photos_expected) { skipped.photos.push(r.entry_id); continue; }
-    if (r.conflict_open) { skipped.conflict.push(r.entry_id); continue; }
-    if ((entryDistance(r) ?? 0) > FAR_KM) { skipped.far.push(r.entry_id); continue; }
-    const upd = await db.query(`UPDATE field_entries SET review_status='approved', review_reason=NULL, reviewed_by=$2, reviewed_at=now(), updated_at=now()
-                                WHERE entry_id=$1 AND review_status='pending'`, [r.entry_id, req.session.user.user_id]);
-    if (upd.rowCount) {
-      approved.push(r.entry_id);
-      await audit(req, 'entry.approve', 'field_entry', r.entry_id, { via: 'bulk' });
+    if (!rule.from.includes(r.review_status)) { skipped.moved.push(r.entry_id); continue; }
+    if (action === 'approve') {
+      if (r.photos_received < r.photos_expected) { skipped.photos.push(r.entry_id); continue; }
+      if (r.conflict_open) { skipped.conflict.push(r.entry_id); continue; }
+      if ((entryDistance(r) ?? 0) > FAR_KM) { skipped.far.push(r.entry_id); continue; }
     }
+    const to = { approve: 'approved', send_back: 'needs_changes', reject: 'rejected', reopen: 'pending' }[action];
+    // "AND review_status = <what we just read>": if someone else decided it a
+    // moment ago, this changes nothing and the entry is listed as skipped.
+    const upd = await db.query(`UPDATE field_entries SET review_status=$2, review_reason=$3, reviewed_by=$4, reviewed_at=now(), updated_at=now()
+                                WHERE entry_id=$1 AND review_status=$5`,
+      [r.entry_id, to, ['send_back', 'reject'].includes(action) ? reason : null, me, r.review_status]);
+    if (!upd.rowCount) { skipped.moved.push(r.entry_id); continue; }
+    changed.push(r.entry_id);
+    const auditAction = { approve: 'entry.approve', send_back: 'entry.needs_changes', reject: 'entry.rejected', reopen: 'entry.reopen' }[action];
+    await audit(req, auditAction, 'field_entry', r.entry_id, { ...detailBase, from_status: r.review_status, via: 'bulk' });
   }
   const list = a => a.map(id => 'E-' + id).join(', ');
   const notes = [];
   if (skipped.photos.length) notes.push(`${skipped.photos.length} still waiting for photos (${list(skipped.photos)})`);
   if (skipped.conflict.length) notes.push(`${skipped.conflict.length} with a phone conflict to resolve first (${list(skipped.conflict)})`);
   if (skipped.far.length) notes.push(`${skipped.far.length} recorded more than ${FAR_KM} km from the project, open each to check the location (${list(skipped.far)})`);
-  if (skipped.notPending.length) notes.push(`${skipped.notPending.length} no longer pending (${list(skipped.notPending)})`);
-  flash(req, `Approved ${approved.length} entr${approved.length === 1 ? 'y' : 'ies'}.` + (notes.length ? ' Skipped: ' + notes.join('; ') + '.' : ''),
+  if (skipped.moved.length) notes.push(`${skipped.moved.length} no longer in this list (${list(skipped.moved)})`);
+  flash(req, `${rule.done} ${changed.length} entr${changed.length === 1 ? 'y' : 'ies'}.` + (notes.length ? ' Skipped: ' + notes.join('; ') + '.' : ''),
     notes.length ? 'warn' : 'ok');
   res.redirect(back);
-});
+}
+router.post('/bulk', editorOnly, bulk);
+router.post('/bulk-approve', editorOnly, bulk);   // older form address, still works
 
 async function loadEntry(id) {
   return db.one(`
@@ -158,7 +232,7 @@ async function loadEntry(id) {
 // to the field and what was typed still there (kept for one page view).
 function formBack(req, id, form, error, values = {}) {
   req.session.reviewForm = { entry: id, form, error, values };
-  return `/admin/entries/${id}#${form}`;
+  return `${entryUrl(id, readContext(req.body.ctx))}#${form}`;
 }
 
 // Everything that happened to this entry (and its photos), oldest first:
@@ -195,7 +269,10 @@ router.get('/:id', async (req, res) => {
     [photos.map(p => p.photo_id), e.entry_id]);
   const projects = await db.many('SELECT project_id, name FROM projects WHERE is_active ORDER BY name');
   const pins = map.pinsFrom([{ id: e.entry_id, lat: e.lat, lng: e.lng, label: e.project_name, pillar_slug: e.pillar_slug }]);
-  const nextPending = await db.one(`SELECT entry_id FROM field_entries WHERE review_status='pending' AND entry_id <> $1 ORDER BY created_at LIMIT 1`, [e.entry_id]);
+  const ctx = readContext(req.query);
+  // "Skip to next pending" only while working through pending entries.
+  const nextPending = e.review_status === 'pending' && ['', 'pending', 'all'].includes(ctx.list) ? await nextPendingIn(ctx, e.entry_id) : null;
+  const backList = ctx.list || 'pending';
   const history = await entryHistory(e, photos.map(p => p.photo_id));
   const km = entryDistance(e);
   let form = req.session.reviewForm;
@@ -203,6 +280,7 @@ router.get('/:id', async (req, res) => {
   if (!form || form.entry !== e.entry_id) form = { values: {} };
   res.render('admin/entry', {
     title: `Entry E-${e.entry_id}`, e, photos, consent, projects, map, pins, nextPending,
+    ctxQuery: contextQuery(ctx), backUrl: listUrl(ctx, backList), backList, nextUrl: nextPending ? entryUrl(nextPending.entry_id, ctx, 'pending') : null,
     history, decision: lastDecision(history), REJECT_REASONS, km, far: km != null && km > FAR_KM, FAR_KM, form,
   });
 });
@@ -230,7 +308,7 @@ router.post('/:id/edit', editorOnly, async (req, res) => {
   const pick = o => Object.fromEntries(Object.keys(after).map(k => [k, o[k]]));
   await audit(req, 'entry.edit', 'field_entry', id, { before: pick(before), after });
   flash(req, 'Changes saved. The field worker will see them on their next sync.');
-  res.redirect(`/admin/entries/${id}`);
+  res.redirect(entryUrl(id, readContext(req.body.ctx)));
 });
 
 // Did a new upload change this entry after the reviewer opened it? The review
@@ -239,7 +317,7 @@ router.post('/:id/edit', editorOnly, async (req, res) => {
 const changedSinceOpened = (req, e) => req.body.version != null && req.body.version !== '' && Number(req.body.version) !== Number(e.version);
 function staleBack(req, res, id) {
   flash(req, 'This entry changed after you opened it (a newer copy arrived from the phone). Look at it again, then decide.', 'warn');
-  return res.redirect(`/admin/entries/${id}`);
+  return res.redirect(entryUrl(id, readContext(req.body.ctx)));
 }
 
 router.post('/:id/review', editorOnly, async (req, res) => {
@@ -247,7 +325,8 @@ router.post('/:id/review', editorOnly, async (req, res) => {
   const decision = req.body.decision;
   const e = await loadEntry(id);
   if (!e) return res.status(404).render('public/error', { title: 'Not found', message: 'No such entry.' });
-  if (!['approved', 'needs_changes', 'rejected'].includes(decision)) return res.redirect(`/admin/entries/${id}`);
+  const ctx = readContext(req.body.ctx);
+  if (!['approved', 'needs_changes', 'rejected'].includes(decision)) return res.redirect(entryUrl(id, ctx));
   if (changedSinceOpened(req, e)) return staleBack(req, res, id);
   let reason = String(req.body.reason || '').trim().slice(0, 1000);
   let detail = reason ? { reason } : {};
@@ -273,7 +352,7 @@ router.post('/:id/review', editorOnly, async (req, res) => {
   const photosReceived = (await db.one('SELECT COUNT(*)::int n FROM photos WHERE entry_id = $1', [id])).n;
   if (decision === 'approved' && photosReceived < e.photos_expected) {
     flash(req, `Still waiting for ${e.photos_expected - photosReceived} photo(s) to upload. Approve once they arrive.`, 'warn');
-    return res.redirect(`/admin/entries/${id}`);
+    return res.redirect(entryUrl(id, ctx));
   }
   if (decision === 'approved') {
     // Recorded far from the project? A person must confirm they checked it.
@@ -293,13 +372,20 @@ router.post('/:id/review', editorOnly, async (req, res) => {
   if (!done) return staleBack(req, res, id);
   await audit(req, `entry.${decision === 'approved' ? 'approve' : decision}`, 'field_entry', id, detail);
   const msg = {
-    approved: 'Approved. It now counts in the public results and map.',
-    needs_changes: 'Sent back to the field worker with your reason.',
+    approved: `Approved E-${id}. It now counts in the public results and map.`,
+    needs_changes: `Sent E-${id} back to the field worker with your reason.`,
     rejected: `Rejected E-${id}. It won't count anywhere; the field worker sees your reason after their next sync. You can undo this from the entry page.`,
   };
+  // Where next? Pending entries (opened from Pending or All) move on to the
+  // next pending entry in the same list; other lists go back to that list.
+  if (e.review_status === 'pending' && ['', 'pending', 'all'].includes(ctx.list)) {
+    const next = await nextPendingIn(ctx, id);
+    if (next) { flash(req, msg[decision] + ' Here is the next pending entry.'); return res.redirect(entryUrl(next.entry_id, ctx, 'pending')); }
+    flash(req, msg[decision] + ' That was the last pending entry.');
+    return res.redirect(listUrl(ctx, ctx.list || 'pending'));
+  }
   flash(req, msg[decision]);
-  const next = await db.one(`SELECT entry_id FROM field_entries WHERE review_status='pending' ORDER BY created_at LIMIT 1`);
-  res.redirect(next && req.body.go_next ? `/admin/entries/${next.entry_id}` : `/admin/entries/${id}`);
+  res.redirect(listUrl(ctx, ctx.list || e.review_status));
 });
 
 // Undo a decision: put an approved / rejected / sent-back entry back in the
@@ -307,17 +393,18 @@ router.post('/:id/review', editorOnly, async (req, res) => {
 router.post('/:id/reopen', editorOnly, async (req, res) => {
   const id = Number(req.params.id);
   const note = String(req.body.note || '').trim().slice(0, 300);
+  const ctx = readContext(req.body.ctx);
   const e = await db.one('SELECT entry_id, review_status FROM field_entries WHERE entry_id = $1', [id]);
   if (!e) return res.status(404).render('public/error', { title: 'Not found', message: 'No such entry.' });
-  if (e.review_status === 'pending') return res.redirect(`/admin/entries/${id}`);
+  if (e.review_status === 'pending') return res.redirect(entryUrl(id, ctx));
   if (!note) {
     return res.redirect(formBack(req, id, 'undo', 'Say why it goes back to Pending. This note is kept in the History.'));
   }
   await db.query(`UPDATE field_entries SET review_status='pending', review_reason=NULL, reviewed_by=$2, reviewed_at=now(), updated_at=now() WHERE entry_id=$1`,
     [id, req.session.user.user_id]);
   await audit(req, 'entry.reopen', 'field_entry', id, { from_status: e.review_status, note });
-  flash(req, 'Moved back to Pending.');
-  res.redirect(`/admin/entries/${id}`);
+  flash(req, `Moved E-${id} back to Pending.`);
+  res.redirect(listUrl(ctx, ctx.list || e.review_status));
 });
 
 module.exports = router;

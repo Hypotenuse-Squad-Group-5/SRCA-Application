@@ -1,10 +1,10 @@
 <%- include('../partials/public-top', { title }) %>
-<%- include('../partials/page-hero', { title: 'Our Work', lead: 'Three pillars, one goal: families who can stand on their own.', bg: true, photo: PAGE_PHOTO['our-work'] }) %>
+<%- include('../partials/page-hero', { title: page.hero_title, lead: page.hero_lead, bg: true, photo: PHOTOS[page.hero_photo] ? page.hero_photo : PAGE_PHOTO['our-work'], focus: page.hero_photo_focus }) %>
 <section class="section" aria-label="Our three pillars"><div class="container">
   <ol class="feature-rows">
-    <% pillars.forEach(function (p, i) { var r = results.find(function (x) { return x.pillar_id === p.pillar_id; }); var photo = PAGE_PHOTO[p.slug] || PILLAR_PHOTO[p.slug]; %>
+    <% pillars.forEach(function (p, i) { var r = results.find(function (x) { return x.pillar_id === p.pillar_id; }); var photo = PHOTOS[(copy[p.slug] || {}).hero_photo] ? copy[p.slug].hero_photo : (PAGE_PHOTO[p.slug] || PILLAR_PHOTO[p.slug]); %>
     <li class="feature-row pillar-<%= p.slug %><%= photo && !lowData ? '' : ' no-photo' %>">
-      <% if (photo && !lowData) { %><a class="feature-photo" href="/our-work/<%= p.slug %>" tabindex="-1" aria-hidden="true"><%- include('../partials/photo', { name: photo, sizes: '(min-width: 900px) 45vw, 100vw' }) %></a><% } %>
+      <% if (photo && !lowData) { %><a class="feature-photo" href="/our-work/<%= p.slug %>" tabindex="-1" aria-hidden="true"><%- include('../partials/photo', { name: photo, sizes: '(min-width: 900px) 45vw, 100vw', focus: (copy[p.slug] || {}).hero_photo_focus }) %></a><% } %>
       <div class="feature-text">
         <p class="eyebrow">Pillar <%= i + 1 %></p>
         <h2><a href="/our-work/<%= p.slug %>"><%= p.name %></a></h2>
@@ -18,9 +18,9 @@
   </ol>
 </div></section>
 <section class="cta-band" aria-labelledby="cta-h"><div class="container narrow center">
-  <h2 id="cta-h">Choose the work you want to support</h2>
-  <p>Tell us which pillar matters to you. A real person at SR&amp;C will reply.</p>
-  <a class="btn btn-accent" href="/contact?type=donor&amp;from=/our-work">Talk to us about giving</a>
+  <h2 id="cta-h"><%= page.cta_title %></h2>
+  <%- contentHelpers.paras(page.cta_text) %>
+  <a class="btn btn-accent" href="/contact?type=donor&amp;from=/our-work"><%= page.cta_btn %></a>
   <%- include('../partials/who-we-help', { variant: 'line' }) %>
 </div></section>
 <%- include('../partials/public-bottom') %>

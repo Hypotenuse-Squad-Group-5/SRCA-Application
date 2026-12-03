@@ -162,7 +162,7 @@ progress { width: 100%; height: 14px; accent-color: var(--c-sunset); }
 
 /* Contact */
 .contact-grid { display: grid; gap: var(--s-5); }
-@media (min-width: 900px) { .contact-grid { grid-template-columns: 1fr 1.8fr; align-items: start; } }
+@media (min-width: 900px) { .contact-grid { grid-template-columns: 1.8fr 1fr; align-items: start; } }
 .contact-actions { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
 .form-2 { display: grid; gap: 0 var(--s-4); }
 @media (min-width: 640px) { .form-2 { grid-template-columns: 1fr 1fr; } }
@@ -838,3 +838,530 @@ a.feature-photo:hover img { transform: scale(1.03); }
   .next-steps li { display: grid; grid-template-columns: 1.6rem 1fr; border-top-width: 1px; }
   .next-steps li::before { margin: 0; font-size: 1.1rem; }
 }
+
+
+/* Softer, friendlier map and accountability details. */
+.map-preview {
+  overflow: hidden;
+  border: 1px solid #d5e2d8;
+  border-radius: 22px;
+  background: #e8f1ee;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.map-preview:hover, .map-preview:focus-visible {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px rgba(20, 41, 75, .12);
+}
+.map-preview .si-map { border-radius: 22px; }
+.si-map .sea { fill: #dcecf0; }
+.si-map .land { fill: #f7f1df; stroke: #9eb9a8; stroke-width: 1.4; }
+.si-map .pin path { stroke: #fff; stroke-width: 2; }
+.si-map .pin-education path { fill: #6f9b70; }
+.si-map .pin-water-shelter path { fill: #6598b5; }
+.si-map .pin-jobs path { fill: #d2ae58; }
+.impact-map-layout .map-panel, .impact-map-layout .project-detail {
+  border-color: #d7e3dc;
+  border-radius: 22px;
+  box-shadow: 0 10px 28px rgba(30, 66, 65, .07);
+}
+.leaflet-map { border-radius: 16px; background: #dcecf0; }
+.impact-marker {
+  width: 21px; height: 21px;
+  border: 3px solid #fff;
+  border-radius: 50% 50% 50% 12%;
+  box-shadow: 0 3px 10px rgba(25, 55, 68, .24);
+}
+.project-detail {
+  background: linear-gradient(160deg, #fff 0%, #fbfcf8 100%);
+}
+.detail-topline { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+.project-tag {
+  display:inline-flex; align-items:center; gap:6px;
+  border-radius:999px; padding:6px 11px;
+  background:#e9f1e8; color:#3d6845; font-size:.78rem; font-weight:700;
+}
+.project-tag::before { content:"✿"; font-size:.9rem; }
+.tag-water-shelter { background:#eaf2f7; color:#315f7c; }
+.tag-jobs { background:#fbf2df; color:#82652b; }
+.project-kind {
+  border:1px solid #e1e7df; border-radius:999px;
+  padding:5px 10px; color:var(--c-muted); font-size:.76rem;
+}
+.detail-title { font-size:clamp(1.55rem, 3vw, 2rem); line-height:1.15; margin-bottom:7px; }
+.detail-place { color:#55766c; font-weight:650; margin-bottom:12px; }
+.detail-summary { font-size:1.02rem; line-height:1.65; }
+.detail-gallery { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin:18px 0; }
+.detail-gallery img { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:14px; }
+.detail-update {
+  margin-top:18px; padding:17px; border-radius:16px;
+  background:#f0f5ed; border:1px solid #e0eadc;
+}
+.detail-update .eyebrow { color:#456c4c; }
+.detail-metrics { font-weight:750; color:#315f50; }
+.detail-story { font-family:var(--f-head); font-size:1.08rem; color:#344d4a; }
+.map-project-card { border-color:#dce5dd; border-radius:18px; }
+.map-project-card.is-selected { border-color:#6f9b70; box-shadow:0 0 0 3px rgba(111,155,112,.16); }
+.map-project-card .map-card-photo { border-radius:16px 16px 0 0; }
+.map-project-card-body { padding:18px; }
+.accountability-pillars article {
+  padding:18px; border:1px solid var(--c-line); border-radius:16px;
+  background:var(--c-surface);
+}
+.accountability-facts { margin-top:22px; }
+.accountability-facts li { padding:18px 12px 18px 0; }
+.accountability-note {
+  margin-top:22px; padding:16px 18px;
+  border-radius:14px; background:#f5f7f1; border:1px solid #e0e7dc;
+}
+.accountability-note summary { cursor:pointer; color:var(--c-navy-ink); font-weight:700; }
+.accountability-note p { margin:12px 0 0; }
+.accountability-docs > div { padding:18px; border:1px solid var(--c-line); border-radius:16px; }
+.accountability-docs .doc-list li { display:grid; gap:5px; padding:12px 0; }
+@media (prefers-reduced-motion: reduce) {
+  .map-preview, .map-project-card { transition:none; }
+}
+
+.impact-marker { position:relative; }
+.impact-marker::after {
+  content:""; position:absolute; width:5px; height:5px;
+  border-radius:50%; background:rgba(255,255,255,.9);
+  top:5px; left:5px;
+}
+.detail-empty .detail-spark { border-radius:16px 16px 16px 5px; transform:rotate(-5deg); }
+.map-project-card .project-tag::before { content:"✿"; }
+
+
+/* Home-page map preview: a small illustrated invitation to explore. */
+.map-preview {
+  position: relative;
+  isolation: isolate;
+}
+.map-preview::after {
+  content: "✦  Explore the islands";
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  z-index: 1;
+  padding: 9px 14px;
+  border: 1px solid rgba(255,255,255,.85);
+  border-radius: 999px;
+  background: rgba(255,255,255,.94);
+  color: #315f50;
+  font-size: .82rem;
+  font-weight: 750;
+  letter-spacing: .01em;
+  box-shadow: 0 4px 14px rgba(25,55,68,.12);
+  pointer-events: none;
+}
+.map-preview .si-map .island-label {
+  paint-order: stroke;
+  stroke: #f7f1df;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.impact-map-layout .project-detail {
+  scroll-margin-top: 100px;
+}
+.impact-map-layout .project-detail:focus-within {
+  outline: 2px solid rgba(111,155,112,.28);
+  outline-offset: 3px;
+}
+.impact-marker-wrap { cursor: pointer; }
+.impact-marker { transition: transform .18s ease, box-shadow .18s ease; }
+.impact-marker-wrap:hover .impact-marker,
+.impact-marker-wrap:focus .impact-marker {
+  transform: scale(1.2);
+  box-shadow: 0 4px 14px rgba(25,55,68,.32);
+}
+@media (prefers-reduced-motion: reduce) {
+  .impact-marker { transition: none; }
+}
+
+
+/* A little more playful detail on the home-page island illustration.
+   Keep the existing lift-and-shadow hover treatment on the whole map. */
+.map-preview {
+  background: #dcecf0;
+}
+.map-preview .si-map .sea {
+  fill: #dcecf0;
+}
+.map-preview .si-map .land {
+  fill: #f8f2df;
+  stroke: #91b6a2;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 3px 2px rgba(66, 111, 100, .12));
+}
+.map-preview .si-map .island-label {
+  fill: #54766b;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+.map-preview .si-map .pin path {
+  stroke: #fff;
+  stroke-width: 2.2;
+  filter: drop-shadow(0 2px 2px rgba(39, 70, 75, .2));
+}
+.map-preview .si-map .pin circle {
+  fill: #fff;
+  stroke: rgba(255,255,255,.85);
+}
+.map-sea-decor { pointer-events: none; }
+.map-sea-decor circle {
+  fill: rgba(255,255,255,.72);
+  stroke: rgba(111,155,112,.18);
+  stroke-width: 1;
+}
+.map-sea-decor text {
+  fill: rgba(255,255,255,.92);
+  font-size: 18px;
+  font-weight: 700;
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-preview:hover, .map-preview:focus-visible { transform: none; }
+}
+
+
+/* Home page map is a still preview beside its short introduction. */
+.home-map-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, .8fr) minmax(0, 1.35fr);
+  align-items: center;
+  gap: clamp(var(--s-4), 4vw, var(--s-7));
+}
+.home-map-copy { max-width: 420px; }
+.home-map-copy h2 { margin-bottom: var(--s-2); }
+.home-map-copy p { margin-bottom: var(--s-3); }
+.home-map-copy .text-link { font-weight: 700; }
+.home-leaflet-map { height: clamp(300px, 32vw, 390px); cursor: default; border-radius: var(--radius-lg); }
+.home-leaflet-map .leaflet-tile-pane,
+.home-leaflet-map .leaflet-marker-pane { pointer-events: none; }
+.home-map-projects { display: none !important; }
+.home-leaflet-map .island-label {
+  display: inline-block;
+  white-space: nowrap;
+  padding: 2px 5px;
+  border: 1px solid rgba(255,255,255,.8);
+  border-radius: 5px;
+  background: rgba(255,255,255,.86);
+  color: #315f50;
+  font-size: 10px;
+  font-weight: 750;
+  line-height: 1.25;
+  box-shadow: 0 1px 4px rgba(30,55,60,.12);
+}
+.home-leaflet-map .island-label-wrap { pointer-events: none; }
+@media (max-width: 900px) {
+  .home-map-layout { grid-template-columns: 1fr; }
+  .home-map-copy { max-width: 680px; }
+}
+@media (max-width: 560px) {
+  .home-leaflet-map { height: 320px; }
+}
+
+
+/* Keep the interactive Impact Map cards and panels square-cornered. */
+.impact-map-layout .map-panel,
+.impact-map-layout .project-detail,
+.impact-map-layout .map-project-card,
+.impact-map-layout .map-project-card .map-card-photo,
+.impact-map-layout .detail-gallery img,
+.impact-map-layout .detail-update,
+.impact-map-layout .detail-no-photo,
+.impact-map-layout .detail-note,
+.map-project-grid .map-project-card {
+  border-radius: 0 !important;
+}
+
+
+/* Make the home map preview an obvious, keyboard-accessible link. */
+.home-map-link {
+  display: block;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+.home-map-link:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px rgba(20, 55, 70, .16);
+}
+.home-map-link:focus-visible {
+  outline: 3px solid var(--gold, #d6ad45);
+  outline-offset: 4px;
+}
+.home-map-link .home-leaflet-map { cursor: pointer; }
+@media (prefers-reduced-motion: reduce) {
+  .home-map-link { transition: none; }
+  .home-map-link:hover { transform: none; }
+}
+
+
+/* Home mission statement */
+.home-mission { padding-block: clamp(2.5rem, 5vw, 4.5rem); background: #f7f4eb; }
+.home-mission-inner { max-width: 900px; text-align: center; }
+.home-mission .eyebrow { color: #8a6a20; margin-bottom: var(--s-2); }
+.home-mission h2 { max-width: 850px; margin: 0 auto; font-size: clamp(1.55rem, 3.2vw, 2.5rem); line-height: 1.28; font-weight: 600; }
+
+/* Solomon Islands context deck */
+.context-heading { display:flex; justify-content:space-between; align-items:end; gap:var(--s-5); margin-bottom:var(--s-4); }
+.context-heading h2 { margin-bottom:var(--s-2); }
+.context-heading p { max-width:680px; margin-bottom:0; }
+.context-instruction { color:var(--c-muted); font-size:.88rem; }
+.context-deck { border-top:3px solid var(--c-navy-ink); }
+.context-slide { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); gap:clamp(var(--s-4),4vw,var(--s-7)); align-items:stretch; padding:var(--s-4) 0; }
+.context-slide[hidden] { display:none; }
+.context-slide-photo { min-height:300px; background:var(--c-sand); overflow:hidden; }
+.context-slide-photo img { display:block; width:100%; height:100%; min-height:300px; object-fit:cover; }
+.context-slide-copy { display:flex; flex-direction:column; justify-content:center; padding:var(--s-3) 0; }
+.context-count { color:#8a6a20; font-size:.78rem; font-weight:750; letter-spacing:.09em; text-transform:uppercase; }
+.context-slide-copy h3 { margin:var(--s-2) 0 var(--s-3); font:600 clamp(1.5rem,3vw,2.15rem)/1.15 var(--f-head); color:var(--c-navy-ink); }
+.context-slide-copy > p:not(.context-stat) { max-width:560px; }
+.context-stat { display:flex; align-items:baseline; gap:var(--s-3); margin:var(--s-2) 0 0; padding-top:var(--s-2); border-top:1px solid var(--c-line); }
+.context-stat strong { flex:0 0 auto; min-width:5.2rem; color:var(--c-lagoon); font:600 1.55rem/1.1 var(--f-head); }
+.context-stat span { color:var(--c-muted); font-size:.88rem; }
+.context-controls { display:flex; align-items:center; justify-content:space-between; gap:var(--s-3); padding:var(--s-3) 0; border-top:1px solid var(--c-line); }
+.context-dots { display:flex; align-items:center; justify-content:center; gap:10px; }
+.context-dot { width:12px; height:12px; padding:0; border:1px solid var(--c-lagoon); border-radius:50%; background:transparent; cursor:pointer; }
+.context-dot.is-active { background:var(--c-lagoon); box-shadow:0 0 0 4px rgba(80,130,119,.14); }
+.context-dot:focus-visible { outline:3px solid var(--c-sunset); outline-offset:4px; }
+.context-source { max-width:900px; margin:var(--s-2) 0 0; }
+@media (max-width:760px) {
+  .context-heading { display:block; }
+  .context-instruction { margin-top:var(--s-2) !important; }
+  .context-slide { grid-template-columns:1fr; gap:var(--s-3); }
+  .context-slide-photo, .context-slide-photo img { min-height:220px; max-height:300px; }
+  .context-slide-copy { padding:0; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .context-dot { transition:none; }
+}
+
+/* Footer: visitor paths first, utility links grouped in a quiet lower bar. */
+.footer-grid-refresh { grid-template-columns:minmax(220px,1.25fr) repeat(2,minmax(220px,1fr)); gap:clamp(var(--s-4),3vw,var(--s-7)); align-items:start; }
+.footer-brand-column .footer-legal { max-width:300px; }
+.footer-nav-group .footer-links { display:grid; gap:8px; list-style:none; margin:0; padding:0; }
+.footer-nav-group .footer-links a, .footer-utility a { text-decoration:none; }
+.footer-nav-group .footer-links a:hover, .footer-utility a:hover { text-decoration:underline; text-underline-offset:3px; }
+.footer-connect > p { max-width:290px; }
+.footer-connect .btn { margin-bottom:var(--s-3); }
+.footer-subhead { margin:var(--s-3) 0 var(--s-1); font-size:.85rem; line-height:1.3; font-weight:700; color:var(--c-navy-ink); }
+.footer-connect > p.small { margin-bottom:var(--s-2); }
+.footer-base-refresh { display:grid; grid-template-columns:1fr auto; gap:var(--s-3); align-items:center; }
+.footer-utility { display:flex; flex-wrap:wrap; gap:8px 20px; font-size:.82rem; }
+.footer-office-row { grid-column:1/-1; display:flex; flex-wrap:wrap; justify-content:space-between; gap:var(--s-2); padding-top:var(--s-2); border-top:1px solid var(--c-line); font-size:.82rem; }
+.footer-base-refresh .lowdata-form { margin:0; }
+@media (max-width:900px) {
+  .footer-grid-refresh { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:560px) {
+  .footer-grid-refresh { grid-template-columns:1fr; }
+  .footer-base-refresh { grid-template-columns:1fr; }
+  .footer-office-row { grid-column:auto; }
+}
+
+.context-slide.context-low-data { grid-template-columns:1fr; }
+
+
+/* Footer navigation: warm gold emphasis on hover and keyboard focus. */
+.footer-nav-group .footer-links a {
+  display:inline-block;
+  color:inherit;
+  transition:color .16s ease, transform .16s ease;
+}
+.footer-nav-group .footer-links a:hover,
+.footer-nav-group .footer-links a:focus-visible {
+  color:var(--c-sunset-text, #7a5a00);
+  text-decoration:underline;
+  text-decoration-color:var(--c-sunset);
+  text-decoration-thickness:2px;
+  text-underline-offset:4px;
+}
+.footer-nav-group .footer-links a:focus-visible {
+  outline:2px solid var(--c-sunset-text, #7a5a00);
+  outline-offset:4px;
+}
+@media (prefers-reduced-motion:reduce) {
+  .footer-nav-group .footer-links a { transition:none; }
+}
+
+
+/* Contact form: clear, optional giving-allocation preferences. */
+.giving-allocation {
+  margin-top: var(--s-3);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--c-line);
+}
+.giving-allocation legend { font-weight: 700; color: var(--c-navy-ink); }
+.giving-allocation .hint { max-width: 720px; }
+.giving-allocation input[type="number"] { max-width: 100%; }
+
+/* A selected Impact Map pin is visibly connected to its detail panel. */
+.impact-marker-wrap.is-selected .impact-marker {
+  transform: scale(1.35);
+  box-shadow: 0 0 0 5px rgba(111,155,112,.24), 0 4px 14px rgba(25,55,68,.34);
+}
+.impact-marker-wrap:focus-visible .impact-marker {
+  outline: 3px solid var(--c-sunset);
+  outline-offset: 3px;
+}
+/* Contact page (update 10): the form comes first. Phones get a short
+   "Prefer to talk?" strip above it; the full list of people follows the form. */
+.contact-quick { padding: var(--s-3) var(--s-4); border-left: 4px solid var(--c-sunset); background: #fff; }
+.contact-quick p { margin: 0; }
+.contact-quick a[href^="tel:"]:not(.btn) { font-weight: 700; white-space: nowrap; }
+.contact-quick-links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); margin-top: var(--s-2) !important; }
+@media (min-width: 900px) { .contact-quick { display: none; } }
+@media (max-width: 899px) { .contact-photo-wrap { display: none; } .contact-side > h2 { margin-top: 0; } }
+.next-steps li > span { min-width: 0; }
+/* About chapter dots (update 10): 24px tap area around the 12px dot (WCAG 2.5.8). */
+.context-dots { gap: 2px; }
+.context-dot { width: 24px; height: 24px; border: 0; border-radius: 50%; background: transparent; box-shadow: none; position: relative; }
+.context-dot::before { content: ""; position: absolute; inset: 6px; border: 1px solid var(--c-lagoon); border-radius: 50%; }
+.context-dot.is-active { background: transparent; box-shadow: none; }
+.context-dot.is-active::before { background: var(--c-lagoon); box-shadow: 0 0 0 4px rgba(80,130,119,.14); }
+
+/* ---- update 11: About (Our story) layout -------------------------------
+   Phones: values → story → partners. Desktop: story on the left; values and,
+   right under them, partners on the right. */
+.about-grid { display: grid; gap: var(--s-5); grid-template-areas: "values" "story" "partners"; }
+.about-values { grid-area: values; }
+.about-story { grid-area: story; min-width: 0; }
+.about-partners { grid-area: partners; }
+@media (min-width: 860px) {
+  .about-grid { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: var(--s-6);
+    grid-template-areas: "story values" "story partners"; align-items: start; }
+  .about-grid .side-panel { position: static; }
+}
+/* "Who we help" sat in a box with a big bottom margin, then "Our history" added its own top margin. */
+.about-story .who-full { margin-bottom: 0; padding-bottom: 0; }
+.about-story .who-full + h2 { margin-top: var(--s-5); }
+.about-story > h2:first-child { margin-top: 0; }
+.leadership-text { max-width: 760px; }
+
+/* Lists with a small round icon (values, partners). */
+.icon-list { list-style: none; margin: 0 0 var(--s-4); padding: 0; }
+.icon-list li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: var(--s-3); align-items: center; padding: var(--s-3) 0; border-bottom: 1px solid var(--c-line); }
+.icon-list li:last-child { border-bottom: 0; }
+.icon-list strong { display: block; color: var(--c-navy-ink); }
+.icon-list-sub { display: block; color: var(--c-muted); font-size: .95rem; }
+.icon-badge { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--c-sand, #f4efe2); color: var(--c-lagoon, #1d4f91); box-shadow: inset 0 0 0 1px rgba(20, 41, 75, .12); }
+.icon-badge .icon { width: 22px; height: 22px; }
+.about-partners .icon-badge { background: #fff; }
+
+/* ---- update 11: fixed photo frames everywhere ---------------------------
+   Every photo sits in a frame with a set shape and is cropped to fit, so a
+   tall or unusual photo (or one swapped in from Admin → Content) can never
+   stretch a box. */
+.context-slide { align-items: start; }
+.context-slide-photo { position: relative; aspect-ratio: 4 / 3; min-height: 0 !important; max-height: none !important; height: auto; }
+.context-slide-photo img { position: absolute; inset: 0; width: 100%; height: 100% !important; min-height: 0 !important; max-height: none !important; object-fit: cover; }
+.feature-photo img, .path-photo, .contact-photo, .story-img, .map-card-photo, .wide-figure img, .gallery img, .before-after img { object-fit: cover; }
+.photo-strip img, .detail-gallery img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+
+/* ---- update 11: Impact Map list = one column per pillar ---------------- */
+.map-project-grid.map-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-5); }
+@media (min-width: 900px) { .map-project-grid.map-columns { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; } }
+.map-project-grid.map-columns.one-column { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .map-columns.one-column .map-column-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); } }
+.map-column { min-width: 0; }
+.map-column-head { display: flex; align-items: center; gap: 8px; margin: 0 0 var(--s-3); padding-bottom: var(--s-2); border-bottom: 4px solid var(--c-lagoon); font-size: 1.15rem; }
+.col-education .map-column-head { border-color: #6f9b70; }
+.col-water-shelter .map-column-head { border-color: #2f6fa5; }
+.col-jobs .map-column-head { border-color: var(--c-sunset); }
+.map-column-count { color: var(--c-muted); font-weight: 400; font-size: .95rem; }
+.map-column-cards { display: grid; gap: var(--s-3); }
+.map-column-cards > [hidden] { display: none; }
+.map-card-title { font-size: 1.05rem; margin: 0 0 2px; }
+.map-column-more { margin-top: var(--s-2); width: 100%; }
+
+/* Home: each "Latest from the field" item opens that place on the Impact Map. */
+.field-feed li { padding: 0; }
+.field-feed .feed-link { display: grid; gap: 2px; padding: var(--s-3) 0; color: inherit; text-decoration: none; }
+.field-feed .feed-link:hover strong, .field-feed .feed-link:focus-visible strong { text-decoration: underline; }
+.feed-go { color: var(--c-lagoon, #1d4f91); font-weight: 600; white-space: nowrap; }
+
+/* Slow-connection offer (update 11) */
+.lowdata-hint { background: #fff7d6; border-bottom: 1px solid #e8d27a; }
+.lowdata-hint[hidden] { display: none; }
+.lowdata-hint-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); padding-block: var(--s-2); }
+.lowdata-hint p { margin: 0; font-size: .95rem; }
+.lowdata-hint form { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+/* The column headings are the map's filters (update 11). */
+.map-column-head { padding-bottom: 0; }
+.map-column-filter { all: unset; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; width: 100%; padding: var(--s-2) var(--s-2) var(--s-2) 0; cursor: pointer; font: inherit; color: var(--c-navy-ink); }
+.map-column-filter:hover { background: rgba(20, 41, 75, .05); }
+.map-column-filter:focus-visible { outline: 3px solid var(--c-sunset); outline-offset: 2px; }
+.map-column-filter[aria-pressed="true"] { background: rgba(20, 41, 75, .06); }
+.map-column-how { flex-basis: 100%; font: 600 .8rem var(--f-body, inherit); color: var(--c-lagoon, #1d4f91); text-decoration: underline; text-underline-offset: 3px; }
+.map-list-hint { margin: 4px 0 0; }
+
+/* ======================================================================
+   update 12: flowers and leaves, the same frangipani-and-leaf line drawing
+   as the home opening, carried through the site. Small SVG files (2–4 KB,
+   cached), drawn with CSS, never in the way of text, hidden in low-data
+   mode and from screen readers (they're decoration only).
+   ====================================================================== */
+.public:not(.low-data) .page-hero:not(.hero-bg),
+.public:not(.low-data) .cta-band,
+.public:not(.low-data) .story-band,
+.public:not(.low-data) .site-footer,
+.public:not(.low-data) .home-mission,
+.public:not(.low-data) .who-full { position: relative; overflow: hidden; }
+.public:not(.low-data) .page-hero:not(.hero-bg) > *,
+.public:not(.low-data) .cta-band > *,
+.public:not(.low-data) .story-band > *,
+.public:not(.low-data) .home-mission > *,
+.public:not(.low-data) .who-full > * { position: relative; z-index: 1; }
+
+/* A sprig of frangipani and leaves in the corner of each page top. */
+.public:not(.low-data) .page-hero:not(.hero-bg)::after,
+.public:not(.low-data) .hero-bg .ph-hero::after {
+  content: ""; position: absolute; top: 50%; transform: translateY(-50%); right: max(8px, calc((100vw - 1180px) / 2)); height: min(calc(100% - 16px), 190px); width: auto; aspect-ratio: 220 / 180;
+  background: url("/img/deco/sprig.svg") center / contain no-repeat; pointer-events: none; z-index: 0;
+}
+.public:not(.low-data) .hero-bg .ph-hero::after { background-image: url("/img/deco/sprig-light.svg"); opacity: .75; z-index: 2; top: 24px; transform: none; height: 170px; }
+@media (max-width: 599px) { .public:not(.low-data) .page-hero:not(.hero-bg)::after { opacity: .45; } }
+
+/* A vine with a flower at the meeting point of two page bands. */
+.public:not(.low-data) .band-white, .public:not(.low-data) .cta-band, .public:not(.low-data) .story-band { position: relative; }
+.public:not(.low-data) .band-white::before,
+.public:not(.low-data) .story-band::before {
+  content: ""; position: absolute; top: -21px; left: 50%; width: min(420px, 80vw); height: 42px; transform: translateX(-50%);
+  background: url("/img/deco/vine.svg") center / contain no-repeat; pointer-events: none; z-index: 2;
+}
+.public:not(.low-data) .story-band { overflow: visible; }
+
+/* Leaf-and-flower watermark behind call-to-action boxes, "Who we help" and the footer. */
+.public:not(.low-data) .cta-band::after,
+.public:not(.low-data) .home-mission::after,
+.public:not(.low-data) .who-full::after {
+  content: ""; position: absolute; right: -40px; bottom: -50px; width: 300px; height: 300px;
+  background: url("/img/deco/watermark.svg") center / contain no-repeat; opacity: .16; pointer-events: none; z-index: 0;
+}
+.public:not(.low-data) .cta-band::before {
+  content: ""; position: absolute; left: -60px; top: -70px; width: 240px; height: 240px; transform: rotate(160deg);
+  background: url("/img/deco/watermark.svg") center / contain no-repeat; opacity: .12; pointer-events: none; z-index: 0;
+}
+.public:not(.low-data) .who-full::after { width: 180px; height: 180px; right: -30px; bottom: -40px; opacity: .14; }
+.public:not(.low-data) .home-mission::after { width: 340px; height: 340px; right: max(-60px, calc((100vw - 1180px) / 2 - 120px)); bottom: -90px; opacity: .12; }
+.public:not(.low-data) .site-footer::before {
+  content: ""; position: absolute; left: -70px; bottom: -60px; width: 320px; height: 320px; transform: rotate(-20deg);
+  background: url("/img/deco/watermark-light.svg") center / contain no-repeat; opacity: .07; pointer-events: none;
+}
+.public:not(.low-data) .site-footer > * { position: relative; z-index: 1; }
+
+/* A small frangipani before each section label ("OUR MISSION", "PUBLIC DOCUMENTS"...). */
+.public:not(.low-data) .eyebrow:not(.crumbs)::before {
+  content: ""; display: inline-block; width: 14px; height: 14px; margin-right: 7px; vertical-align: -2px;
+  background: url("/img/deco/flower.svg") center / contain no-repeat;
+}
+.public:not(.low-data) .map-project-card .eyebrow::before,
+.public:not(.low-data) .map-panel-heading .eyebrow::before,
+.public:not(.low-data) .detail-update .eyebrow::before,
+.public:not(.low-data) .zoom-text .kicker::before { content: none; }
+
+/* Ticked lists on the public site get a small leaf instead of a plain mark. */
+.public:not(.low-data) .check-list li::before { content: "" !important; width: 15px; height: 15px; background: url("/img/deco/leaf.svg") center / contain no-repeat; border: 0; transform: none; }
+.public:not(.low-data) .check-list li::before { top: .25em; }

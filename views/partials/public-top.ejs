@@ -38,4 +38,19 @@
     </details>
   </div>
 </header>
+<% if (!lowData && !lowDataChosen) { %>
+<%# Shown only on a slow connection (public/js/lowdata-hint.js), until the visitor chooses. %>
+<div class="lowdata-hint" id="lowdata-hint" role="region" aria-label="Slow connection" hidden>
+  <div class="container lowdata-hint-row">
+    <p><strong>Slow connection?</strong> Low-data mode hides photos and extra fonts so pages load faster.</p>
+    <form method="post" action="/preferences/low-data">
+      <%- include('csrf') %>
+      <input type="hidden" name="back" value="<%= path %>">
+      <button class="btn btn-sm" type="submit" name="lowdata" value="1">Turn on low-data mode</button>
+      <button class="btn btn-ghost btn-sm" type="submit" name="lowdata" value="0">No thanks</button>
+    </form>
+  </div>
+</div>
+<script src="/js/lowdata-hint.js"></script>
+<% } %>
 <main id="main">

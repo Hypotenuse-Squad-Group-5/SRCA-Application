@@ -50,7 +50,8 @@
 
   <div class="zoom-stage">
     <% if (!lowData) { %>
-    <div class="zoom-photo"><%- include('photo', { name: HOME_OPENING_PHOTO, sizes: '100vw', eager: true }) %></div>
+    <% var of = /^\d{1,3}% \d{1,3}%$/.test(home.opening_photo_focus || '') ? home.opening_photo_focus : ''; %>
+    <div class="zoom-photo"<% if (of) { %> data-focus="<%= of %>"<% } %>><%- include('photo', { name: PHOTOS[home.opening_photo] ? home.opening_photo : HOME_OPENING_PHOTO, sizes: '100vw', eager: true, focus: of }) %></div>
     <% } %>
     <div class="zoom-front"><div class="zoom-zoomer">
       <div class="zoom-pattern" aria-hidden="true">
@@ -69,12 +70,12 @@
     <%# Shown only when the animation runs: glides down to the introduction. %>
     <button type="button" class="zoom-cue" aria-label="Scroll to the introduction">Scroll</button>
     <div class="zoom-text">
-      <p class="kicker">Solomon Islands · Registered charitable trust</p>
-      <h2 tabindex="-1">A local team, helping their own neighbours</h2>
+      <p class="kicker"><%= home.intro_kicker %></p>
+      <h2 tabindex="-1"><%= home.intro_title %></h2>
       <p class="lead"><%= home.hero_text %></p>
       <div class="row">
-        <a class="btn btn-accent btn-lg" href="/get-involved">Get involved</a>
-        <a class="btn btn-on-dark btn-lg" href="/our-work">See our work</a>
+        <a class="btn btn-accent btn-lg" href="/get-involved"><%= home.intro_btn1 %></a>
+        <a class="btn btn-on-dark btn-lg" href="/our-work"><%= home.intro_btn2 %></a>
       </div>
       <%- include('who-we-help', { variant: 'line' }) %>
     </div>

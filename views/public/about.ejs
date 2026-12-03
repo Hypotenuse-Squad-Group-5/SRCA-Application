@@ -1,76 +1,104 @@
 <%- include('../partials/public-top', { title }) %>
-<!-- A5 About -->
-<%- include('../partials/page-hero', { title: 'About Solomon Rise & Care', bg: true, photo: PAGE_PHOTO.about,
-      lead: 'To uplift families in the Solomon Islands by bridging the gap between need and opportunity, empowering lives of dignity, faith and self-reliance.' }) %>
-<section class="section"><div class="container two-col-public">
-  <div class="prose">
+<!-- A5 About (Our story). All wording and photos: Admin → Content → About.
+     Layout: desktop = story on the left; values, then partners and legal status on the right.
+     Phones = values, then the story, then partners (CSS grid areas, same reading order). -->
+<% var H = contentHelpers; %>
+<%- include('../partials/page-hero', { title: page.hero_title, bg: true, photo: PHOTOS[page.hero_photo] ? page.hero_photo : PAGE_PHOTO.about, focus: page.hero_photo_focus, lead: page.hero_lead }) %>
+<section class="section"><div class="container about-grid">
+  <aside class="about-values side-panel" aria-labelledby="values-h">
+    <h2 id="values-h" class="h3"><%= page.values_title %></h2>
+    <ul class="icon-list values">
+      <% H.rows(page.values).forEach(function (r) { %>
+        <li><span class="icon-badge"><%- include('../partials/icon', { name: H.iconFor(r[0]) }) %></span>
+          <span><strong><%= r[0] %></strong><% if (r[1]) { %><span class="icon-list-sub"><%= r[1] %></span><% } %></span></li>
+      <% }) %>
+    </ul>
+  </aside>
+
+  <div class="about-story prose">
     <%- include('../partials/who-we-help', { variant: 'full' }) %>
-    <h2>Our history</h2>
-    <% contentHelpers.paragraphs(page.history).forEach(function (p) { %><p><%= p %></p><% }) %>
-    <h2>Our mission in action</h2>
-    <p>SR&amp;C works to bridge the gap between need and opportunity. Its three focus areas are education, clean water and shelter, and job creation. The aim is not only to respond to immediate needs, but to help families build dignity, faith and self-reliance.</p>
-    <h2>Who we serve</h2>
-    <p>SR&amp;C primarily serves members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands. The organization may also assist others in the community when Church leaders direct.</p>
-    <h2>How families are identified</h2>
-    <p>Local Church leaders, Relief Society sisters and ministering visits help identify families who may be most in need. This local approach helps the team understand circumstances and connect support with families.</p>
-    <h2>How the organization operates</h2>
-    <p>SR&amp;C is run by a local team based in Honiara. The November 2026 presentation describes Orchard Charities as its primary funder to date, with plans to broaden its donor base and develop revenue over time.</p>
+    <h2><%= page.history_title %></h2>
+    <%- H.paras(page.history) %>
+    <% [['mission_title', 'mission_text'], ['serve_title', 'serve_text'], ['identify_title', 'identify_text'], ['operate_title', 'operate_text']].forEach(function (k) { %>
+      <% if (page[k[0]]) { %><h2><%= page[k[0]] %></h2><% } %>
+      <%- H.paras(page[k[1]]) %>
+    <% }) %>
   </div>
-  <aside class="side-panel" aria-labelledby="values-h">
-    <h2 id="values-h" class="h3">Our values</h2>
-    <dl class="values">
-      <div><dt>Faith in action</dt><dd>Gospel-centred service</dd></div>
-      <div><dt>Compassion</dt><dd>We listen and act with respect</dd></div>
-      <div><dt>Integrity</dt><dd>Honesty and accountability</dd></div>
-      <div><dt>Self-reliance</dt><dd>Families sustain their own progress</dd></div>
-      <div><dt>Family-centred</dt><dd>Strong families, strong communities</dd></div>
-    </dl>
-    <h2 class="h3">Legal status</h2>
-    <p><%= page.legal_status %></p>
+
+  <aside class="about-partners side-panel" aria-labelledby="partners-h">
+    <h2 id="partners-h" class="h3"><%= page.partners_title %></h2>
+    <ul class="icon-list partners">
+      <% H.lines(page.partners).forEach(function (p) { %>
+        <li><span class="icon-badge"><%- include('../partials/icon', { name: H.iconFor(p) }) %></span><span><%= p %></span></li>
+      <% }) %>
+    </ul>
+    <% if (page.legal_status) { %>
+      <h2 class="h3"><%= page.legal_title %></h2>
+      <p><%= page.legal_status %></p>
+    <% } %>
   </aside>
 </div></section>
 
-<section class="section band-white" aria-labelledby="glance-h"><div class="container">
-  <h2 id="glance-h">The Solomon Islands at a glance</h2>
-  <p class="muted">Context figures cited in the SR&amp;C presentation, drawing on sources including the World Bank, UNDP, IMF, ITU and UN DESA. These are national context figures, not SR&amp;C results.</p>
-  <dl class="fact-strip glance">
-    <div><dt class="fact-label">Population</dt><dd class="fact-num small-num">Approximately 840,000</dd></div>
-    <div><dt class="fact-label">Rural population</dt><dd class="fact-num small-num">About 75%</dd></div>
-    <div><dt class="fact-label">GDP per person</dt><dd class="fact-num small-num">Approximately US$2,300</dd></div>
-    <div><dt class="fact-label">Living below US$3.65/day</dt><dd class="fact-num small-num">61% (last household survey)</dd></div>
-    <div><dt class="fact-label">Connected to the power grid</dt><dd class="fact-num small-num">17%</dd></div>
-    <div><dt class="fact-label">Internet use</dt><dd class="fact-num small-num">Approximately 29%</dd></div>
-  </dl>
-  <p class="small muted">The presentation also highlights the country's nearly 1,000 islands, remote communities, and limited roads, power and internet access. Figures have different source years; see the original source publications for definitions and dates.</p>
-</div></section>
+<section class="section band-white solomon-context-section" aria-labelledby="glance-h">
+  <div class="container">
+    <div class="context-heading">
+      <div>
+        <p class="eyebrow"><%= page.glance_eyebrow %></p>
+        <h2 id="glance-h"><%= page.glance_title %></h2>
+        <p class="muted"><%= page.glance_text %></p>
+      </div>
+      <p class="context-instruction"><%= page.glance_hint %></p>
+    </div>
+
+    <div class="context-deck" data-context-deck>
+      <% [1, 2, 3, 4].forEach(function (n) { var ph = page['slide' + n + '_photo']; %>
+      <article class="context-slide<%= lowData ? " context-low-data" : "" %><%= n === 1 ? ' is-active' : '' %>" data-context-slide aria-roledescription="slide" aria-label="<%= n %> of 4">
+        <% if (!lowData && PHOTOS[ph]) { %><div class="context-slide-photo"><%- include('../partials/photo', { name: ph, sizes: '(min-width: 900px) 48vw, 100vw', focus: page['slide' + n + '_photo_focus'] }) %></div><% } %>
+        <div class="context-slide-copy">
+          <span class="context-count">0<%= n %> / 04 · <%= page['slide' + n + '_label'] %></span>
+          <h3><%= page['slide' + n + '_title'] %></h3>
+          <%- H.paras(page['slide' + n + '_text']) %>
+          <% H.rows(page['slide' + n + '_stats']).forEach(function (s) { %><p class="context-stat"><strong><%= s[0] %></strong><span><%= s[1] %></span></p><% }) %>
+        </div>
+      </article>
+      <% }) %>
+
+      <div class="context-controls">
+        <button type="button" class="btn btn-secondary context-prev" data-context-prev disabled>Previous</button>
+        <div class="context-dots" role="group" aria-label="Choose a chapter">
+          <% [1, 2, 3, 4].forEach(function (n) { %><button type="button" class="context-dot<%= n === 1 ? ' is-active' : '' %>" data-context-to="<%= n - 1 %>" aria-label="Chapter <%= n %>: <%= page['slide' + n + '_label'] %>"<%- n === 1 ? ' aria-current="step"' : '' %>></button>
+          <% }) %>
+        </div>
+        <button type="button" class="btn btn-accent context-next" data-context-next>Next</button>
+      </div>
+      <p class="context-source small muted"><%= page.glance_source %></p>
+      <p class="visually-hidden" data-context-status aria-live="polite">Chapter 1 of 4</p>
+    </div>
+  </div>
+</section>
 
 <section class="section" aria-labelledby="founders-h"><div class="container">
-  <div class="feature-row<%= lowData ? ' no-photo' : '' %>">
-    <% if (!lowData) { %><div class="feature-photo"><%- include('../partials/photo', { name: 'founders-village', sizes: '(min-width: 900px) 45vw, 100vw' }) %></div><% } %>
+  <% var fp = PHOTOS[page.founders_photo] && !lowData ? page.founders_photo : null; %>
+  <div class="feature-row<%= fp ? '' : ' no-photo' %>">
+    <% if (fp) { %><div class="feature-photo"><%- include('../partials/photo', { name: fp, sizes: '(min-width: 900px) 45vw, 100vw', focus: page.founders_photo_focus }) %></div><% } %>
     <div class="feature-text prose">
-      <p class="eyebrow">Where it started</p>
-      <h2 id="founders-h">Our founders</h2>
-      <% contentHelpers.paragraphs(page.founders).forEach(function (p) { %><p><%= p %></p><% }) %>
+      <p class="eyebrow"><%= page.founders_eyebrow %></p>
+      <h2 id="founders-h"><%= page.founders_title %></h2>
+      <%- H.paras(page.founders) %>
     </div>
   </div>
 </div></section>
 
 <section class="section band-white" aria-labelledby="lead-h"><div class="container">
-  <div class="two-col-public">
-    <div class="prose">
-      <h2 id="lead-h">Board and leadership</h2>
-      <% contentHelpers.paragraphs(page.leadership).forEach(function (p) { %><p><%= p %></p><% }) %>
-    </div>
-    <div>
-      <h2 class="h3">Current partners</h2>
-      <ul class="ruled-list"><% contentHelpers.lines(page.partners).forEach(function (p) { %><li><%= p %></li><% }) %></ul>
-    </div>
+  <div class="prose leadership-text">
+    <h2 id="lead-h"><%= page.leadership_title %></h2>
+    <%- H.paras(page.leadership) %>
   </div>
-  <% if (!lowData) { %>
+  <% if (!lowData && PHOTOS[page.team_photo]) { %>
   <figure class="wide-figure">
-    <%- include('../partials/photo', { name: 'office-team', sizes: '(min-width: 1140px) 1120px, 100vw' }) %>
-    <figcaption>Our local team in the Honiara office, with visiting volunteers.</figcaption>
+    <%- include('../partials/photo', { name: page.team_photo, sizes: '(min-width: 1140px) 1120px, 100vw', focus: page.team_photo_focus }) %>
+    <% if (page.team_caption) { %><figcaption><%= page.team_caption %></figcaption><% } %>
   </figure>
   <% } %>
 </div></section>
-<%- include('../partials/public-bottom') %>
+<%- include('../partials/public-bottom', { scripts: ['solomon-context'] }) %>

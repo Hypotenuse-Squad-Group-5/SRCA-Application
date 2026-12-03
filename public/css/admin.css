@@ -206,3 +206,168 @@ td.num, th.num { text-align: right; }
 a.kpi:hover { box-shadow: 0 0 0 2px var(--c-lagoon-tint); }
 .kpi-num { font-family: var(--f-head); font-weight: 600; }
 .admin .metric-num { font-family: var(--f-head); }
+
+/* Users page: Edit details / Delete (update 9) */
+.user-edit { margin-top: var(--s-2); }
+.user-edit summary { cursor: pointer; color: var(--c-lagoon); min-height: 24px; }
+.user-edit form { margin-top: var(--s-2); max-width: 22rem; }
+.user-edit .field { margin-bottom: var(--s-2); }
+.user-delete { margin-top: var(--s-3); padding-top: var(--s-2); border-top: 1px solid var(--c-line); }
+
+/* ---- update 10: page fits the screen, collapsible menu on phones ---- */
+/* A grid column of "1fr" grows to fit its widest table; minmax(0, 1fr) keeps
+   the page at screen width and lets wide tables scroll inside their box. */
+.admin-shell { grid-template-columns: 240px minmax(0, 1fr); }
+.admin-main { min-width: 0; }
+.admin-side .nav-here { display: none; }
+.nav-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 var(--s-3); border: 1px solid rgba(255,255,255,.6); background: transparent; color: #fff; font: inherit; font-weight: 700; cursor: pointer; border-radius: 2px; }
+.nav-toggle[hidden] { display: none; }
+.nav-toggle:focus-visible { outline: 3px solid var(--c-sunset); outline-offset: 2px; }
+.admin-menu { display: flex; flex-direction: column; gap: var(--s-5); flex: 1; }
+.admin-menu[hidden] { display: none; }
+@media (max-width: 980px) {
+  .admin-shell { grid-template-columns: minmax(0, 1fr); }
+  .admin-side { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--s-2) var(--s-3); padding: var(--s-3) var(--s-4); }
+  .admin-side .brand-name { font-size: 1rem; }
+  .admin-side .nav-here { display: block; color: #e9eef6; font-weight: 600; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .admin-menu { grid-column: 1 / -1; gap: var(--s-3); padding-top: var(--s-2); }
+  .admin-side nav ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .admin-main { padding: var(--s-4) var(--s-3); }
+}
+/* Tables: on phones each row becomes a small stacked card (labels are copied
+   from the column headings by admin-shell.js). Without JS they scroll in their box. */
+@media (max-width: 700px) {
+  table.stacked thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  table.stacked, table.stacked tbody, table.stacked tr, table.stacked td { display: block; width: 100%; }
+  table.stacked tr { border-bottom: 2px solid var(--c-line); padding: var(--s-2) 0; }
+  table.stacked td { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: var(--s-2); border: 0; padding: 4px var(--s-3); overflow-wrap: anywhere; }
+  table.stacked td::before { content: attr(data-label); font-weight: 700; font-size: .85rem; color: var(--c-muted, #555); }
+  table.stacked td[data-label=""]::before, table.stacked td.check-col::before { content: none; }
+  table.stacked td[data-label=""], table.stacked td.check-col { grid-template-columns: minmax(0, 1fr); }
+  .tabs { flex-wrap: wrap; }
+  .page-head, .row-between { flex-wrap: wrap; gap: var(--s-2); }
+}
+/* Field entries bulk bar (update 10): an action picker, plus the one extra
+   box that action needs (reason / note / confirm). */
+.bulk-bar-entries .bulk-choose { margin: 0; }
+.bulk-bar-entries .bulk-extra, .bulk-bar-entries .bulk-help { flex: 1 1 100%; margin: 0; }
+.bulk-bar-entries .bulk-extra[hidden], .bulk-bar-entries .bulk-help[hidden] { display: none; }
+.bulk-bar-entries fieldset { margin: 0 0 var(--s-2); }
+@media (max-width: 980px) { .bulk-bar { position: static; } }
+.consent-col { display: grid; gap: var(--s-4); align-content: start; min-width: 0; }
+.consent-col > * + * { margin-top: 0; }
+.withdraw-box > summary { list-style: none; }
+.withdraw-box form { margin-top: var(--s-3); }
+.withdraw-box > summary::-webkit-details-marker { display: none; }
+/* Users (update 10): an inactive account is greyed out, but the Active box
+   and Save (in the Role & access cell) stay full strength so it's obvious how
+   to turn it back on. Resets ask "Yes, reset" before doing anything. */
+tr.row-inactive > td:not(:nth-child(3)) { opacity: .55; }
+tr.row-inactive > td:last-child { opacity: 1; }
+.reset-confirm > summary { list-style: none; cursor: pointer; display: inline-flex; }
+.reset-confirm > summary::-webkit-details-marker { display: none; }
+.reset-confirm[open] > summary { font-weight: 800; }
+.reset-box { border-left: 3px solid var(--c-bad, #a4262c); padding: var(--s-2) var(--s-3); margin: var(--s-1) 0 var(--s-2); background: #fff; }
+
+/* ---- update 11: Content editor, Review & publish ---- */
+.content-layout { display: grid; gap: var(--s-4); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 1100px) { .content-layout { grid-template-columns: 220px minmax(0, 1fr); } .content-toc { position: sticky; top: var(--s-4); } }
+.content-toc ol { margin: 0; padding-left: 1.2rem; display: grid; gap: 4px; font-size: .92rem; }
+.content-form { display: grid; gap: var(--s-3); min-width: 0; }
+.content-form > * + * { margin-top: 0; }
+.content-section > summary { cursor: pointer; list-style: none; }
+.content-section > summary::-webkit-details-marker { display: none; }
+.content-section > summary h2 { display: inline; margin: 0; }
+.content-section > summary::before { content: "▸ "; color: var(--c-muted); }
+.content-section[open] > summary::before { content: "▾ "; }
+.content-section[open] > summary { margin-bottom: var(--s-3); }
+.content-field.is-changed { border-left: 4px solid var(--c-sunset); padding-left: var(--s-3); }
+.content-field textarea { width: 100%; }
+.live-value pre { white-space: pre-wrap; font: inherit; background: var(--c-sand, #f4efe2); padding: var(--s-2) var(--s-3); margin: 4px 0 0; }
+.photo-pick-preview { display: block; width: 240px; height: 180px; object-fit: cover; margin-bottom: var(--s-2); }
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s-2); margin-top: var(--s-2); max-height: 520px; overflow-y: auto; padding: 2px; }
+.photo-choice { position: relative; display: grid; gap: 4px; padding: 6px; border: 2px solid var(--c-line); background: #fff; cursor: pointer; font-size: .78rem; line-height: 1.3; }
+.photo-choice img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.photo-choice input { position: absolute; top: 10px; left: 10px; width: 20px; height: 20px; }
+.photo-choice:has(input:checked) { border-color: var(--c-lagoon); box-shadow: 0 0 0 2px var(--c-lagoon); }
+.photo-choice:focus-within { outline: 3px solid var(--c-focus, #f2b705); outline-offset: 2px; }
+.photo-none { place-items: center; min-height: 120px; text-align: center; padding-top: 34px; }
+.content-actions { position: sticky; bottom: 0; z-index: 2; }
+.discard-confirm { display: inline-block; }
+.discard-confirm > summary { list-style: none; }
+.discard-confirm > summary::-webkit-details-marker { display: none; }
+.review-page .review-pick { font-size: 1.05rem; }
+.diff-list { margin: var(--s-3) 0 0; }
+.diff-list > div { padding: var(--s-3) 0; border-top: 1px solid var(--c-line); }
+.diff-list dt { font-weight: 700; margin-bottom: 4px; }
+.diff-list dd { margin: 0; }
+.diff-text { line-height: 1.6; overflow-wrap: anywhere; }
+ins { background: #d8f0dc; color: #0b4a1e; text-decoration: none; box-shadow: inset 0 -2px 0 #1f6b3a; }
+del { background: #fbe0e0; color: #7a1717; text-decoration: line-through; }
+.photo-swap { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
+.photo-swap img, .diff-list img { object-fit: cover; }
+img.was { opacity: .6; outline: 3px solid #c0392b; }
+
+/* ---- update 12: a dropdown never looks like a button --------------------
+   Dropdowns ("Withdraw this story…", "Reject…", "Reset password…") are a
+   white bar with an arrow that turns when open. The button that actually
+   does it is solid (red when it can't easily be undone), inside. */
+.toggle-summary { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); list-style: none; cursor: pointer;
+  min-height: 44px; padding: 0 var(--s-3); border: 1px solid var(--c-line); border-radius: 2px; background: #fff; color: var(--c-navy-ink); font-weight: 700; }
+.toggle-summary::-webkit-details-marker { display: none; }
+.toggle-summary::after { content: ""; width: 9px; height: 9px; flex: none; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translate(-2px, -2px); transition: transform .15s ease; }
+details[open] > .toggle-summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
+.toggle-summary:hover { background: var(--c-lagoon-tint, #eaf1f9); }
+.toggle-summary:focus-visible { outline: 3px solid var(--c-focus, #f2b705); outline-offset: 2px; }
+.toggle-summary > span:first-child { flex: 1; }
+.toggle-hint { font-size: .78rem; font-weight: 600; color: var(--c-muted); text-transform: uppercase; letter-spacing: .05em; }
+details[open] > .toggle-summary .toggle-hint { visibility: hidden; }
+.toggle-danger { color: var(--c-bad); border-color: rgba(164, 38, 44, .45); }
+.toggle-danger:hover { background: var(--c-bad-tint, #fbe9ea); }
+.toggle-sm { min-height: 36px; font-size: .9rem; font-weight: 600; }
+details[open] > .toggle-summary { border-bottom-style: dashed; margin-bottom: var(--s-2); }
+.review-box .decide > summary.toggle-summary { justify-content: space-between; }
+@media (prefers-reduced-motion: reduce) { .toggle-summary::after { transition: none; } }
+.btn-danger-solid { background: var(--c-bad); color: #fff; border-color: var(--c-bad); }
+.btn-danger-solid:hover { background: #7e1d22; color: #fff; }
+.btn-danger-solid[disabled] { background: var(--c-bad); color: #fff; }
+/* Users: edit panel under the row (update 12) */
+tr[hidden] { display: none !important; }
+.link-btn { all: unset; cursor: pointer; color: var(--c-lagoon); text-decoration: underline; text-underline-offset: 2px; font-weight: 600; }
+.link-btn:focus-visible { outline: 3px solid var(--c-focus, #f2b705); outline-offset: 2px; }
+.user-edit-toggle { display: inline-block; margin-top: 4px; }
+.user-edit-toggle[aria-expanded="true"] { font-weight: 800; }
+.user-edit-row > td { background: var(--c-lagoon-tint); border-top: 0; }
+.user-edit-panel { display: grid; gap: var(--s-3) var(--s-5); grid-template-columns: minmax(0, 1fr); padding: var(--s-2) 0; }
+.user-edit-panel h3 { margin: 0; }
+.user-edit-form { display: grid; gap: var(--s-2) var(--s-4); grid-template-columns: minmax(0, 1fr); }
+.user-edit-form .field { margin: 0; }
+.user-edit-actions { display: flex; gap: var(--s-2); align-items: end; }
+@media (min-width: 700px) { .user-edit-form { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) {
+  .user-edit-panel { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); align-items: start; }
+  .user-edit-panel h3 { grid-column: 1 / -1; }
+  .user-edit-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.user-edit-panel .user-delete { margin: 0; padding: var(--s-3); border: 1px solid rgba(164, 38, 44, .3); background: #fff; display: grid; gap: var(--s-2); }
+.user-edit-panel .user-delete p { margin: 0; }
+.reset-confirm { display: block; margin-bottom: 6px; }
+.reset-confirm > summary.toggle-summary { display: flex; }
+.discard-confirm > summary.toggle-summary { display: flex; }
+/* Focus point picker (update 12) */
+.focus-picker { display: grid; gap: var(--s-3); grid-template-columns: minmax(0, 1fr); margin-bottom: var(--s-2); }
+.focus-picker[hidden] { display: none; }
+@media (min-width: 900px) { .focus-picker { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; } }
+.focus-stage { position: relative; line-height: 0; background: #222; }
+.focus-stage img { width: 100%; height: auto; max-height: 420px; object-fit: contain; cursor: crosshair; display: block; }
+.focus-dot { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px #000, 0 2px 8px rgba(0,0,0,.5); pointer-events: none; background: rgba(242, 183, 5, .5); }
+.focus-dot.is-auto { border-style: dashed; background: transparent; }
+.focus-inputs { display: flex; gap: var(--s-3); flex-wrap: wrap; margin: var(--s-2) 0; }
+.focus-inputs label { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+.focus-inputs input { width: 5rem; }
+.focus-previews { display: flex; gap: var(--s-2); align-items: flex-end; }
+.focus-previews span { display: block; background: #222; overflow: hidden; }
+.focus-previews img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fp-wide { width: 160px; height: 68px; } .fp-tall { width: 64px; height: 96px; } .fp-square { width: 80px; height: 80px; }
+.focus-stage { display: inline-block; justify-self: start; max-width: 100%; }
+.focus-stage img { width: auto; height: auto; max-width: 100%; max-height: 420px; object-fit: fill; }

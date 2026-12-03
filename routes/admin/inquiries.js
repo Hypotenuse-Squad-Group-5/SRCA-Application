@@ -72,7 +72,7 @@ async function listInquiries(q, me) {
 }
 
 const lookups = async () => ({
-  pillars: await db.many('SELECT pillar_id, short_name FROM pillars WHERE is_active ORDER BY sort_order'),
+  pillars: await db.many('SELECT pillar_id, short_name, slug FROM pillars WHERE is_active ORDER BY sort_order'),
   staff: await db.many("SELECT user_id, full_name, role FROM staff_users WHERE is_active AND role <> 'field' ORDER BY full_name"),
 });
 

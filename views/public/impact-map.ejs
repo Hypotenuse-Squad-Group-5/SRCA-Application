@@ -1,29 +1,15 @@
 <%- include('../partials/public-top', { title, leaflet: true }) %>
 <section class="page-hero impact-map-hero"><div class="container">
-  <p class="eyebrow">Our work across the islands</p>
-  <h1>Impact Map</h1>
-  <p class="lead">Explore the projects and local businesses helping families rise. Every update comes from a field report reviewed and approved by our team.</p>
+  <p class="eyebrow"><%= page.eyebrow %></p>
+  <h1><%= page.hero_title %></h1>
+  <%- contentHelpers.paras(page.hero_lead, 'lead') %>
 </div></section>
 
 <section class="section-sm"><div class="container">
-  <div class="map-filter-heading">
-    <div>
-      <h2>Explore by area of work</h2>
-      <p class="small muted">Choose a category to focus the map and project list.</p>
-    </div>
-    <span id="map-count" class="map-count"><%= pins.length %> locations</span>
-  </div>
-  <div class="map-filter-tabs" id="map-filter-tabs" role="group" aria-label="Filter projects by area">
-    <button type="button" class="map-filter-tab is-active" data-filter="all" aria-pressed="true">All work</button>
-    <% pillars.forEach(function (p) { %>
-      <button type="button" class="map-filter-tab filter-<%= p.slug %>" data-filter="<%= p.slug %>" aria-pressed="false"><%= p.name %></button>
-    <% }) %>
-  </div>
-
   <div class="impact-map-layout">
     <section class="map-panel" aria-label="Interactive map of the Solomon Islands">
       <div class="map-panel-heading">
-        <div><span class="eyebrow">Explore the islands</span><h2>Where impact is happening</h2></div>
+        <div><span class="eyebrow"><%= page.panel_eyebrow %></span><h2><%= page.panel_title %></h2></div>
         <span class="map-hint">Drag to move · + / − to zoom</span>
       </div>
       <div id="impact-map" class="leaflet-map" role="application" aria-label="Interactive map. Select a project marker to view its details."></div>
@@ -32,30 +18,40 @@
     <aside class="project-detail card" id="project-detail" aria-live="polite" aria-label="Selected project details">
       <div class="detail-empty">
         <span class="detail-spark" aria-hidden="true">✳</span>
-        <p class="eyebrow">A closer look</p>
-        <h2>Stories from the field</h2>
-        <p>Select a marker on the map or a project below to see photos and the latest approved update from that community.</p>
+        <p class="eyebrow"><%= page.detail_eyebrow %></p>
+        <h2><%= page.detail_title %></h2>
+        <%- contentHelpers.paras(page.detail_text) %>
       </div>
     </aside>
   </div>
 
   <section class="map-projects-section" aria-labelledby="map-projects-title">
     <div class="map-filter-heading">
-      <div><p class="eyebrow">Across the Solomon Islands</p><h2 id="map-projects-title">Projects &amp; local businesses</h2></div>
+      <div><p class="eyebrow"><%= page.list_eyebrow %></p><h2 id="map-projects-title"><%= page.list_title %></h2>
+        <p class="small muted map-list-hint"><%= page.list_hint %></p></div>
+      <span id="map-count" class="map-count" aria-live="polite"><%= pins.length %> locations</span>
     </div>
-    <div id="map-projects" class="map-project-grid">
-      <% pins.forEach(function (p) { %>
-        <article class="map-project-card" data-project-id="<%= p.id %>" data-pillar="<%= p.pillar_slug %>">
-          <% if (p.photo_id && !lowData) { %><img class="map-card-photo" src="/media/photo/<%= p.photo_id %>" alt="Approved project photo from <%= p.label %>" loading="lazy"><% } %>
-          <div class="map-project-card-body">
-            <p class="eyebrow"><span class="legend-pin pin-<%= p.pillar_slug %>" aria-hidden="true"></span><%= p.pillar_name %><%= p.kind === 'business' ? ' · Local business' : ' · Project' %></p>
-            <h3><%= p.label %></h3>
-            <p class="small muted"><%= p.place_name %></p>
-            <p><%= p.summary %></p>
-            <% if (p.kind === 'business') { %><p><a class="text-link" href="/our-businesses/<%= p.id %>">Business profile<span class="visually-hidden">: <%= p.label %></span> →</a></p><% } %>
-            <button class="btn btn-secondary btn-sm" type="button" data-select-project="<%= p.id %>">Explore this location</button>
-          </div>
-        </article>
+    <%# Without JavaScript every place shows; with it, each column shows 3 and "Show all" opens the rest. %>
+    <div id="map-projects" class="map-project-grid map-columns" data-pillars="<%= JSON.stringify(pillars.map(function (p) { return { slug: p.slug, name: p.name }; })) %>">
+      <% pillars.forEach(function (pl) { var list = pins.filter(function (p) { return p.pillar_slug === pl.slug; }); if (!list.length) return; %>
+      <section class="map-column col-<%= pl.slug %>">
+        <h3 class="map-column-head"><span class="legend-pin pin-<%= pl.slug %>" aria-hidden="true"></span><%= pl.name %> <span class="map-column-count">(<%= list.length %>)</span></h3>
+        <div class="map-column-cards">
+        <% list.forEach(function (p) { %>
+          <article class="map-project-card" data-project-id="<%= p.id %>" data-pillar="<%= p.pillar_slug %>">
+            <% if (p.photo_id && !lowData) { %><img class="map-card-photo" src="/media/photo/<%= p.photo_id %>" alt="Approved project photo from <%= p.label %>" loading="lazy"><% } %>
+            <div class="map-project-card-body">
+              <p class="eyebrow"><%= p.kind === 'business' ? 'Local business' : 'Project' %></p>
+              <h4 class="map-card-title"><%= p.label %></h4>
+              <p class="small muted"><%= p.place_name %></p>
+              <p><%= p.summary %></p>
+              <% if (p.kind === 'business') { %><p><a class="text-link" href="/our-businesses/<%= p.id %>">Business profile<span class="visually-hidden">: <%= p.label %></span> →</a></p><% } %>
+              <button class="btn btn-secondary btn-sm" type="button" data-select-project="<%= p.id %>">Explore this location</button>
+            </div>
+          </article>
+        <% }) %>
+        </div>
+      </section>
       <% }) %>
     </div>
   </section>
