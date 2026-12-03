@@ -4,7 +4,7 @@
   <h1><%= inq.full_name %></h1>
   <div class="row">
     <% if (inq.overdue) { %><span class="badge badge-bad"><span aria-hidden="true">!</span> Overdue — <%= inq.age %> business days, no reply</span><% } %>
-    <% if (inq.triage_is_spam) { %><span class="badge badge-warn"><span aria-hidden="true">⚑</span> Marked as spam</span><% } %>
+    <% if (inq.triage_is_spam) { %><span class="badge badge-warn"><span aria-hidden="true">⚑</span> <%= inq.triage_by_staff ? 'Spam (confirmed by staff)' : 'Possible spam · needs review' %></span><% } %>
   </div>
 </div>
 
@@ -42,10 +42,11 @@
     <!-- AI draft reply: staff edit it and send it themselves. Nothing sends automatically. -->
     <section class="card ai-panel" aria-labelledby="draft-h">
       <h2 id="draft-h"><span aria-hidden="true">✦</span> Draft reply</h2>
+      <% var revisionEdit = typeof revisionState !== 'undefined' && revisionState ? revisionState : {}; %>
       <p class="small muted">AI reply generations used: <%= inq.ai_reply_generation_count %> of 3. You can edit the reply at any time.</p>
       <% if (!aiAvailable) { %>
         <div class="alert alert-warn" role="status"><strong>AI unavailable.</strong> You can still edit the reply below or write one yourself.</div>
-      <% } else if (inq.triage_is_spam) { %>
+      <% } else if (inq.triage_is_spam && inq.triage_by_staff) { %>
         <p class="muted">No draft for messages marked as spam.</p>
       <% } else if (!draft && inq.ai_reply_generation_count >= 3) { %>
         <p class="muted">The AI generation limit has been reached. You can write a reply below.</p>
@@ -62,10 +63,26 @@
           <button class="btn btn-sm" type="submit">Mark as responded</button>
         </div>
         <% } %>
+        <% if (can.edit(user) && aiAvailable && !(inq.triage_is_spam && inq.triage_by_staff) && inq.ai_reply_generation_count < 3) { %>
+        <fieldset class="field"><legend>Review what AI receives</legend>
+          <p class="hint">Raw messages and organization/program details are withheld. Write a separate summary without beneficiary names, contact details, health information, precise locations or other identifying details. Mention organizational context here only if safe.</p>
+          <label for="ai-safe-summary">Safe inquiry summary (optional)</label>
+          <textarea id="ai-safe-summary" name="ai_safe_summary" maxlength="2000" rows="3"><%= typeof aiSafeSummary !== 'undefined' ? aiSafeSummary : '' %></textarea>
+          <label class="check"><input type="checkbox" name="ai_privacy_review" value="yes"><span>I reviewed this summary, the current draft, and revision instructions. They contain no beneficiary personal information or identifying contact details and are suitable to send to Gemini.</span></label>
+        </fieldset>
+        <fieldset class="field"><legend>Revise with AI</legend>
+          <label for="revision-style">Revision option</label>
+          <select id="revision-style" name="revision_style">
+            <option value="">General revision</option><option value="shorter" <%= revisionEdit.style === 'shorter' ? 'selected' : '' %>>Make it shorter</option>
+            <option value="more_formal" <%= revisionEdit.style === 'more_formal' ? 'selected' : '' %>>Make it more formal</option><option value="ask_timeline" <%= revisionEdit.style === 'ask_timeline' ? 'selected' : '' %>>Ask about their timeline</option>
+          </select>
+          <label for="revision-request">What should change? (optional)</label>
+          <textarea id="revision-request" name="revision_request" maxlength="1000" rows="2" placeholder="For example: ask which education project interests them."><%= revisionEdit.request || '' %></textarea>
+          <p class="hint">After the privacy review above, uses the draft and instructions you reviewed. Each revision uses one of the three AI attempts. Nothing is sent.</p>
+          <button class="btn btn-ghost btn-sm" type="submit" formaction="/admin/inquiries/<%= inq.inquiry_id %>/regenerate">Revise draft with AI</button>
+        </fieldset>
+        <% } %>
       </form>
-      <% if (can.edit(user) && aiAvailable && !inq.triage_is_spam && inq.ai_reply_generation_count < 3) { %>
-      <form method="post" action="/admin/inquiries/<%= inq.inquiry_id %>/regenerate" class="inline-form"><%- include('../partials/csrf') %><button class="btn btn-ghost btn-sm" type="submit">New AI draft</button></form>
-      <% } %>
     </section>
 
     <section class="card" aria-labelledby="notes-h">
@@ -120,6 +137,19 @@
         <div class="alert alert-warn" role="status"><strong>AI unavailable.</strong> Showing the last saved triage. You can still set it by hand.</div>
       <% } %>
       <p class="small muted"><%= inq.triage_by_staff ? 'Changed by staff.' : 'Suggested by AI. Change anything that looks wrong.' %></p>
+      <p class="hint">Automatic triage uses structured choices only. Raw message, organization, role and university text stay local. Missing context can make suggestions less specific.</p>
+      <% if (can.edit(user) && !inq.triage_by_staff) { %>
+      <details><summary>Refresh AI triage with a reviewed summary</summary>
+        <form method="post" action="/admin/inquiries/<%= inq.inquiry_id %>/retriage">
+          <%- include('../partials/csrf') %>
+          <label for="triage-safe-summary">Safe summary for AI</label>
+          <textarea id="triage-safe-summary" name="ai_safe_summary" maxlength="2000" rows="3"><%= typeof aiSafeSummary !== 'undefined' ? aiSafeSummary : '' %></textarea>
+          <p class="hint">Do not copy the raw message. Remove beneficiary names, contact details, health information, precise locations and indirect identifying details.</p>
+          <label class="check"><input type="checkbox" name="ai_privacy_review" value="yes" required><span>I reviewed this summary. It contains no beneficiary personal information or identifying contact details and is suitable to send to Gemini.</span></label>
+          <button class="btn btn-secondary btn-sm" type="submit">Refresh AI suggestions</button>
+        </form>
+      </details>
+      <% } %>
       <% if (inq.suggested_owner_name && !inq.owner_id && can.edit(user)) { %>
         <form method="post" action="/admin/inquiries/<%= inq.inquiry_id %>/accept-owner" class="suggest">
           <%- include('../partials/csrf') %>
@@ -136,8 +166,8 @@
           <% pillars.forEach(function (p) { %><option value="<%= p.pillar_id %>" <%= inq.triage_pillar_id === p.pillar_id ? 'selected' : '' %>><%= p.short_name %></option><% }) %></select></div>
         <div class="field"><label for="t-value">Likely value</label><select id="t-value" name="triage_value" <%= dis %>>
           <% ['high','medium','low'].forEach(function (v) { %><option value="<%= v %>" <%= inq.triage_value === v ? 'selected' : '' %>><%= v[0].toUpperCase() + v.slice(1) %></option><% }) %></select></div>
-        <div class="field"><label for="t-spam">Spam?</label><select id="t-spam" name="triage_is_spam" <%= dis %>>
-          <option value="no" <%= !inq.triage_is_spam ? 'selected' : '' %>>Not spam</option><option value="yes" <%= inq.triage_is_spam ? 'selected' : '' %>>Spam</option></select></div>
+        <div class="field"><label for="t-spam">Staff spam decision</label><p class="hint">AI flags remain visible until staff confirm spam. Choose “Confirm as spam” and save, or use the bulk “Mark as spam” action.</p><select id="t-spam" name="triage_is_spam" <%= dis %>>
+          <option value="no" <%= !(inq.triage_is_spam && inq.triage_by_staff) ? 'selected' : '' %>>Not spam</option><option value="yes" <%= inq.triage_is_spam && inq.triage_by_staff ? 'selected' : '' %>>Confirm as spam</option></select></div>
         <% if (can.edit(user)) { %><button class="btn btn-sm" type="submit">Save triage</button><% } %>
       </form>
       <% if (overrides.length) { %>

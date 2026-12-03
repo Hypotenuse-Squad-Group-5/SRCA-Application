@@ -5,7 +5,8 @@ through Friday, using the Pacific/Guadalcanal timezone.
 
 An inquiry qualifies only when:
 - It has no first_response_at timestamp.
-- It is not closed or marked as spam.
+- It is not closed or confirmed as spam by staff. An AI spam suggestion alone
+  does not stop reminders.
 - It has an active assigned admin/editor.
 - More than five business days have elapsed (weekends excluded).
 

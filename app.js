@@ -64,6 +64,9 @@ app.use(helmet({
 // the middleware skips them automatically.
 app.use(compression());
 
+// Bounded donor reports can exceed 200 KB after URL encoding. Other forms
+// retain their smaller limit; the donor route enforces a 60,000-character cap.
+app.use('/admin/ai-update', express.urlencoded({ extended: false, limit: '1mb' }));
 app.use(express.urlencoded({ extended: false, limit: '200kb' }));
 app.use(express.json({ limit: '1mb' }));
 // Express 5 leaves req.body undefined when a POST has no body at all (bots,

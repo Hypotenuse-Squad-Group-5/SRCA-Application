@@ -2,6 +2,6 @@
 <%# Wording: Admin → Content → this page. %>
 <%- include('../partials/page-hero', { title: page.hero_title, lead: page.hero_lead }) %>
 <section class="section"><div class="container narrow prose">
-<%- contentHelpers.blocks(page.body) %>
+<%- contentHelpers.blocks(aiPrivacyPolicy(page.body)) %>
 </div></section>
 <%- include('../partials/public-bottom') %>
