@@ -1,43 +1,55 @@
 </main>
 <footer class="site-footer">
-  <div class="container footer-grid">
-    <div>
+  <div class="container footer-grid footer-grid-refresh">
+    <div class="footer-brand-column">
       <a class="brand footer-brand" href="/" aria-label="Solomon Rise & Care home"><img src="/img/logo-480.png" alt="Solomon Rise & Care Association" width="480" height="96"></a>
       <p class="tagline">Rising Together, Caring Forever.</p>
-      <p class="small"><%= footer.legal %></p>
+      <p class="small footer-legal"><%= footer.legal %></p>
     </div>
-    <div>
-      <h2 class="footer-h">Talk to a person</h2>
+
+    <nav class="footer-nav-group" aria-label="Explore">
+      <h2 class="footer-h">Explore</h2>
+      <ul class="footer-links">
+        <li><a href="/about">Our story</a></li>
+        <li><a href="/our-work">Our work</a></li>
+        <li><a href="/our-businesses">Our businesses</a></li>
+        <li><a href="/impact-map">Impact map</a></li>
+      </ul>
+    </nav>
+
+    <div class="footer-connect">
+      <h2 class="footer-h">Get involved</h2>
+      <p class="small">Interested in supporting families and communities in the Solomon Islands?</p>
+      <a class="btn btn-accent btn-sm" href="/get-involved">Explore ways to help</a>
+      <h3 class="footer-subhead">Talk to a person</h3>
       <% footer.people.slice(0, 1).forEach(function (p) { %>
         <p class="small"><strong><%= p.name || p.role %></strong><% if (p.name && p.role) { %><br><%= p.role %><% } %>
           <% if (p.phone) { %><br><a href="tel:<%= p.tel %>"><%= p.phone %></a><% } %><% if (p.email) { %><br><a href="mailto:<%= p.email %>"><%= p.email %></a><% } %></p>
       <% }) %>
-      <p class="small"><a href="/contact">All contact options</a></p>
-    </div>
-    <div>
-      <h2 class="footer-h">More</h2>
-      <ul class="footer-links small">
-        <li><a href="/privacy">Privacy policy</a></li>
-        <li><a href="/accessibility">Accessibility statement</a></li>
-        <li><a href="/report-issue">Report an issue</a></li>
-        <li><a href="/privacy/remove">Remove a photo or story</a></li>
-        <li><a href="/accountability">Accountability</a></li>
-        <li><a href="/get-involved">Get Involved</a></li>
-      </ul>
-      <form method="post" action="/preferences/low-data" class="lowdata-form">
-        <%- include('csrf') %>
-        <input type="hidden" name="back" value="<%= path %>">
-        <input type="hidden" name="lowdata" value="<%= lowData ? '0' : '1' %>">
-        <button type="submit" class="btn btn-secondary btn-sm" aria-pressed="<%= lowData ? 'true' : 'false' %>">
-          Low-data mode: <%= lowData ? 'On' : 'Off' %>
-        </button>
-        <span class="small">Hides photos and fonts to save data.</span>
-      </form>
+      <a class="small" href="/contact">All contact options</a>
     </div>
   </div>
-  <div class="container footer-base small">
-    <span><%= footer.office %></span>
-    <span class="staff-links"><a href="/field/login" class="staff-link">Field login</a> · <a href="/login" class="staff-link">Admin login</a></span>
+
+  <div class="container footer-base footer-base-refresh">
+    <nav class="footer-utility" aria-label="Policies and help">
+      <a href="/accountability">Accountability</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/accessibility">Accessibility</a>
+      <a href="/report-issue">Report an issue</a>
+      <a href="/privacy/remove">Photo or story removal</a>
+    </nav>
+    <form method="post" action="/preferences/low-data" class="lowdata-form">
+      <%- include('csrf') %>
+      <input type="hidden" name="back" value="<%= path %>">
+      <input type="hidden" name="lowdata" value="<%= lowData ? '0' : '1' %>">
+      <button type="submit" class="btn btn-secondary btn-sm" aria-pressed="<%= lowData ? 'true' : 'false' %>">
+        Low-data mode: <%= lowData ? 'On' : 'Off' %>
+      </button>
+    </form>
+    <div class="footer-office-row">
+      <span><%= footer.office %></span>
+      <span class="staff-links"><a href="/field/login" class="staff-link">Field login</a> · <a href="/login" class="staff-link">Admin login</a></span>
+    </div>
   </div>
 </footer>
 <% (typeof scripts !== 'undefined' ? scripts : []).forEach(function (s) { %><script src="/js/<%= s %>.js"></script>
