@@ -14,7 +14,7 @@
     'My entries': 'Olketa ripot bilong mi',
     'Account': 'Akaon',
     'Field app': 'Field app',
-    'Hi ': 'Halo ',
+    'Hi': 'Halo',
     'Sync': 'Upload',
     'Loading…': 'Wet lelebet…',
     'Upload now': 'Upload distaem',
@@ -145,8 +145,11 @@
 
   function translateNode(node, lang) {
     if (node.nodeType === Node.TEXT_NODE) {
-      if (node.__fieldOriginal === undefined) node.__fieldOriginal = node.nodeValue;
+      if (node.__fieldOriginal === undefined || (node.__fieldLastTranslation !== undefined && node.nodeValue !== node.__fieldLastTranslation)) {
+        node.__fieldOriginal = node.nodeValue;
+      }
       const next = translateValue(node.__fieldOriginal, lang);
+      node.__fieldLastTranslation = next;
       if (node.nodeValue !== next) node.nodeValue = next;
       return;
     }
