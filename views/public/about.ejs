@@ -95,11 +95,17 @@
     <h2 id="lead-h"><%= page.leadership_title %></h2>
     <%- H.paras(page.leadership) %>
   </div>
+  <p class="leadership-profiles-note">The people who guide SR&C’s work.</p>
   <div class="leadership-profile-grid">
-    <% [1, 2, 3].forEach(function () { %>
+    <% [1, 2, 3].forEach(function (n) { %>
       <article class="leadership-profile-card">
-        <div class="leadership-profile-mark" role="img" aria-label="Profile photo placeholder">?</div>
-        <p class="leadership-profile-status">Profile template · awaiting confirmation</p>
+        <div class="leadership-profile-mark" aria-hidden="true"><%= (page['profile' + n + '_name'] || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase() %></div>
+        <div class="leadership-profile-copy">
+          <p class="leadership-profile-status">Sample profile · pending SR&C confirmation</p>
+          <h3><%= page['profile' + n + '_name'] %></h3>
+          <p class="leadership-profile-role"><%= page['profile' + n + '_role'] %></p>
+          <p><%= page['profile' + n + '_bio'] %></p>
+        </div>
       </article>
     <% }) %>
   </div>
