@@ -146,7 +146,7 @@ Acceptance test (from the brief): 10 entries with photos in airplane mode → re
 
 **Results (decision 4).** The `public_results` view in `01_schema.sql` calculates every public number from approved entries, with an "as of" date. Nothing is typed in.
 
-**AI.** `lib/ai.js` has a built-in **mock** (no API key needed). `AI_MODE=off` simulates the service being down, which shows the "AI unavailable" states. To use a real model later, replace the three functions; the return shapes stay the same. A person approves every AI output, and no beneficiary data or photos are sent to AI.
+**AI.** Set `AI_MODE=mock` for sample output, `off` to disable AI, or `gemini` to use Gemini with `GEMINI_API_KEY`. Inquiry messages sent to Google may contain personal information. Staff review all output. Existing databases must apply `db/12_inquiry_ai_reply_limit.sql` and `db/13_donor_update_limit.sql`. Each inquiry permits three reply-generation attempts; older inquiries start at zero because past usage is unknown. Donor updates are limited per staff member per Solomon Islands day (default 10 attempts; configure `AI_DONOR_DAILY_LIMIT`). Failed attempts may count. Triage has no overall daily cap. Contact form requests are limited to 10 per IP per hour per app instance.
 
 ### IS 403 checklist
 - Professional public landing page → `/`
@@ -186,7 +186,7 @@ If SR&C adopts this build, every outside service it depends on must be in **SR&C
 | Domain + DNS (Route 53 or a registrar) | `https://` web address | Registrar account | ~$1–2 (domain ~$12–20/yr) | Transfer the domain to SR&C's registrar account |
 | Email sending (Amazon SES) | Inquiry auto-replies and staff alerts | Inside SR&C's AWS account; needs SR&C's own domain (SPF/DKIM/DMARC) | ~$0 at this volume | Verify the domain in SES |
 | Map images (Esri World Street Map, used by Leaflet) | Street map on the Impact Map and the admin entry page | Free ArcGIS Location Platform account (API key) — or switch to OpenStreetMap-based tiles | $0 at this traffic | Put the key in config; keep the map attribution visible |
-| AI model API (`AI_MODE=live`) | Inquiry triage, reply drafts, donor-update drafts | API account + key | Usage-based, small | Put SR&C's key in Secrets Manager |
+| Gemini API (`AI_MODE=gemini`) | Inquiry triage, reply drafts, donor-update drafts | API account + key | Usage-based | Put SR&C's key in Secrets Manager |
 | GitHub | Code and auto-deploy (`.github/workflows/deploy.yml`) | GitHub organization | $0 | Transfer the repo to SR&C's organization |
 | Authenticator apps | Staff MFA codes | None (free apps on staff phones) | $0 | — |
 

@@ -11,7 +11,7 @@
 
 <% if (error) { %><div class="alert alert-warn" role="alert"><%= error %></div><% } %>
 
-<% if (!aiAvailable) { %>
+<% if (!aiAvailable && !error) { %>
   <div class="alert alert-warn" role="status"><strong>AI unavailable.</strong> The AI service isn't responding. The <%= sources.length %> approved entries for this period are listed below — you can write the update yourself.</div>
 <% } %>
 

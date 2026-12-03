@@ -4,6 +4,7 @@
 const express = require('express');
 const db = require('../../lib/db');
 const ai = require('../../lib/ai');
+const inquiryDrafts = require('../../lib/inquiryDrafts');
 const audit = require('../../lib/audit');
 const flash = require('../../lib/flash');
 const { can } = require('../../lib/auth');
@@ -163,14 +164,16 @@ router.get('/:id', async (req, res) => {
   let aiAvailable = true;
   let draft = inq.ai_draft_reply;
   try {
-    if (!draft && !inq.triage_is_spam) {
-      draft = ai.draftReply(inq, inq.owner_name || req.session.user.full_name);
-      await db.query('UPDATE inquiries SET ai_draft_reply = $2 WHERE inquiry_id = $1', [inq.inquiry_id, draft]);
+    if (!draft && !inq.triage_is_spam && can.edit(req.session.user) && inq.ai_reply_generation_count < inquiryDrafts.LIMIT) {
+      const generated = await inquiryDrafts.generate({ ...inq, pillars: pillarsChosen.map(p => p.short_name), support_types: supports.map(s => s.support_type) }, inq.owner_name || req.session.user.full_name);
+      draft = generated.draft;
+      inq.ai_reply_generation_count = generated.count;
     }
     if ((process.env.AI_MODE || 'mock') === 'off') throw new ai.AiUnavailable();
   } catch (err) {
-    if (!(err instanceof ai.AiUnavailable)) throw err;
-    aiAvailable = false;
+    if (err instanceof inquiryDrafts.DraftLimitReached) inq.ai_reply_generation_count = inquiryDrafts.LIMIT;
+    else if (err instanceof ai.AiUnavailable) aiAvailable = false;
+    else throw err;
   }
   res.render('admin/inquiry', {
     title: `Inquiry from ${inq.full_name}`, inq, pillarsChosen, supports, notes, extras, history, overrides, draft, aiAvailable,
@@ -240,7 +243,22 @@ router.post('/:id/responded', editorOnly, async (req, res) => {
 });
 
 router.post('/:id/regenerate', editorOnly, async (req, res) => {
-  await db.query('UPDATE inquiries SET ai_draft_reply = NULL WHERE inquiry_id = $1', [Number(req.params.id)]);
+  const id = Number(req.params.id);
+  const [inq] = await listInquiries({ spam: 'show' }, req.session.user.user_id).then(list => list.filter(i => i.inquiry_id === id));
+  if (!inq) return res.status(404).render('public/error', { title: 'Not found', message: 'No such inquiry.' });
+  if (inq.triage_is_spam) { flash(req, 'Drafts are unavailable for inquiries marked as spam.', 'warn'); return back(req, res); }
+  try {
+    const [supports, pillarsChosen] = await Promise.all([
+      db.many('SELECT support_type FROM inquiry_support_types WHERE inquiry_id = $1', [id]),
+      db.many('SELECT p.short_name FROM inquiry_pillars ip JOIN pillars p USING (pillar_id) WHERE ip.inquiry_id = $1 ORDER BY p.sort_order', [id]),
+    ]);
+    await inquiryDrafts.generate({ ...inq, pillars: pillarsChosen.map(p => p.short_name), support_types: supports.map(s => s.support_type) }, inq.owner_name || req.session.user.full_name);
+    flash(req, 'New draft generated. Review it before sending.');
+  } catch (err) {
+    if (err instanceof inquiryDrafts.DraftLimitReached) flash(req, 'This inquiry has reached its limit of 3 AI reply generations. You can still edit the saved reply.', 'warn');
+    else if (err instanceof ai.AiUnavailable) flash(req, 'Could not generate a new draft. Your previous saved draft is still available.', 'warn');
+    else throw err;
+  }
   back(req, res);
 });
 

@@ -58,6 +58,24 @@ test('production messages and chosen areas reach Gemini for a tailored reply', a
   assert.match(calls[0].options.body, /Can you tell me about water tanks/);
   assert.match(calls[0].options.body, /Water/);
   assert.doesNotMatch(calls[0].options.body, /Private Person|private@example.com/);
+  assert.match(draft, /Warm regards,\nSolomon Rise & Care\n\n\[AI draft/);
+});
+
+test('triage prompt includes area guidance and supplied slug without inventing identifiers', async () => {
+  process.env.AI_MODE = 'gemini'; process.env.GEMINI_API_KEY = 'test-key';
+  const calls=[];
+  fakeResponse({ type:'funder', pillar_id:1, value:'high', is_spam:false, owner_id:2 }, calls);
+  await ai.triage({inquiry_type:'other', message:'school supplies'}, pillars, staff);
+  assert.match(calls[0].options.body, /school supplies, scholarships/);
+  assert.match(calls[0].options.body, /water-shelter/);
+});
+
+test('reply adds one consistent signature when the model supplies one', async () => {
+  process.env.AI_MODE = 'gemini'; process.env.GEMINI_API_KEY = 'test-key';
+  fakeResponse({ draft:'Hello, thanks for writing.\n\nTeam' }, []);
+  const draft=await ai.draftReply(inquiry);
+  assert.match(draft,/Hello, thanks for writing\.\n\nWarm regards,\nSolomon Rise & Care/);
+  assert.doesNotMatch(draft,/\nTeam\n/);
 });
 
 test('triage suggests an eligible owner when Gemini leaves it blank, but not for spam', async () => {
@@ -76,4 +94,20 @@ test('donor figures and references are assembled locally without sending stories
   assert.match(result, /12 people served.*\[E-42\]/);
   assert.match(calls[0].options.body, /Private project/);
   assert.doesNotMatch(calls[0].options.body, /Private story|people_served/);
+});
+
+test('malformed reply and unsupported numerical introduction are rejected', async () => {
+  process.env.AI_MODE = 'gemini'; process.env.GEMINI_API_KEY = 'test-key';
+  fakeResponse({ draft: 'Bad\u0000response' }, []);
+  await assert.rejects(ai.draftReply(inquiry), ai.AiUnavailable);
+  fakeResponse({ intro: 'We helped 500 people.' }, []);
+  await assert.rejects(ai.donorUpdate([{entry_id:1,project_name:'Test',pillar_name:'Water'}], 'Nov 1', 'Nov 30'), ai.AiUnavailable);
+});
+
+test('donor introduction falls back when it assumes an existing relationship', async () => {
+  process.env.AI_MODE='gemini'; process.env.GEMINI_API_KEY='test-key';
+  fakeResponse({intro:'Thank you for your continued support.'},[]);
+  const draft=await ai.donorUpdate([{entry_id:1,project_name:'Test',pillar_name:'Water',entry_date_fmt:'Nov 1'}], 'Nov 1','Nov 30');
+  assert.doesNotMatch(draft,/continued support/);
+  assert.match(draft,/approved field reports/);
 });

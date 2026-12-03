@@ -34,10 +34,13 @@
     <!-- AI draft reply: staff edit it and send it themselves. Nothing sends automatically. -->
     <section class="card ai-panel" aria-labelledby="draft-h">
       <h2 id="draft-h"><span aria-hidden="true">✦</span> Draft reply</h2>
+      <p class="small muted">AI reply generations used: <%= inq.ai_reply_generation_count %> of 3. You can edit the reply at any time.</p>
       <% if (!aiAvailable) { %>
-        <div class="alert alert-warn" role="status"><strong>AI unavailable.</strong> The AI service isn't responding, so there's no draft. Write your reply below — everything else works as normal.</div>
+        <div class="alert alert-warn" role="status"><strong>AI unavailable.</strong> You can still edit the reply below or write one yourself.</div>
       <% } else if (inq.triage_is_spam) { %>
         <p class="muted">No draft for messages marked as spam.</p>
+      <% } else if (!draft && inq.ai_reply_generation_count >= 3) { %>
+        <p class="muted">The AI generation limit has been reached. You can write a reply below.</p>
       <% } else { %>
         <p class="small muted">AI wrote this first draft. Edit it, send it from your own email, then mark it responded. Nothing is sent from here.</p>
       <% } %>
@@ -52,7 +55,7 @@
         </div>
         <% } %>
       </form>
-      <% if (can.edit(user) && aiAvailable && !inq.triage_is_spam) { %>
+      <% if (can.edit(user) && aiAvailable && !inq.triage_is_spam && inq.ai_reply_generation_count < 3) { %>
       <form method="post" action="/admin/inquiries/<%= inq.inquiry_id %>/regenerate" class="inline-form"><%- include('../partials/csrf') %><button class="btn btn-ghost btn-sm" type="submit">New AI draft</button></form>
       <% } %>
     </section>

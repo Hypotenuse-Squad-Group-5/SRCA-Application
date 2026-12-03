@@ -4,7 +4,7 @@ const express = require('express');
 const db = require('../lib/db');
 const ai = require('../lib/ai');
 const router = require('../routes/admin/aiUpdate');
-const oldMany = db.many, oldQuery = db.query, oldMode = process.env.AI_MODE;
+const oldMany = db.many, oldQuery = db.query, oldOne = db.one, oldMode = process.env.AI_MODE;
 let server, base, rows = [], queries = [], audit = [];
 const entries = [
   { entry_id: 1, entry_type: 'people_served', entry_date: '2026-11-01', people_served: 12, project_name: 'Water project', pillar_name: 'Water', review_status: 'approved' },
@@ -15,13 +15,14 @@ const entries = [
 before(async () => {
   db.many = async (sql, params) => { queries.push({sql, params}); return rows.filter(e => e.review_status === 'approved' && e.entry_date >= params[0] && e.entry_date <= params[1]).map(e => ({...e})); };
   db.query = async (sql, params) => { audit.push({sql, params}); return { rows: [] }; };
+  db.one = async () => ({ attempts: 1 });
   const app = express(); app.use(express.urlencoded({extended:false}));
   app.use((req, res, next) => { req.session = req.get('x-test-role') ? {user:{role:req.get('x-test-role'),user_id:7}} : {}; res.render = (view, data) => res.json({view,...data}); next(); });
   app.use('/admin/ai-update', router);
   server = await new Promise(resolve => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
   base = `http://127.0.0.1:${server.address().port}/admin/ai-update`;
 });
-after(async () => { await new Promise(resolve => server.close(resolve)); db.many=oldMany; db.query=oldQuery; if(oldMode===undefined) delete process.env.AI_MODE; else process.env.AI_MODE=oldMode; await db.pool.end(); });
+after(async () => { await new Promise(resolve => server.close(resolve)); db.many=oldMany; db.query=oldQuery; db.one=oldOne; if(oldMode===undefined) delete process.env.AI_MODE; else process.env.AI_MODE=oldMode; await db.pool.end(); });
 function post(path, data, role='editor') { return fetch(base + path, {method:'POST', headers:{'content-type':'application/x-www-form-urlencoded','x-test-role':role},body:new URLSearchParams(data),redirect:'manual'}); }
 
 test('approved entries at both date boundaries appear with matching source references and audits', async () => {
@@ -44,6 +45,12 @@ test('invalid, missing, impossible, and reversed dates return a useful error wit
 test('empty results and unavailable AI leave useful states',async()=>{
   rows=[];process.env.AI_MODE='mock';let r=await post('',{from:'2026-11-01',to:'2026-11-30'});let d=await r.json();assert.match(d.draft,/No approved field entries/);assert.deepEqual(d.sources,[]);
   rows=entries;process.env.AI_MODE='off';r=await post('',{from:'2026-11-01',to:'2026-11-30'});d=await r.json();assert.equal(d.aiAvailable,false);assert.equal(d.draft,null);assert.equal(d.sources.length,2);
+});
+
+test('a reached donor-update limit preserves source entries and stops generation',async()=>{
+  rows=entries; process.env.AI_MODE='mock'; const previous=db.one; db.one=async()=>null;
+  try { const r=await post('',{from:'2026-11-01',to:'2026-11-30'});const d=await r.json();assert.equal(r.status,429);assert.match(d.error,/daily donor-update generation limit/);assert.equal(d.sources.length,2); }
+  finally { db.one=previous; }
 });
 
 test('export preserves edited text, strips the draft marker and logs export',async()=>{

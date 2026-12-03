@@ -4,6 +4,7 @@
 const express = require('express');
 const db = require('../../lib/db');
 const ai = require('../../lib/ai');
+const donorUpdateLimit = require('../../lib/donorUpdateLimit');
 const audit = require('../../lib/audit');
 const { requireRole } = require('../../lib/auth');
 const { fmtDate } = require('../../lib/format');
@@ -41,6 +42,11 @@ router.post('/', async (req, res) => {
   entries.forEach(e => { e.entry_date_fmt = fmtDate(e.entry_date); });
   let draft = null;
   let aiAvailable = true;
+  if (entries.length && (process.env.AI_MODE || 'mock') !== 'off') {
+    const reserved = await donorUpdateLimit.reserve(req.session.user.user_id);
+    if (!reserved) return res.status(429).render('admin/ai-update', { title: 'AI donor update', period, draft: null,
+      sources: entries, aiAvailable: false, error: 'You have reached your daily donor-update generation limit. You can still write and export an update below.' });
+  }
   try { draft = await ai.donorUpdate(entries, fmtDate(period.from), fmtDate(period.to)); }
   catch (err) { if (!(err instanceof ai.AiUnavailable)) throw err; aiAvailable = false; }
   await audit(req, 'ai_update.generate', 'donor_update', null, { ...period, entries: entries.length, aiAvailable });

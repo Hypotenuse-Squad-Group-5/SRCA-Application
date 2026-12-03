@@ -225,8 +225,8 @@ router.get('/contact', async (req, res) => {
   });
 });
 
-// Spam protection: max 5 inquiries per hour per IP + a hidden honeypot field.
-const inquiryLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: true, legacyHeaders: false,
+// Spam protection: max 10 inquiries per hour per IP + a hidden honeypot field.
+const inquiryLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false,
   handler: (req, res) => res.status(429).render('public/error', { title: 'Please wait', message: 'Too many messages from this connection. Please try again in an hour, or email us directly.' }) });
 
 router.post('/contact', inquiryLimiter, async (req, res) => {
@@ -263,7 +263,6 @@ router.post('/contact', inquiryLimiter, async (req, res) => {
 
   const staff = await db.many("SELECT user_id, full_name, role FROM staff_users WHERE is_active AND role IN ('admin','editor')");
   let triage = { type: null, pillar_id: null, value: null, is_spam: null, owner_id: null };
-  try { triage = ai.triage({ ...v }, pillars, staff); } catch (err) { if (!(err instanceof ai.AiUnavailable)) throw err; }
 
   const inquiryId = await db.tx(async c => {
     // Repeat submitters: one contact per email address. A public form must
@@ -292,6 +291,16 @@ router.post('/contact', inquiryLimiter, async (req, res) => {
     for (const s of v.support_types) await c.query('INSERT INTO inquiry_support_types VALUES ($1,$2)', [inq.inquiry_id, s]);
     return inq.inquiry_id;
   });
+
+  // Preserve the inquiry even if AI is disabled, slow, or unavailable.
+  try {
+    triage = await ai.triage({ ...v }, pillars, staff);
+    await db.query(`UPDATE inquiries SET triage_type=$2, triage_pillar_id=$3, triage_value=$4,
+      triage_is_spam=$5, suggested_owner_id=$6 WHERE inquiry_id=$1 AND NOT COALESCE(triage_by_staff, false)`,
+      [inquiryId, triage.type, triage.pillar_id, triage.value, triage.is_spam, triage.owner_id]);
+  } catch (err) {
+    if (!(err instanceof ai.AiUnavailable)) console.error('Could not save AI suggestions for inquiry', inquiryId);
+  }
 
   const owner = staff.find(s => s.user_id === triage.owner_id) || null;
   const replyDays = res.locals.footer.replyDays;

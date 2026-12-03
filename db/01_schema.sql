@@ -183,6 +183,7 @@ CREATE TABLE inquiries (
                     CHECK (status IN ('new','contacted','in_conversation','partner_donor','closed')),
   owner_id          INT          REFERENCES staff_users(user_id),
   first_response_at TIMESTAMPTZ,                -- drives the 5-business-day overdue flag
+  ai_reply_generation_count INTEGER NOT NULL DEFAULT 0 CHECK (ai_reply_generation_count >= 0),
   -- Triage: filled by AI on arrival; staff can override (each override is
   -- logged in ai_overrides with the AI's original value, to measure accuracy).
   triage_type       VARCHAR(20),
