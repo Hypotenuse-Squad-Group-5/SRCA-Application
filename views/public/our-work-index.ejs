@@ -10,7 +10,7 @@
         <h2><a href="/our-work/<%= p.slug %>"><%= p.name %></a></h2>
         <p><%= p.summary %></p>
         <ul class="tag-line"><% contentHelpers.lines(p.program_areas).forEach(function (a) { %><li><%= a %></li><% }) %></ul>
-        <% if (r) { %><p class="feature-stat"><span class="feature-num"><%= fmtNum(r.value) %></span> <span><%= r.result_label %></span> <span class="small muted">as of <%= fmtDate(r.as_of) %></span></p><% } %>
+        <% if (r) { %><p class="feature-stat"><span class="feature-num"><%= fmtNum(r.value) %></span> <span><%= r.result_label %></span> <% if (r.as_of) { %><span class="small muted">as of <%= fmtDate(r.as_of) %></span><% } %></p><% } %>
         <a class="text-link" href="/our-work/<%= p.slug %>">Explore <%= p.short_name %> →</a>
       </div>
     </li>

@@ -126,6 +126,11 @@ db/11_content_drafts.sql          one draft per page, version numbers, new conte
 db/12_inquiry_ai_reply_limit.sql
 db/13_donor_update_limit.sql
 db/14_import_uploads.sql          import steps work on any server
+db/15_inquiry_email_templates.sql editable inquiry confirmation emails
+db/16_about_leadership_placeholder.sql
+db/17_about_leadership_profiles.sql
+db/18_content_photos.sql          photo upload in Admin → Content
+db/19_filler_content.sql          sample names instead of "pending" text (only where untouched)
 ```
 
 (Alphabetical order is the right order. It's what `db/reset.js` does locally.)

@@ -394,3 +394,10 @@ tr[hidden] { display: none !important; }
 .email-placeholders { display: grid; gap: var(--s-2); margin: 0; }
 .email-placeholders dt { font-weight: 600; }
 .email-placeholders dd { margin: 0; }
+
+/* Photo upload + library (update 15) */
+.photo-upload { margin: var(--s-3) 0; max-width: 640px; }
+.photo-upload .error-text { color: var(--c-bad); font-weight: 600; }
+.library-grid { margin-top: var(--s-3); }
+.library-item { margin: 0; display: grid; gap: 6px; }
+.library-item figcaption { display: grid; gap: 2px; }

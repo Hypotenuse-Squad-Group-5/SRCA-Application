@@ -36,7 +36,7 @@
         <span class="impact-change">
           <% if (rec.added_30d && rec.added_30d < r.value) { %>+<%= fmtNum(rec.added_30d) %> in the last 30 days
           <% } else if (rec.reports_30d) { %><%= rec.reports_30d %> new report<%= rec.reports_30d === 1 ? '' : 's' %> in the last 30 days
-          <% } else { %>As of <%= fmtDate(r.as_of) %><% } %>
+          <% } else if (r.as_of) { %>As of <%= fmtDate(r.as_of) %><% } else { %>Counted from approved field reports<% } %>
         </span>
         <a class="impact-more" href="/our-work/<%= r.slug %>"><%= r.short_name || r.name %> →</a>
       </li>

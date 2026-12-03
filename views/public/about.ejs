@@ -4,6 +4,18 @@
      Phones = values, then the story, then partners (CSS grid areas, same reading order). -->
 <% var H = contentHelpers; %>
 <%- include('../partials/page-hero', { title: page.hero_title, bg: true, photo: PHOTOS[page.hero_photo] ? page.hero_photo : PAGE_PHOTO.about, focus: page.hero_photo_focus, lead: page.hero_lead }) %>
+<section class="section band-white" aria-labelledby="founders-h"><div class="container">
+  <% var fp = PHOTOS[page.founders_photo] && !lowData ? page.founders_photo : null; %>
+  <div class="feature-row<%= fp ? '' : ' no-photo' %>">
+    <% if (fp) { %><div class="feature-photo"><%- include('../partials/photo', { name: fp, sizes: '(min-width: 900px) 45vw, 100vw', focus: page.founders_photo_focus }) %></div><% } %>
+    <div class="feature-text prose">
+      <p class="eyebrow"><%= page.founders_eyebrow %></p>
+      <h2 id="founders-h"><%= page.founders_title %></h2>
+      <%- H.paras(page.founders) %>
+    </div>
+  </div>
+</div></section>
+
 <section class="section"><div class="container about-grid">
   <aside class="about-values side-panel" aria-labelledby="values-h">
     <h2 id="values-h" class="h3"><%= page.values_title %></h2>
@@ -77,28 +89,22 @@
   </div>
 </section>
 
-<section class="section" aria-labelledby="founders-h"><div class="container">
-  <% var fp = PHOTOS[page.founders_photo] && !lowData ? page.founders_photo : null; %>
-  <div class="feature-row<%= fp ? '' : ' no-photo' %>">
-    <% if (fp) { %><div class="feature-photo"><%- include('../partials/photo', { name: fp, sizes: '(min-width: 900px) 45vw, 100vw', focus: page.founders_photo_focus }) %></div><% } %>
-    <div class="feature-text prose">
-      <p class="eyebrow"><%= page.founders_eyebrow %></p>
-      <h2 id="founders-h"><%= page.founders_title %></h2>
-      <%- H.paras(page.founders) %>
-    </div>
-  </div>
-</div></section>
 
-<section class="section band-white" aria-labelledby="lead-h"><div class="container">
+<section class="section" aria-labelledby="lead-h"><div class="container">
   <div class="prose leadership-text">
     <h2 id="lead-h"><%= page.leadership_title %></h2>
     <%- H.paras(page.leadership) %>
   </div>
+  <% if (page.leadership_profiles_note) { %><p class="leadership-template-note"><%= page.leadership_profiles_note %></p><% } %>
   <div class="leadership-profile-grid">
-    <% [1, 2, 3].forEach(function () { %>
+    <% [1, 2, 3].forEach(function (n) { var pname = page['profile' + n + '_name'] || ''; if (!pname) return; var initials = pname.split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase(); %>
       <article class="leadership-profile-card">
-        <div class="leadership-profile-mark" role="img" aria-label="Profile photo placeholder">?</div>
-        <p class="leadership-profile-status">Profile template · awaiting confirmation</p>
+        <div class="leadership-profile-mark" aria-hidden="true"><%= initials %></div>
+        <div>
+          <h3><%= page['profile' + n + '_name'] %></h3>
+          <p class="leadership-profile-role"><%= page['profile' + n + '_role'] %></p>
+          <p><%= page['profile' + n + '_bio'] %></p>
+        </div>
       </article>
     <% }) %>
   </div>

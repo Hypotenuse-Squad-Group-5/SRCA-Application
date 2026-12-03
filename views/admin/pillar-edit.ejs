@@ -1,0 +1,38 @@
+<%- include('../partials/admin-top', { title }) %>
+<%
+  var err = function (k) { return errors[k] ? '<p class="field-error" id="err-' + k + '">' + errors[k] + '</p>' : ''; };
+  var inv = function (k) { return errors[k] ? 'aria-invalid="true" aria-describedby="err-' + k + '"' : ''; };
+  var editing = !!values.pillar_id;
+%>
+<p><a href="/admin/content/pillars">← Pillars</a></p>
+<div class="page-head"><h1><%= editing ? values.name || 'Edit pillar' : 'Add a pillar' %></h1>
+<p class="muted"><%= editing ? 'Its web address stays /our-work/' + values.slug + ' so links keep working.' : 'It shows on the public site straight away, with its own page in Content for wording and photos.' %></p></div>
+<% if (Object.keys(errors).length) { %><div class="alert alert-bad" role="alert"><strong>Not saved yet.</strong> Fix <%= Object.keys(errors).length %> thing<%= Object.keys(errors).length > 1 ? 's' : '' %> below.</div><% } %>
+<form method="post" action="/admin/content/pillars<%= editing ? '/' + values.pillar_id : '' %>" class="card project-form" novalidate>
+  <%- include('../partials/csrf') %>
+  <div class="project-grid">
+    <div class="field"><label for="pl-name">Name <span class="req">*</span></label>
+      <input id="pl-name" name="name" type="text" maxlength="<%= LIMITS.name %>" value="<%= values.name %>" required <%- inv('name') %>><%- err('name') %></div>
+    <div class="field"><label for="pl-short">Short name <span class="hint">For small spaces, e.g. “Water &amp; shelter”. Empty = same as the name.</span></label>
+      <input id="pl-short" name="short_name" type="text" maxlength="<%= LIMITS.short_name %>" value="<%= values.short_name %>" <%- inv('short_name') %>><%- err('short_name') %></div>
+    <div class="field span-all"><label for="pl-summary">Summary <span class="req">*</span> <span class="hint">One or two sentences, shown on Our Work and the home page.</span></label>
+      <textarea id="pl-summary" name="summary" rows="2" maxlength="<%= LIMITS.summary %>" required <%- inv('summary') %>><%= values.summary %></textarea><%- err('summary') %></div>
+    <div class="field span-all"><label for="pl-areas">Program areas <span class="hint">One per line.</span></label>
+      <textarea id="pl-areas" name="program_areas" rows="3" maxlength="<%= LIMITS.program_areas %>" <%- inv('program_areas') %>><%= values.program_areas %></textarea><%- err('program_areas') %></div>
+    <fieldset class="field"><legend>Headline number counts</legend>
+      <label class="check"><input type="radio" name="result_metric" value="people_served" <%= values.result_metric !== 'employees' ? 'checked' : '' %>> <span>People served (from approved field reports)</span></label>
+      <label class="check"><input type="radio" name="result_metric" value="employees" <%= values.result_metric === 'employees' ? 'checked' : '' %>> <span>People employed</span></label>
+    </fieldset>
+    <div class="field"><label for="pl-label">What the number means <span class="req">*</span> <span class="hint">Shown under the number, e.g. “people reached by health visits”.</span></label>
+      <input id="pl-label" name="result_label" type="text" maxlength="<%= LIMITS.result_label %>" value="<%= values.result_label %>" required <%- inv('result_label') %>><%- err('result_label') %></div>
+    <div class="field"><label for="pl-order">Order <span class="hint">1 shows first. Empty = last.</span></label>
+      <input id="pl-order" name="sort_order" type="number" min="0" max="999" step="1" class="input-sm" value="<%= values.sort_order %>" <%- inv('sort_order') %>><%- err('sort_order') %></div>
+    <% if (editing) { %>
+    <fieldset class="field"><legend>Status</legend>
+      <label class="check"><input type="checkbox" name="is_active" value="yes" <%= values.is_active ? 'checked' : '' %> <%- inv('is_active') %>> <span>Active (shown on the public site and in the field app)</span></label><%- err('is_active') %>
+    </fieldset>
+    <% } %>
+  </div>
+  <div class="row"><button class="btn" type="submit"><%= editing ? 'Save' : 'Add pillar' %></button><a class="btn btn-ghost" href="/admin/content/pillars">Cancel</a></div>
+</form>
+<%- include('../partials/admin-bottom') %>

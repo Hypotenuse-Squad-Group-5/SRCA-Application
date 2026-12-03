@@ -4,7 +4,7 @@
   <li class="result">
     <span class="result-num"><%= fmtNum(r.value) %><%= r.result_suffix || '' %></span>
     <span class="result-label"><%= r.result_label %></span>
-    <span class="result-asof"><% if (r.baseline_source) { %>Starting figure: <%= r.baseline_source %>. <% } %>As of <%= fmtDate(r.as_of) %></span>
+    <span class="result-asof"><% if (r.baseline_source) { %>Starting figure: <%= r.baseline_source %>. <% } %><% if (r.as_of) { %>As of <%= fmtDate(r.as_of) %><% } else { %>Counted from approved field reports<% } %></span>
   </li>
   <% }) %>
 </ul>

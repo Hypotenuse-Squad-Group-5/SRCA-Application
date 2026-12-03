@@ -2,11 +2,15 @@
 <div class="row-between page-head">
   <div><h1>Content</h1>
   <p class="muted">Every word and photo on the public site, page by page. Each page keeps one draft; nothing goes live until it's published from <strong>Review &amp; publish</strong>.</p></div>
-  <a class="btn <%= drafts ? 'btn-accent' : 'btn-secondary' %>" href="/admin/content/review">Review &amp; publish<%= drafts ? ' (' + drafts + ' page' + (drafts === 1 ? '' : 's') + ')' : '' %></a>
+  <div class="row"><% if (can.publish(user)) { %><a class="btn btn-secondary" href="/admin/content/photos">Photo library</a><% } %>
+  <a class="btn <%= drafts ? 'btn-accent' : 'btn-secondary' %>" href="/admin/content/review">Review &amp; publish<%= drafts ? ' (' + drafts + ' page' + (drafts === 1 ? '' : 's') + ')' : '' %></a></div>
 </div>
 <% var groups = [['Pages', ['page', 'contact']], ['Pillars (Our Work)', ['pillar']], ['Businesses', ['business']]]; %>
 <% groups.forEach(function (g) { var list = items.filter(function (i) { return g[1].includes(i.kind); }); if (!list.length) return; %>
-<h2 class="h3 section-sm"><%= g[0] %></h2>
+<div class="row-between section-sm"><h2 class="h3"><%= g[0] %></h2>
+  <% if (can.publish(user) && g[1][0] === 'pillar') { %><a class="btn btn-secondary btn-sm" href="/admin/content/pillars">Add or change pillars</a><% } %>
+  <% if (can.publish(user) && g[1][0] === 'business') { %><a class="btn btn-secondary btn-sm" href="/admin/projects/new?kind=business">Add a business</a><% } %>
+</div>
 <div class="table-wrap card flush"><table>
   <thead><tr><th>Page or section</th><th>Live</th><th>Draft</th><th></th></tr></thead>
   <tbody>
