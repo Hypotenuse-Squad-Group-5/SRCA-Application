@@ -72,7 +72,7 @@
         <div class="field"><label for="f-phone">Phone</label><input id="f-phone" name="phone" type="tel" autocomplete="tel" value="<%= values.phone || '' %>"></div>
         <div class="field"><label for="f-country">Country <span class="req">*</span></label>
           <input id="f-country" name="country" type="text" list="country-options" autocomplete="country-name" placeholder="Start typing a country" value="<%= values.country || '' %>" required <%- inv('country') %>>
-          <datalist id="country-options"><% COUNTRIES.forEach(function (c) { %><option value="<%= c %>"><% }) %></datalist>
+          <datalist id="country-options"><% COUNTRIES.forEach(function (c) { %><option value="<%= c %>"></option><% }) %></datalist>
           <%- err('country') %>
         </div>
         <div class="field" id="country-state-field" <%= (values.country || '') === 'United States' ? '' : 'hidden' %>>
