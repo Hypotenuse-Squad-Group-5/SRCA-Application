@@ -1,0 +1,57 @@
+<%- include('../partials/admin-top', { title, leaflet: true }) %>
+<%
+  var ro = !can.edit(user);
+  var err = function (k) { return errors[k] ? '<p class="field-error" id="err-' + k + '">' + errors[k] + '</p>' : ''; };
+  var inv = function (k) { return errors[k] ? 'aria-invalid="true" aria-describedby="err-' + k + '"' : ''; };
+  var editing = !!values.project_id;
+%>
+<p><a href="/admin/projects">← Projects &amp; businesses</a></p>
+<div class="page-head"><h1><%= editing ? values.name || 'Edit' : 'Add a project or business' %></h1>
+<% if (!editing) { %><p class="muted">It shows on the Impact Map straight away, and in the field app's project list after each phone's next sync.</p><% } %></div>
+<% if (Object.keys(errors).length) { %><div class="alert alert-bad" role="alert"><strong>Not saved yet.</strong> Fix <%= Object.keys(errors).length %> thing<%= Object.keys(errors).length > 1 ? 's' : '' %> below.</div><% } %>
+
+<form method="post" action="/admin/projects<%= editing ? '/' + values.project_id : '' %>" class="card project-form" <%- editing ? 'data-dirty' : '' %> novalidate>
+  <%- include('../partials/csrf') %>
+  <div class="project-grid">
+    <div class="field"><label for="p-name">Name <span class="req">*</span></label>
+      <input id="p-name" name="name" type="text" maxlength="<%= LIMITS.name %>" value="<%= values.name %>" required <%= ro ? 'readonly' : '' %> <%- inv('name') %>><%- err('name') %></div>
+    <div class="field"><label for="p-pillar">Pillar <span class="req">*</span></label>
+      <select id="p-pillar" name="pillar_id" required <%= ro ? 'disabled' : '' %> <%- inv('pillar_id') %>><option value="">Choose…</option>
+        <% pillars.forEach(function (p) { %><option value="<%= p.pillar_id %>" <%= Number(values.pillar_id) === p.pillar_id ? 'selected' : '' %>><%= p.name %></option><% }) %></select><%- err('pillar_id') %></div>
+    <fieldset class="field"><legend>Kind <span class="req">*</span></legend>
+      <label class="check"><input type="radio" name="kind" value="project" <%= values.kind !== 'business' ? 'checked' : '' %> <%= ro ? 'disabled' : '' %>> <span>Project (e.g. school fees, WASH stations)</span></label>
+      <label class="check"><input type="radio" name="kind" value="business" <%= values.kind === 'business' ? 'checked' : '' %> <%= ro ? 'disabled' : '' %>> <span>SR&amp;C business (gets a public business page)</span></label>
+    </fieldset>
+    <div class="field"><label for="p-start">Started</label>
+      <input id="p-start" name="start_date" type="date" value="<%= values.start_date %>" <%= ro ? 'readonly' : '' %> <%- inv('start_date') %>><%- err('start_date') %></div>
+    <div class="field span-all"><label for="p-summary">What it does (one sentence) <span class="req">*</span></label>
+      <span class="hint" id="p-summary-hint">Shown on the Impact Map and the public pages.</span>
+      <textarea id="p-summary" name="summary" rows="2" maxlength="<%= LIMITS.summary %>" required aria-describedby="p-summary-hint" <%= ro ? 'readonly' : '' %> <%- inv('summary') %>><%= values.summary %></textarea><%- err('summary') %></div>
+    <div class="field"><label for="p-place">Place <span class="req">*</span></label>
+      <input id="p-place" name="place_name" type="text" maxlength="<%= LIMITS.place_name %>" placeholder="e.g. Kirakira, Makira" value="<%= values.place_name %>" required <%= ro ? 'readonly' : '' %> <%- inv('place_name') %>><%- err('place_name') %></div>
+  </div>
+
+  <fieldset class="field pin-field" id="pin" <%- errors.pin ? 'aria-describedby="err-pin"' : '' %>>
+    <legend>Map pin <span class="req">*</span></legend>
+    <p class="hint">Click the map where it is (zoom in with + / −). The field app also uses this spot when a phone can't get GPS.</p>
+    <div id="project-map" class="project-map" data-lat="<%= values.lat %>" data-lng="<%= values.lng %>" data-ro="<%= ro ? '1' : '' %>"
+         data-bounds="<%= [BOUNDS.latMin, BOUNDS.lngMin, BOUNDS.latMax, BOUNDS.lngMax].join(',') %>" hidden></div>
+    <div class="pin-inputs">
+      <label>Latitude <input name="lat" id="p-lat" type="number" step="0.00001" min="<%= BOUNDS.latMin %>" max="<%= BOUNDS.latMax %>" value="<%= values.lat %>" class="input-sm" <%= ro ? 'readonly' : '' %>></label>
+      <label>Longitude <input name="lng" id="p-lng" type="number" step="0.00001" min="<%= BOUNDS.lngMin %>" max="<%= BOUNDS.lngMax %>" value="<%= values.lng %>" class="input-sm" <%= ro ? 'readonly' : '' %>></label>
+    </div>
+    <%- err('pin') %>
+  </fieldset>
+
+  <% if (editing) { %>
+  <label class="check-row"><input type="checkbox" name="is_active" value="yes" <%= values.is_active ? 'checked' : '' %> <%= ro ? 'disabled' : '' %>>
+    <span><strong>Active.</strong> Untick to turn it off: it leaves the field app's list, the map and the public pages. Its field entries and history stay, and you can turn it back on.</span></label>
+  <% } %>
+  <% if (editing && values.kind === 'business' && contentId) { %><p class="small">Business page wording and photo: <a href="/admin/content/<%= contentId %>">edit in Content</a>.</p><% } %>
+  <% if (!ro) { %>
+  <div class="row"><button class="btn" type="submit" <%- editing ? 'data-needs-change' : '' %>><%= editing ? 'Save changes' : 'Add it' %></button>
+    <a class="btn btn-ghost" href="/admin/projects">Cancel</a></div>
+  <% } else { %><p class="muted">Viewers can look but not change projects.</p><% } %>
+</form>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<%- include('../partials/admin-bottom', { scripts: ['project-map'] }) %>

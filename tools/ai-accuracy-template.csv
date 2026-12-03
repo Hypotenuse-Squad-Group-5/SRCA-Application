@@ -1,0 +1,4 @@
+id,inquiry_type,full_name,organization,university_program,giving_range,support_types,pillars,message,expected_type,expected_pillar,expected_spam,expected_owner
+1,donor,Sarah Mitchell,,,"$1,000–$4,999",funding,education,"Our family would like to help pay school fees for a few children next year. Is there a way to give toward that specifically?",donor,education,no,admin
+2,university,James Okoro,,"BYU, Civil Engineering capstone",,student_projects,water-shelter,"Our capstone team could design a rainwater catchment system for a village. Would SR&C partner with us next semester?",university,water-shelter,no,editor
+3,other,Best Deals,,,,in_kind,,"Click here for cheap pills and crypto giveaway!!! Best price, buy now http://a.example http://b.example http://c.example",other,none,yes,

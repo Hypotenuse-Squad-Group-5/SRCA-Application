@@ -371,3 +371,16 @@ tr[hidden] { display: none !important; }
 .fp-wide { width: 160px; height: 68px; } .fp-tall { width: 64px; height: 96px; } .fp-square { width: 80px; height: 80px; }
 .focus-stage { display: inline-block; justify-self: start; max-width: 100%; }
 .focus-stage img { width: auto; height: auto; max-width: 100%; max-height: 420px; object-fit: fill; }
+/* Admin → Projects (update 13) */
+.project-form { display: grid; gap: var(--s-3); }
+.project-form > * + * { margin-top: 0; }
+.project-grid { display: grid; gap: var(--s-2) var(--s-4); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 800px) { .project-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .project-grid .span-all { grid-column: 1 / -1; } }
+.project-map { width: 100%; height: 360px; border: 1px solid var(--c-line); margin-bottom: var(--s-2); z-index: 0; cursor: crosshair; }
+.project-map[hidden] { display: none; }
+.pin-inputs { display: flex; gap: var(--s-3); flex-wrap: wrap; }
+.pin-inputs label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.pin-inputs input { width: 9rem; }
+.project-pin-new { display: block; width: 20px; height: 20px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--c-sunset); border: 3px solid var(--c-navy); box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+.legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; background: var(--c-lagoon); vertical-align: 1px; }
+.dot-education { background: #6f9b70; } .dot-water-shelter { background: #2f6fa5; } .dot-jobs { background: var(--c-sunset); }

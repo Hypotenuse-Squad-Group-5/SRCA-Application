@@ -41,11 +41,13 @@ function parseDate(v) {
 }
 const num = v => (v === '' || v == null ? null : Number(String(v).replace(/[, ]/g, '')));
 
-function loadTemp(req) {
+// The uploaded rows wait in the database between steps (db/14), so the next
+// step works on whichever server it lands on.
+async function loadTemp(req) {
   const t = req.session.importFile;
   if (!t || !/^[a-f0-9]{32}$/.test(t.token)) return null;
-  const p = path.join(TMP, t.token + '.json');
-  return fs.existsSync(p) ? { ...t, ...JSON.parse(fs.readFileSync(p, 'utf8')) } : null;
+  const row = await db.one('SELECT data FROM import_uploads WHERE token = $1 AND created_by = $2', [t.token, req.session.user.user_id]);
+  return row ? { ...t, ...row.data } : null;
 }
 
 async function mapRows(file, mapping) {
@@ -94,20 +96,22 @@ router.post('/upload', upload.single('file'), csrf.check, async (req, res) => {
   if (!table || table.length < 2) return fail('The file needs a header row and at least one record.');
   const token = crypto.randomBytes(16).toString('hex');
   const [headers, ...rows] = table;
-  fs.writeFileSync(path.join(TMP, token + '.json'), JSON.stringify({ headers: headers.map(h => String(h ?? '').trim()), rows: rows.slice(0, 5000) }));
+  await db.query("DELETE FROM import_uploads WHERE created_at < now() - interval '1 day'");
+  await db.query('INSERT INTO import_uploads (token, data, created_by) VALUES ($1, $2, $3)',
+    [token, { headers: headers.map(h => String(h ?? '').trim()), rows: rows.slice(0, 5000) }, req.session.user.user_id]);
   req.session.importFile = { token, name: req.file.originalname };
   res.redirect('/admin/import/map');
 });
 
-router.get('/map', (req, res) => {
-  const file = loadTemp(req);
+router.get('/map', async (req, res) => {
+  const file = await loadTemp(req);
   if (!file) return res.redirect('/admin/import');
   const guess = Object.fromEntries(TARGETS.map(t => [t.key, file.headers.findIndex(h => t.guess.test(h))]));
   res.render('admin/import', { title: 'Import records', step: 'map', file, TARGETS, guess, batches: [], error: null });
 });
 
 router.post('/preview', async (req, res) => {
-  const file = loadTemp(req);
+  const file = await loadTemp(req);
   if (!file) return res.redirect('/admin/import');
   const mapping = Object.fromEntries(TARGETS.map(t => [t.key, req.body[t.key] ?? '']));
   const missing = TARGETS.filter(t => t.required && mapping[t.key] === '');
@@ -120,7 +124,7 @@ router.post('/preview', async (req, res) => {
 });
 
 router.post('/commit', async (req, res) => {
-  const file = loadTemp(req);
+  const file = await loadTemp(req);
   const mapping = req.session.importMapping;
   if (!file || !mapping) return res.redirect('/admin/import');
   const good = (await mapRows(file, mapping)).filter(r => !r.errors.length);
@@ -136,7 +140,7 @@ router.post('/commit', async (req, res) => {
     }
     return b;
   });
-  fs.rmSync(path.join(TMP, file.token + '.json'), { force: true });
+  await db.query('DELETE FROM import_uploads WHERE token = $1', [file.token]);
   delete req.session.importFile;
   delete req.session.importMapping;
   await audit(req, 'import.create', 'import_batch', batchId, { rows: good.length, file: file.name });

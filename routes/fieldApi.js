@@ -21,7 +21,7 @@ const { honiaraToday } = require('../lib/format');
 const router = express.Router();
 router.use(requireRole('field', 'admin'));
 
-const { UPLOAD_DIR } = require('../lib/uploads');   // photos live outside the app folder on AWS (see lib/uploads.js)
+const photoStore = require('../lib/photoStore');   // S3 when S3_BUCKET is set, otherwise the disk folder (lib/uploads.js)
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 2 * 1024 * 1024 },   // photos are compressed on the phone; 2 MB is a generous ceiling
@@ -298,9 +298,9 @@ router.put('/photos/:uuid', upload.single('photo'), csrf.check, async (req, res)
   if (count >= MAX_PHOTOS_PER_ENTRY) return res.status(400).json({ error: 'too_many_photos' });
 
   const fileName = `${uuid}.jpg`;
-  // Mockup stores files on disk. On AWS, store in S3 instead: Beanstalk
-  // instances are replaced over time and local disk is not shared.
-  fs.writeFileSync(path.join(UPLOAD_DIR, fileName), req.file.buffer);
+  // S3 (shared by every server) when S3_BUCKET is set; otherwise disk.
+  try { await photoStore.save(fileName, req.file.buffer, 'image/jpeg'); }
+  catch (err) { console.error('[photos] save failed:', err.name || err.message); return res.status(503).json({ error: 'storage_unavailable' }); }
   const row = await db.tx(async client => {
     const ph = (await client.query(
       `INSERT INTO photos (client_uuid, entry_id, file_name, bytes, original_bytes, consent_status)

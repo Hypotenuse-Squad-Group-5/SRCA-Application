@@ -12,7 +12,7 @@ const db = require('../lib/db');
 const ai = require('../lib/ai');
 const map = require('../lib/map');
 const fx = require('../lib/fx');
-const { UPLOAD_DIR } = require('../lib/uploads');
+const photoStore = require('../lib/photoStore');
 const mailer = require('../lib/mailer');
 const { getPublished, people, helpers: contentHelpers } = require('../lib/content');
 const fmt = require('../lib/format');
@@ -311,7 +311,7 @@ router.post('/contact', inquiryLimiter, async (req, res) => {
     return res.status(400).render('public/contact', { title: 'Contact us', pillars, values: v, errors: e, TYPES, SUPPORT, GIVING_RANGES, COUNTRIES, US_STATES, LIMITS, page: await getPublished('contact') });
   }
 
-  const staff = await db.many("SELECT user_id, full_name, role FROM staff_users WHERE is_active AND role IN ('admin','editor')");
+  const staff = await db.many("SELECT user_id, full_name, role, email FROM staff_users WHERE is_active AND role IN ('admin','editor')");
   let triage = { type: null, pillar_id: null, value: null, is_spam: null, owner_id: null };
 
   const inquiryId = await db.tx(async c => {
@@ -355,10 +355,18 @@ router.post('/contact', inquiryLimiter, async (req, res) => {
 
   const owner = staff.find(s => s.user_id === triage.owner_id) || null;
   const replyDays = res.locals.footer.replyDays;
+  // Emails go out in the background: the visitor's thank-you page doesn't
+  // wait for them, and a mail problem is logged, never shown (lib/mailer.js).
   if (!triage.is_spam) {
-    await mailer.send({ to: v.email, subject: 'We received your message — Solomon Rise & Care',
+    const appUrl = process.env.APP_URL || 'http://localhost:3000';
+    mailer.deliver({ to: v.email, subject: 'We received your message — Solomon Rise & Care',
       text: `Hi ${v.full_name.split(' ')[0]},\n\nThank you for contacting Solomon Rise & Care. ${owner ? owner.full_name : 'Someone from our team'} will reply within ${replyDays} business days.\n\nRising Together, Caring Forever.` });
-    if (owner) await mailer.send({ to: `${owner.full_name} (staff)`, subject: `New ${v.inquiry_type} inquiry #${inquiryId}`, text: `Suggested for you: ${process.env.APP_URL || 'http://localhost:3000'}/admin/inquiries/${inquiryId}` });
+    // The suggested owner, or every admin if nobody was suggested.
+    const alertTo = owner ? [owner] : staff.filter(s => s.role === 'admin');
+    for (const s of alertTo) {
+      mailer.deliver({ to: s.email, subject: `New ${v.inquiry_type} inquiry #${inquiryId}${owner ? ' (suggested for you)' : ''}`,
+        text: `Hi ${s.full_name.split(' ')[0]},\n\nA new ${v.inquiry_type} inquiry came in from ${v.full_name}.\nOpen it: ${appUrl}/admin/inquiries/${inquiryId}\n\nPlease reply within ${replyDays} business days.` });
+    }
   }
   res.render('public/contact-thanks', { title: 'Thank you', owner, replyDays, type: v.inquiry_type, page: await getPublished('contact') });
 });
@@ -417,11 +425,15 @@ router.post('/privacy/remove', removalLimiter, async (req, res) => {
     VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING request_id`,
     [v.requester_name, v.email || null, v.phone || null, v.relationship, v.item_kind, v.where_seen || null, v.description]);
   if (v.email) {
-    await mailer.send({ to: v.email, subject: 'We received your request — Solomon Rise & Care',
+    mailer.deliver({ to: v.email, subject: 'We received your request — Solomon Rise & Care',
       text: `Hi ${v.requester_name.split(' ')[0]},\n\nThank you for telling us. We will look for the ${v.item_kind === 'story' ? 'story' : 'photo'} and contact you within 2 business days.\n\nSolomon Rise & Care` });
   }
-  await mailer.send({ to: 'SR&C admins', subject: `Removal request #${row.request_id}`,
-    text: `${process.env.APP_URL || 'http://localhost:3000'}/admin/stories/requests/${row.request_id}` });
+  // Every active admin hears about it: removals are promised within 2 business days.
+  const admins = await db.many("SELECT full_name, email FROM staff_users WHERE is_active AND role = 'admin'");
+  for (const a of admins) {
+    mailer.deliver({ to: a.email, subject: `Removal request #${row.request_id}: please act within 2 business days`,
+      text: `Hi ${a.full_name.split(' ')[0]},\n\nSomeone asked us to take down a ${v.item_kind === 'not_sure' ? 'photo or story' : v.item_kind}.\nOpen it: ${process.env.APP_URL || 'http://localhost:3000'}/admin/stories/requests/${row.request_id}` });
+  }
   res.render('public/remove-thanks', { title: 'Request received', days: 2, page: await getPublished('privacy-remove') });
 });
 
@@ -441,10 +453,10 @@ router.get('/media/photo/:id', async (req, res, next) => {
   if (!ph) return next();
   const staff = isStaff(req);
   if (!staff && !ph.is_public) return res.status(404).end();
-  const file = path.join(UPLOAD_DIR, path.basename(ph.file_name));
-  if (!fs.existsSync(file)) return res.status(404).end();
+  const file = await photoStore.read(ph.file_name);   // S3 or disk (lib/photoStore.js)
+  if (!file) return res.status(404).end();
   res.set('Cache-Control', staff ? 'private, no-store' : 'public, max-age=86400');
-  res.sendFile(file);
+  res.type(file.contentType).send(file.body);
 });
 
 module.exports = router;
