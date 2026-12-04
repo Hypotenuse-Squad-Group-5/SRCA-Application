@@ -1,6 +1,11 @@
 <%- include('../partials/admin-top', { title, leaflet: e.lat != null && e.lng != null }) %>
 <% var LIST_NAME = { pending: 'Pending review', needs_changes: 'Needs changes', approved: 'Approved', rejected: 'Rejected', all: 'All entries' }; %>
 <p><a href="<%= backUrl %>">← Back to <%= LIST_NAME[backList] || 'Field entries' %></a></p>
+<% if (e.withdrawn_at) { %>
+  <div class="alert alert-warn"><strong>Withdrawn by the field worker.</strong> <%= e.withdrawal_reason || 'No reason supplied.' %>
+    <% if (can.admin(user)) { %><form method="post" action="/admin/entries/<%= e.entry_id %>/restore-withdrawn"><%- include('../partials/csrf') %><button class="btn btn-secondary btn-sm" type="submit">Restore entry</button></form><% } %>
+  </div>
+<% } %>
 <div class="row-between page-head">
   <h1>E-<%= e.entry_id %> · <%= e.project_name %></h1>
   <%- include('../partials/review-badge', { s: e.review_status }) %>
