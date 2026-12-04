@@ -152,7 +152,7 @@ router.get('/export.csv', async (req, res) => {
 
 // C3 — detail
 router.get('/:id', async (req, res) => {
-  const [inq] = await listInquiries({ spam: 'show' }, req.session.user.user_id).then(l => l.filter(i => i.inquiry_id === Number(req.params.id)));
+  const [inq] = await listInquiries({ spam: 'show', archived: 'show' }, req.session.user.user_id).then(l => l.filter(i => i.inquiry_id === Number(req.params.id)));
   if (!inq) return res.status(404).render('public/error', { title: 'Not found', message: 'No such inquiry.' });
   const [pillarsChosen, supports, notes, extras, history, overrides] = await Promise.all([
     db.many('SELECT p.short_name FROM inquiry_pillars ip JOIN pillars p USING (pillar_id) WHERE ip.inquiry_id = $1 ORDER BY p.sort_order', [inq.inquiry_id]),
@@ -275,7 +275,7 @@ router.post('/:id/responded', editorOnly, async (req, res) => {
 // auto-forwarded, and existing human triage decisions are not overwritten.
 router.post('/:id/retriage', editorOnly, async (req, res) => {
   const id = Number(req.params.id);
-  const [inq] = await listInquiries({ spam: 'show' }, req.session.user.user_id).then(list => list.filter(i => i.inquiry_id === id));
+  const [inq] = await listInquiries({ spam: 'show', archived: 'show' }, req.session.user.user_id).then(list => list.filter(i => i.inquiry_id === id));
   if (!inq) return res.status(404).render('public/error', { title: 'Not found', message: 'No such inquiry.' });
   if (inq.triage_by_staff) { flash(req, 'Staff triage decisions are preserved. You can edit them manually.', 'warn'); return back(req, res); }
   let reviewed;
@@ -313,7 +313,7 @@ router.post('/:id/retriage', editorOnly, async (req, res) => {
 
 router.post('/:id/regenerate', editorOnly, async (req, res) => {
   const id = Number(req.params.id);
-  const [inq] = await listInquiries({ spam: 'show' }, req.session.user.user_id).then(list => list.filter(i => i.inquiry_id === id));
+  const [inq] = await listInquiries({ spam: 'show', archived: 'show' }, req.session.user.user_id).then(list => list.filter(i => i.inquiry_id === id));
   if (!inq) return res.status(404).render('public/error', { title: 'Not found', message: 'No such inquiry.' });
   if (inq.triage_is_spam && inq.triage_by_staff) { flash(req, 'Drafts are unavailable for inquiries marked as spam.', 'warn'); return back(req, res); }
   let revision;
