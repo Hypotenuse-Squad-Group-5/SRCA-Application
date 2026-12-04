@@ -17,7 +17,7 @@
         <div><dt>About</dt><dd><%= KIND[r.item_kind] %></dd></div>
         <div><dt>Who is in it</dt><dd><%= RELATIONSHIP[r.relationship] %></dd></div>
         <div><dt>Seen on</dt><dd><% if (isLocalPath(r.where_seen)) { %><a href="<%= r.where_seen %>" target="_blank" rel="noopener"><%= r.where_seen %> ↗</a><% } else { %><%= r.where_seen || '—' %><% } %></dd></div>
-        <div><dt>Received</dt><dd><%= fmtDateTime(r.created_at) %></dd></div>
+        <div><dt>Received</dt><dd><%- fmtDateTime(r.created_at) %></dd></div>
       </dl>
     </section>
 
@@ -74,7 +74,7 @@
     <section class="card" aria-labelledby="hist-h">
       <h2 id="hist-h">History</h2>
       <ul class="timeline">
-        <% history.forEach(function (h) { %><li><strong><%= h.full_name %></strong> <span class="small muted"><%= fmtDateTime(h.created_at) %></span>
+        <% history.forEach(function (h) { %><li><strong><%= h.full_name %></strong> <span class="small muted"><%- fmtDateTime(h.created_at) %></span>
           <p class="small"><%= REQ_STATUSES[h.detail.before && h.detail.before.status] || '' %> → <%= REQ_STATUSES[h.detail.after && h.detail.after.status] || '' %><%= h.detail.withdrew ? ' · withdrew ' + h.detail.withdrew : '' %><%= h.detail.note ? ' · “' + h.detail.note + '”' : '' %></p></li><% }) %>
         <% if (!history.length) { %><li class="muted">No changes yet.</li><% } %>
       </ul>
