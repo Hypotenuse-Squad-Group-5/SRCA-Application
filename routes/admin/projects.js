@@ -25,7 +25,7 @@ router.get('/', async (req, res) => {
   const projects = await db.many(`
     SELECT p.*, p.latitude::float AS lat, p.longitude::float AS lng, pl.short_name AS pillar_name, pl.slug AS pillar_slug, pl.sort_order,
            (SELECT COUNT(*)::int FROM field_entries e WHERE e.project_id = p.project_id) AS entries,
-           (SELECT COUNT(*)::int FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved') AS approved
+           (SELECT COUNT(*)::int FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved' AND e.withdrawn_at IS NULL) AS approved
     FROM projects p JOIN pillars pl ON pl.pillar_id = p.pillar_id
     ${showOff ? '' : 'WHERE p.is_active'}
     ORDER BY pl.sort_order, p.kind DESC, p.name`);

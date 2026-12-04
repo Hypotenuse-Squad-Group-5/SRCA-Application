@@ -34,7 +34,7 @@ async function sources(period) {
                 THEN e.story_text END AS story_text,
            p.name AS project_name, pl.pillar_id, pl.name AS pillar_name
     FROM field_entries e JOIN projects p ON p.project_id = e.project_id JOIN pillars pl ON pl.pillar_id = p.pillar_id
-    WHERE e.review_status = 'approved' AND e.entry_date BETWEEN $1 AND $2
+    WHERE e.review_status = 'approved' AND e.withdrawn_at IS NULL AND e.entry_date BETWEEN $1 AND $2
     ORDER BY pl.sort_order, p.project_id, e.entry_date, e.entry_id LIMIT 501`, [period.from, period.to]);
   // Bound story previews so a long period cannot turn this page into a large
   // download. Narrowing the dates exposes other eligible stories.
