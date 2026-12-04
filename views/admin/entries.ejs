@@ -1,5 +1,5 @@
 <%- include('../partials/admin-top', { title }) %>
-<div class="row-between page-head"><h1>Field entries</h1>
+<div class="row-between page-head"><h1>Field entries</h1><% if (can.admin(user)) { %><a class="btn btn-secondary btn-sm" href="/admin/entries/new">Add entry</a><% } %>
   <div>
     <% var openConflicts = entries.filter(function (e) { return e.conflict_open; }).length; %>
     <% if (openConflicts) { %><span class="badge badge-bad"><span aria-hidden="true">!</span> <%= openConflicts %> conflict<%= openConflicts === 1 ? '' : 's' %> need attention</span><% } %>
