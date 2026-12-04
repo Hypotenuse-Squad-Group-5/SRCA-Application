@@ -59,7 +59,7 @@ router.post('/new', editorOnly, async (req, res) => {
   const entryDate = String(req.body.entry_date || '').trim();
   const storyText = String(req.body.story_text || '').trim();
   const today = honiaraToday();
-  const validDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(entryDate) && !Number.isNaN(Date.parse(entryDate)) && entryDate <= today;
+  const validDate = /^\d{4}-\d{2}-\d{2}$/.test(entryDate) && !Number.isNaN(Date.parse(entryDate)) && entryDate <= today;
   const people = [1, 2, 3].map(n => ({
     name: String(req.body['person_name_' + n] || '').trim(),
     child: req.body['person_child_' + n] === 'on',
@@ -72,7 +72,7 @@ router.post('/new', editorOnly, async (req, res) => {
   if (storyText.length < 20 || storyText.length > 10000) errors.push('Write a story between 20 and 10,000 characters.');
   if (!people.length) errors.push('Add at least one person who gave permission for this story to be shared.');
   if (people.some(p => p.child && !p.guardian)) errors.push('A parent or guardian name is required for every child.');
-  if (people.some(p => !/^\\d{4}-\\d{2}-\\d{2}$/.test(p.date) || Number.isNaN(Date.parse(p.date)) || p.date > today)) errors.push('Each consent date must be valid and cannot be in the future.');
+  if (people.some(p => !/^\d{4}-\d{2}-\d{2}$/.test(p.date) || Number.isNaN(Date.parse(p.date)) || p.date > today)) errors.push('Each consent date must be valid and cannot be in the future.');
   const values = { ...req.body, project_id: String(req.body.project_id || ''), entry_date: entryDate, story_text: storyText };
   if (errors.length) return res.status(400).render('admin/story-new', { title: 'Add a story', projects, today, values, errors });
   const entryId = await db.tx(async c => {
