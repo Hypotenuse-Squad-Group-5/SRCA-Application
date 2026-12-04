@@ -217,4 +217,20 @@ router.post('/:id/restore/:versionId', editorOnly, async (req, res) => {
   res.redirect(`/admin/content/${data.item.item_id}`);
 });
 
+const adminOnly = (req, res, next) => can.admin(req.session.user) ? next() : res.status(403).render('admin/forbidden', { title: 'Not allowed' });
+router.post('/:id/hide', adminOnly, async (req, res) => {
+  const id = Number(req.params.id);
+  const u = await db.query('UPDATE content_items SET hidden_at=now(), hidden_by=$2 WHERE item_id=$1 AND hidden_at IS NULL', [id, req.session.user.user_id]);
+  if (u.rowCount) await audit(req, 'content.hide', 'content_item', id);
+  flash(req, u.rowCount ? 'Page hidden from the public website. Its content and version history are preserved.' : 'Page was already hidden or not found.');
+  res.redirect('/admin/content');
+});
+router.post('/:id/show', adminOnly, async (req, res) => {
+  const id = Number(req.params.id);
+  const u = await db.query('UPDATE content_items SET hidden_at=NULL, hidden_by=NULL WHERE item_id=$1 AND hidden_at IS NOT NULL', [id]);
+  if (u.rowCount) await audit(req, 'content.show', 'content_item', id);
+  flash(req, u.rowCount ? 'Page is visible on the public website again.' : 'Page was already visible or not found.');
+  res.redirect('/admin/content');
+});
+
 module.exports = router;
