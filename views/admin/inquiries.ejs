@@ -32,7 +32,7 @@
   var bulk = can.edit(user) && inquiries.length;
 %>
 <div class="row-between page-head">
-  <h1>Inquiries</h1>
+  <h1>Inquiries</h1><a class="btn btn-secondary btn-sm" href="/admin/inquiries?archived=1">Archived inquiries</a>
   <% if (can.admin(user)) { %>
     <a class="btn btn-secondary btn-sm" href="/admin/inquiries/export.csv<%= current %>">Export CSV</a>
   <% } else { %><span class="small muted">CSV export: admins only</span><% } %>
