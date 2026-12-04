@@ -37,7 +37,7 @@
     <div class="row-between">
       <h2 id="template-heading"><%= typeTitle %></h2>
       <% if (activeTemplate.updated_at) { %>
-        <span class="small muted">Last saved <%= fmtDateTime(activeTemplate.updated_at) %><% if (activeTemplate.updated_by_name) { %> by <%= activeTemplate.updated_by_name %><% } %></span>
+        <span class="small muted">Last saved <%- fmtDateTime(activeTemplate.updated_at) %><% if (activeTemplate.updated_by_name) { %> by <%= activeTemplate.updated_by_name %><% } %></span>
       <% } %>
     </div>
 
