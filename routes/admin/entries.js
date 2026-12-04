@@ -127,7 +127,7 @@ router.get('/', async (req, res) => {
   const f = readFilters(req.query);
   const [entries, countRows, projects, pillars, workers] = await Promise.all([
     listEntries(f),
-    db.many('SELECT review_status, COUNT(*)::int n FROM field_entries GROUP BY 1'),
+    db.many('SELECT review_status, COUNT(*)::int n FROM field_entries WHERE withdrawn_at IS NULL GROUP BY 1'),
     db.many('SELECT project_id, name FROM projects ORDER BY name'),
     db.many('SELECT pillar_id, short_name FROM pillars ORDER BY sort_order'),
     db.many('SELECT DISTINCT u.user_id, u.full_name FROM staff_users u JOIN field_entries e ON e.recorded_by = u.user_id ORDER BY u.full_name'),
