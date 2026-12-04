@@ -160,6 +160,13 @@
     if (res.status === 403) throw Object.assign(new Error('bad_csrf'), { badCsrf: true });
     if (res.status === 409) {
       const body = await res.json();
+      if (body.error === 'withdrawn') {
+        entry.status = 'withdrawn';
+        entry.withdrawn_at = body.withdrawn_at;
+        entry.withdrawal_reason = body.withdrawal_reason;
+        await DB.put('entries', entry);
+        return false;
+      }
       entry.status = 'conflict';
       entry.server_copy = body.server;
       await DB.put('entries', entry);
