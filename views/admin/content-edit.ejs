@@ -88,7 +88,7 @@
               <fieldset><legend class="visually-hidden"><%= f.label %></legend>
                 <div class="photo-grid">
                   <label class="photo-choice photo-none"><input type="radio" name="<%= f.key %>" value="" <%= v ? '' : 'checked' %> data-photo-choice data-alt="No photo"><span>No photo / site default</span></label>
-                  <% Object.keys(PHOTOS).forEach(function (n) { %>
+                  <% Object.keys(PHOTOS).forEach(function (n) { if (PHOTOS[n].hidden && v !== n) return; /* hidden in Photo library (still listed if this page uses it) */ %>
                     <label class="photo-choice"><input type="radio" name="<%= f.key %>" value="<%= n %>" <%= v === n ? 'checked' : '' %> data-photo-choice data-alt="<%= PHOTOS[n].alt %>">
                       <img src="/img/photos/<%= n %>-480.jpg" alt="" loading="lazy" width="160" height="120"><span><%= PHOTOS[n].alt %></span></label>
                   <% }) %>
@@ -104,7 +104,7 @@
             <p class="small"><strong>Now:</strong> <%= chosen.length %> photo<%= chosen.length === 1 ? '' : 's' %></p>
             <fieldset <%= ro ? 'disabled' : '' %>><legend class="visually-hidden"><%= f.label %></legend>
               <div class="photo-grid">
-                <% Object.keys(PHOTOS).forEach(function (n) { %>
+                <% Object.keys(PHOTOS).forEach(function (n) { if (PHOTOS[n].hidden && !chosen.includes(n)) return; %>
                   <label class="photo-choice"><input type="checkbox" name="<%= f.key %>" value="<%= n %>" <%= chosen.includes(n) ? 'checked' : '' %>>
                     <img src="/img/photos/<%= n %>-480.jpg" alt="" loading="lazy" width="160" height="120"><span><%= PHOTOS[n].alt %></span></label>
                 <% }) %>

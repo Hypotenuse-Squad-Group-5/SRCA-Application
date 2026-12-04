@@ -131,7 +131,17 @@ db/16_about_leadership_placeholder.sql
 db/17_about_leadership_profiles.sql
 db/18_content_photos.sql          photo upload in Admin → Content
 db/19_filler_content.sql          sample names instead of "pending" text (only where untouched)
+db/20_restore_leadership_placeholders.sql
+db/21_about_sample_profiles_pending.sql   (fixed 12/3: run the fixed copy)
+db/22_update_about_leadership_intro.sql   (fixed 12/3: run the fixed copy)
+db/23_crud_archive_controls.sql
+db/24_exclude_withdrawn_entries.sql
+db/25_hidden_library_photos.sql   hide built-in photos from the photo choices
 ```
+
+For a brand-new EMPTY database you can instead run the single file
+`db/srca_full.sql` (all of the above joined in order). Never run it, or
+`01_schema.sql`, on a database that already has data: both drop every table.
 
 (Alphabetical order is the right order. It's what `db/reset.js` does locally.)
 

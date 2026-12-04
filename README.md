@@ -172,9 +172,12 @@ HTTPS redirect, Helmet security headers with a strict Content-Security-Policy (n
 - **Environment properties:** `NODE_ENV=production`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_SSL=true`, `SESSION_SECRET`, `AI_MODE`, `APP_URL`, `UPLOAD_DIR=/var/app/uploads`, `DB_SSL_CA=/etc/pki/rds/global-bundle.pem`. DB credentials are pulled from **Secrets Manager**. **Do not** set `MFA_DEV_BYPASS_CODE` (it's ignored in production anyway).
 - **RDS PostgreSQL:** run `db/01_schema.sql` and `02_seed.sql` once against RDS (e.g. from pgAdmin connected through a bastion, or `ALLOW_REMOTE_RESET=yes npm run db:reset` from a machine that can reach it). After real data exists, **never** reset RDS again; make schema changes with `ALTER TABLE` scripts.
 - **Sessions are stored in Postgres**, so multiple instances across AZs work. Don't change this to memory.
-- **Field photos:** set `UPLOAD_DIR=/var/app/uploads` on Beanstalk, or **every deploy deletes uploaded photos** (the app folder is replaced). `.ebextensions/uploads.config` creates that folder. See DEPLOYMENT.md §14.
-- **Before launch:** move photo storage from local disk to **S3**. Beanstalk instances are replaced over time and don't share disks. It's one function in `routes/fieldApi.js` and one in `routes/public.js`.
-- **Database changes after the first load** come as numbered migration files (`db/03_…`, `db/04_…`, `db/05_…`). Each is safe to run on an existing database; run each new one once on RDS in pgAdmin.
+- **Photos (field photos and photos uploaded in Admin → Content) are stored in S3** when `S3_BUCKET` is set (live site: `srandc-photos-team2-05`); the Beanstalk instance role needs `s3:PutObject`, `s3:GetObject` and `s3:ListBucket` on it (DEPLOYMENT.md §14). Without `S3_BUCKET` they go to `UPLOAD_DIR` on the server's disk, which is fine on a laptop only.
+- **Email** goes through Amazon SES when `AWS_REGION` and `SES_FROM_EMAIL` are set; the instance role needs `ses:SendEmail` / `ses:SendRawEmail` (DEPLOYMENT.md §9).
+- **Database changes after the first load** come as numbered migration files (`db/03_…` up to `db/25_…`, listed in DEPLOYMENT.md §3). Each is safe to run on an existing database; run each new one once on RDS in pgAdmin. Never run `01_schema.sql` or `srca_full.sql` on RDS (they drop every table).
+- **Step-by-step for common tasks** (accounts, deploys, migrations, backups, logs): [`docs/RUNBOOK.md`](docs/RUNBOOK.md).
+- **Build vs configure vs buy** (CRM, site management, email and the rest): [`docs/BUILD-VS-BUY.md`](docs/BUILD-VS-BUY.md).
+- **Brand kit** (logo, heart icon and wordmark in color/navy/black/white as SVG, PDF and PNG, plus a one-page brand guide): [`docs/brand-kit/`](docs/brand-kit/).
 - Bump `VERSION` in `public/sw.js` whenever field-app files change, so phones pick up the update.
 - MFA uses an authenticator app (Google/Microsoft Authenticator, Authy). Ideally each worker keeps it on their own phone; if every worker's codes live on one shared field phone, MFA protects less.
 - Field data waiting on a phone is not encrypted. The app hides it from other accounts, but someone with the phone and technical skill could read it. Train workers to upload when they can.
@@ -185,7 +188,7 @@ If SR&C adopts this build, every outside service it depends on must be in **SR&C
 
 | Service | What it does here | Account SR&C creates | Est. monthly cost | To switch it over |
 |---|---|---|---|---|
-| AWS (Elastic Beanstalk, RDS Postgres, Secrets Manager, S3 later) | Runs the site and stores the data | AWS account in SR&C's name | IS 404 cost estimate | Recreate the environment from this README, or transfer the account |
+| AWS (Elastic Beanstalk, RDS Postgres, Secrets Manager, S3, SES) | Runs the site and stores the data | AWS account in SR&C's name | IS 404 cost estimate | Recreate the environment from this README, or transfer the account |
 | Domain + DNS (Route 53 or a registrar) | `https://` web address | Registrar account | ~$1–2 (domain ~$12–20/yr) | Transfer the domain to SR&C's registrar account |
 | Email sending (Amazon SES) | Inquiry auto-replies and staff alerts | Inside SR&C's AWS account; needs SR&C's own domain (SPF/DKIM/DMARC) | ~$0 at this volume | Verify the domain in SES |
 | Map images (Esri World Street Map, used by Leaflet) | Street map on the Impact Map and the admin entry page | Free ArcGIS Location Platform account (API key) — or switch to OpenStreetMap-based tiles | $0 at this traffic | Put the key in config; keep the map attribution visible |
@@ -197,10 +200,11 @@ If SR&C adopts this build, every outside service it depends on must be in **SR&C
 
 ## 7. Known gaps / open questions
 
-- **Named contact people** on Contact/footer are `[Name TBD]` placeholders. Ask the client who should be named.
-- **Board & leadership** names, **annual reports**, **governance files**, and the **"where the money goes" split** are placeholders waiting on SR&C.
-- **Photos** on the public site are SR&C's own (listed with alt text in `lib/photos.js`). Confirm consent with SR&C before launch, especially for children.
+- **Sample people:** the Contact names (Grace Tanavalu, Sarah Mitchell) and the third About profile are **fictional**, and the Lindleys' board titles are assumed. Replace them in Admin → Content when SR&C confirms.
+- **Waiting on SR&C:** annual reports, governance files and the "where the money goes" split (Accountability says "Available on request" for now).
+- **Photos** on the public site are SR&C's own (`lib/photos.js`). Confirm consent with SR&C before launch, especially for children. Staff can hide any built-in photo in Content → Photo library.
 - **Map outlines** are simplified and Temotu isn't shown. Pins use real coordinates.
-- **Email** (auto-reply + staff alert) logs to the console. Production: Amazon SES from SR&C's own domain with SPF/DKIM/DMARC.
-- **Pijin toggle** is a visual placeholder only (per spec).
+- **Email** needs SR&C's own domain (SPF/DKIM/DMARC) and SES production access; in the SES sandbox only verified addresses receive mail.
+- **Pijin** in the field app is a first draft that needs a fluent speaker's review (the app says so in Account).
+- **Times:** the admin site shows Honiara time; the field app shows the phone's own clock.
 - **Schema is a draft.** IS 402's 3NF work should drive the final version. JSONB in `content_versions` is a deliberate, documented exception.

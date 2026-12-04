@@ -9,6 +9,44 @@
 <p class="lead-sm">These are the numbers donors see on the home page, Our Work, the pillar pages and Accountability.
   Each total starts with an attributed historical baseline and adds eligible <strong>approved</strong> field reports. Pending reports are excluded. Review reports to update the public total.</p>
 
+<%# Team OKR (update 17): measured from the data, see lib/okr.js. %>
+<% var dd = function (d) { return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); };
+   var mm = function (d) { return new Date(d).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }); };
+   var nowP = okr.kr1[okr.kr1.length - 1], nowM = okr.kr2[okr.kr2.length - 1];
+   var maxM = Math.max.apply(null, okr.kr2.map(function (m) { return m.approved; }).concat([1])); %>
+<section class="card okr-card" aria-labelledby="okr-h">
+  <h2 id="okr-h">Team OKR</h2>
+  <p class="muted"><strong>Objective:</strong> field staff in the Solomon Islands capture verified data, whatever the connection.</p>
+  <div class="okr-grid">
+    <div>
+      <h3 class="h-small">KR1 · Complete reports, every two weeks</h3>
+      <p class="okr-now"><span class="okr-big"><%= nowP.pct === null ? '—' : nowP.pct + '%' %></span>
+        <span class="small muted"><%= dd(nowP.starts) %>–<%= dd(nowP.ends) %>: <%= nowP.complete %> of <%= nowP.reports %> report<%= nowP.reports === 1 ? '' : 's' %> complete</span></p>
+      <table class="okr-table">
+        <caption class="visually-hidden">Complete field reports by two-week period</caption>
+        <thead><tr><th scope="col">Two weeks</th><th scope="col">Reports</th><th scope="col">Complete</th><th scope="col">Incomplete</th><th scope="col">% complete</th></tr></thead>
+        <tbody><% okr.kr1.forEach(function (p) { %>
+          <tr><th scope="row"><%= dd(p.starts) %>–<%= dd(p.ends) %></th><td><%= p.reports %></td><td><%= p.complete %></td><td><%= p.reports - p.complete %></td>
+            <td><%= p.pct === null ? 'no reports' : p.pct + '%' %></td></tr>
+        <% }) %></tbody>
+      </table>
+      <p class="small muted">Complete = every photo the phone said it would send arrived, and the office didn't send the report back for changes. Field-app reports only (imports left out).</p>
+    </div>
+    <div>
+      <h3 class="h-small">KR2 · Approved reports added to the website, each month</h3>
+      <p class="okr-now"><span class="okr-big"><%= nowM.approved %></span> <span class="small muted">so far in <%= mm(nowM.month) %></span></p>
+      <ul class="okr-bars" aria-label="Approved reports per month">
+        <% okr.kr2.forEach(function (m) { %>
+          <li><span class="okr-bar-label"><%= mm(m.month) %></span>
+            <span class="okr-bar" style="width: <%= Math.round(100 * m.approved / maxM) %>%" aria-hidden="true"></span>
+            <span class="okr-bar-num"><%= m.approved %></span></li>
+        <% }) %>
+      </ul>
+      <p class="small muted">Only approved reports reach the public results. Months follow the Honiara calendar.</p>
+    </div>
+  </div>
+</section>
+
 <% results.forEach(function (r) {
      var pl = pillars.find(function (p) { return p.pillar_id === r.pillar_id; }) || {};
      var mine = rows.filter(function (x) { return x.pillar_id === r.pillar_id; });

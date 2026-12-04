@@ -10,6 +10,7 @@ const flash = require('../../lib/flash');
 const csrf = require('../../lib/csrf');
 const contentPhotos = require('../../lib/contentPhotos');
 const { can } = require('../../lib/auth');
+const { PHOTOS } = require('../../lib/photos');
 
 const router = express.Router();
 const editorOnly = (req, res, next) => (can.publish(req.session.user) ? next() : res.status(403).render('admin/forbidden', { title: 'Not allowed' }));
@@ -48,7 +49,29 @@ function jpegSize(buf) {
 }
 
 router.get('/', async (req, res) => {
-  res.render('admin/content-photos', { title: 'Photo library', photos: await contentPhotos.list() });
+  // Built-in photos are the PHOTOS entries that weren't uploaded (they ship with the code).
+  const builtIn = Object.keys(PHOTOS).filter(n => !PHOTOS[n].uploaded).map(n => ({ name: n, alt: PHOTOS[n].alt, hidden: !!PHOTOS[n].hidden }));
+  res.render('admin/content-photos', { title: 'Photo library', photos: await contentPhotos.list(), builtIn });
+});
+
+// Hide / show a built-in photo in the pickers (update 17). Only names that are
+// real built-in photos are accepted, so the URL can't be used to store junk.
+router.post('/builtin/:name/:action', async (req, res) => {
+  const name = req.params.name;
+  const ph = Object.prototype.hasOwnProperty.call(PHOTOS, name) ? PHOTOS[name] : null;
+  // Express 5 has no regex in paths, so the action is checked here.
+  if (!ph || ph.uploaded || !['hide', 'show'].includes(req.params.action)) return res.redirect('/admin/content/photos#built-in');
+  try {
+    await contentPhotos.setHidden(name, req.params.action === 'hide', req.session.user.user_id);
+  } catch (err) {
+    if (err.code === '42P01') { flash(req, 'Hiding photos needs database update 25 (db/25_hidden_library_photos.sql). Ask whoever runs the database.', 'bad'); return res.redirect('/admin/content/photos#built-in'); }
+    throw err;
+  }
+  await audit(req, req.params.action === 'hide' ? 'content.photo_hide' : 'content.photo_show', 'content_photo', name, {});
+  flash(req, req.params.action === 'hide'
+    ? `Hidden from the photo choices. Pages already using it still show it; choose another photo there to replace it.`
+    : 'Back in the photo choices.');
+  res.redirect('/admin/content/photos#built-in');
 });
 
 // Upload. multer runs first (to read the multipart body), then csrf.check, because the anti-forgery

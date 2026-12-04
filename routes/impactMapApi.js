@@ -32,6 +32,7 @@ router.get('/', async (req, res) => {
           JOIN field_entries photo_entry ON photo_entry.entry_id = ph.entry_id
           WHERE photo_entry.project_id = p.project_id
             AND photo_entry.review_status = 'approved'
+            AND photo_entry.withdrawn_at IS NULL   -- withdrawn reports never show publicly (migration 24)
             AND ph.withdrawn_at IS NULL
             -- only photos that were there when the entry was approved (review H1)
             AND (photo_entry.reviewed_at IS NULL OR ph.created_at <= photo_entry.reviewed_at)
@@ -47,12 +48,12 @@ router.get('/', async (req, res) => {
         FROM (
           SELECT e.entry_id, e.entry_date, e.entry_type, e.people_served, e.employees
           FROM field_entries e
-          WHERE e.project_id = p.project_id AND e.review_status = 'approved'
+          WHERE e.project_id = p.project_id AND e.review_status = 'approved' AND e.withdrawn_at IS NULL
           ORDER BY e.entry_date DESC, e.entry_id DESC
           LIMIT 5
         ) r
       ), '[]'::json) AS recent,
-      (SELECT count(*)::int FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved') AS report_count
+      (SELECT count(*)::int FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved' AND e.withdrawn_at IS NULL) AS report_count
     FROM projects p
     JOIN pillars pl ON pl.pillar_id = p.pillar_id
     LEFT JOIN LATERAL (
@@ -73,6 +74,7 @@ router.get('/', async (req, res) => {
       FROM field_entries e
       WHERE e.project_id = p.project_id
         AND e.review_status = 'approved'
+        AND e.withdrawn_at IS NULL
       ORDER BY e.entry_date DESC, e.entry_id DESC
       LIMIT 1
     ) latest ON TRUE

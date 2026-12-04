@@ -401,3 +401,16 @@ tr[hidden] { display: none !important; }
 .library-grid { margin-top: var(--s-3); }
 .library-item { margin: 0; display: grid; gap: 6px; }
 .library-item figcaption { display: grid; gap: 2px; }
+
+/* Team OKR panel on Metrics (update 17) */
+.okr-card { margin-bottom: var(--s-4); }
+.okr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--s-4); }
+.okr-now { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 0 0 var(--s-2); }
+.okr-big { font-size: 2rem; font-weight: 700; }
+.okr-table { width: 100%; font-size: .9rem; }
+.okr-table th, .okr-table td { padding: 4px 6px; text-align: left; }
+.okr-bars { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.okr-bars li { display: grid; grid-template-columns: 80px 1fr 32px; align-items: center; gap: 8px; font-size: .9rem; }
+.okr-bar { display: block; height: 14px; min-width: 2px; background: var(--c-lagoon, #1d4f91); border-radius: 3px; }
+.okr-bar-num { text-align: right; font-weight: 600; }
+.library-item.is-hidden-photo img { opacity: .45; }

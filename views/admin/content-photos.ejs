@@ -6,6 +6,7 @@
 </div>
 <%- include('../partials/photo-upload', { target: '' }) %>
 <h2 class="h3">Uploaded photos (<%= photos.length %>)</h2>
+<p class="muted">Photos uploaded here or from a page's photo picker. <strong>Remove</strong> takes one off the website: pages that used it go back to their usual photo.</p>
 <% if (!photos.length) { %><p class="muted">No uploaded photos yet. The built-in photos are always available.</p><% } %>
 <div class="photo-grid library-grid">
   <% photos.forEach(function (p) { %>
@@ -16,6 +17,21 @@
       <form method="post" action="/admin/content/photos/<%= p.photo_id %>/remove">
         <%- include('../partials/csrf') %>
         <button type="submit" class="btn btn-ghost btn-sm">Remove<span class="visually-hidden"> <%= p.alt_text %></span></button>
+      </form>
+    </figure>
+  <% }) %>
+</div>
+
+<h2 class="h3" id="built-in">Built-in photos (<%= builtIn.length %>)</h2>
+<p class="muted">These come with the website and can't be deleted. <strong>Hide</strong> takes a photo out of the choices in every page's photo picker. A page that already uses it keeps showing it until you choose a different photo there.</p>
+<div class="photo-grid library-grid">
+  <% builtIn.forEach(function (p) { %>
+    <figure class="photo-choice library-item<%= p.hidden ? ' is-hidden-photo' : '' %>">
+      <img src="/img/photos/<%= p.name %>-480.jpg" alt="" loading="lazy" width="160" height="120">
+      <figcaption><span><%= p.alt %></span><% if (p.hidden) { %><span class="badge">Hidden from choices</span><% } %></figcaption>
+      <form method="post" action="/admin/content/photos/builtin/<%= p.name %>/<%= p.hidden ? 'show' : 'hide' %>">
+        <%- include('../partials/csrf') %>
+        <button type="submit" class="btn btn-ghost btn-sm"><%= p.hidden ? 'Show in choices' : 'Hide' %><span class="visually-hidden">: <%= p.alt %></span></button>
       </form>
     </figure>
   <% }) %>
