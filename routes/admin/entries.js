@@ -15,7 +15,7 @@ const { honiaraToday } = require('../../lib/format');
 
 const router = express.Router();
 const editorOnly = (req, res, next) => (can.edit(req.session.user) ? next() : res.status(403).render('admin/forbidden', { title: 'Not allowed' }));
-const TABS = ['pending', 'needs_changes', 'approved', 'rejected', 'all'];
+const TABS = ['pending', 'needs_changes', 'approved', 'rejected', 'withdrawn', 'all'];
 
 // Shared SQL piece: is there a phone conflict still waiting for the field worker?
 const CONFLICT_JOIN = `
@@ -82,7 +82,8 @@ async function listEntries(f, { limit = 300, forExport = false } = {}) {
   const where = [];
   const params = [];
   const add = (sql, v) => { params.push(v); where.push(sql.replace('?', '$' + params.length)); };
-  if (f.status !== 'all') add('e.review_status = ?', f.status);
+  if (f.status === 'withdrawn') where.push('e.withdrawn_at IS NOT NULL');
+  else { where.push('e.withdrawn_at IS NULL'); if (f.status !== 'all') add('e.review_status = ?', f.status); }
   if (f.project) add('e.project_id = ?', Number(f.project));
   if (f.pillar) add('p.pillar_id = ?', Number(f.pillar));
   if (f.worker) add('e.recorded_by = ?', Number(f.worker));
@@ -95,7 +96,7 @@ async function listEntries(f, { limit = 300, forExport = false } = {}) {
     where.push(`(e.note ILIKE ${n} OR e.story_text ILIKE ${n} OR p.name ILIKE ${n})`);
   }
   return db.many(`
-    SELECT e.entry_id, e.entry_type, e.entry_date, e.review_status, e.review_reason, e.people_served, e.employees, e.source,
+    SELECT e.entry_id, e.entry_type, e.entry_date, e.review_status, e.review_reason, e.withdrawn_at, e.withdrawal_reason, e.people_served, e.employees, e.source,
            e.photos_expected, e.created_at, p.name AS project_name, pl.short_name AS pillar, u.full_name AS recorded_by_name,
            ${forExport ? `e.hours_worked, e.monthly_revenue, e.note, p.place_name, e.latitude, e.longitude, e.location_source, e.reviewed_at,
            (SELECT r.full_name FROM staff_users r WHERE r.user_id = e.reviewed_by) AS reviewed_by_name,` : ''}
@@ -299,6 +300,14 @@ router.post('/new', adminOnly, async (req, res) => {
   res.redirect('/admin/entries/' + id);
 });
 
+const adminOnly = (req, res, next) => can.admin(req.session.user) ? next() : res.status(403).render('admin/forbidden', { title: 'Not allowed' });
+router.post('/:id/restore-withdrawn', adminOnly, async (req, res) => {
+  const id = Number(req.params.id);
+  const row = await db.query('UPDATE field_entries SET withdrawn_at=NULL, withdrawn_by=NULL, withdrawal_reason=NULL, updated_at=now() WHERE entry_id=$1 AND withdrawn_at IS NOT NULL', [id]);
+  if (row.rowCount) await audit(req, 'entry.restore_withdrawn', 'field_entry', id);
+  flash(req, row.rowCount ? 'Entry restored. It remains in its previous review status.' : 'Entry was not withdrawn or could not be found.');
+  res.redirect('/admin/entries/' + id);
+});
 router.get('/:id', async (req, res) => {
   const e = await loadEntry(Number(req.params.id));
   if (!e) return res.status(404).render('public/error', { title: 'Not found', message: 'No such entry.' });
