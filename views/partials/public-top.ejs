@@ -16,7 +16,7 @@
     %>
     <nav class="main-nav" aria-label="Main">
       <ul>
-        <% if (showHome) { %><% if (showHome) { %><li><a href="/" <%- isHere('/') ? 'aria-current="page"' : '' %>>Home</a></li><% } %><% } %>
+        <% if (showHome) { %><li><a href="/" <%- isHere('/') ? 'aria-current="page"' : '' %>>Home</a></li><% } %>
         <% if (aboutLinks.length) { %><li class="nav-dropdown"><details>
           <summary>About us</summary>
           <ul><% aboutLinks.forEach(function (l) { %><li><a href="<%= l[0] %>" <%- isHere(l[0]) ? 'aria-current="page"' : '' %>><%= l[1] %></a></li><% }) %></ul>
@@ -29,7 +29,7 @@
     <details class="mobile-nav">
       <summary class="btn btn-secondary">Menu</summary>
       <ul>
-        <li><a href="/" <%- isHere('/') ? 'aria-current="page"' : '' %>>Home</a></li>
+        <% if (showHome) { %><li><a href="/" <%- isHere('/') ? 'aria-current="page"' : '' %>>Home</a></li><% } %>
         <% if (aboutLinks.length) { %><li class="mobile-about"><details>
           <summary>About us</summary>
           <ul><% aboutLinks.forEach(function (l) { %><li><a href="<%= l[0] %>" <%- isHere(l[0]) ? 'aria-current="page"' : '' %>><%= l[1] %></a></li><% }) %></ul>
