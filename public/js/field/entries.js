@@ -27,7 +27,7 @@
       const action = e.status === 'conflict' ? `<a class="btn btn-block" href="/field/conflict?id=${e.client_uuid}">Choose a version</a>`
         : e.status === 'needs_changes' ? `<a class="btn btn-block" href="/field/new?id=${e.client_uuid}">Edit and resend</a>`
         : EDITABLE.includes(e.status) ? `<a class="btn btn-secondary btn-block" href="/field/new?id=${e.client_uuid}">Edit</a>` : '';
-      const recovery = !e.entry_id && ['draft','on_phone'].includes(e.status)
+      const recovery = !e.entry_id && e.status === 'draft'
         ? `<button type="button" class="btn btn-ghost btn-sm" data-delete="${esc(e.client_uuid)}">Delete unsent draft</button>`
         : e.entry_id && ['pending','approved','needs_changes'].includes(e.status)
           ? `<button type="button" class="btn btn-ghost btn-sm" data-withdraw="${esc(e.client_uuid)}">Withdraw entry</button>` : '';
