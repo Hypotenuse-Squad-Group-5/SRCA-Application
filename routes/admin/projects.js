@@ -124,7 +124,7 @@ router.post('/:id', editorOnly, async (req, res, next) => {
   const was = pick(before);
   if (JSON.stringify(was) !== JSON.stringify(after)) {
     await audit(req, 'project.edit', 'project', id, { before: was, after });
-    flash(req, `Saved “${v.name}”.` + (was.is_active && !after.is_active ? ' It is turned off: hidden from the field app, the map and the public pages. Its history stays.' : ''));
+    flash(req, `Saved “${v.name}”.` + (was.is_active && !after.is_active ? ' It is archived: hidden from the field app, the map and the public pages. Its history stays.' : ''));
   } else flash(req, 'Nothing changed.', 'warn');
   res.redirect('/admin/projects' + (after.is_active ? '' : '?show=all'));
 });
