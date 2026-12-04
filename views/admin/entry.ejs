@@ -21,10 +21,10 @@
 <% } %>
 <% if (missing > 0) { %><div class="alert alert-warn"><strong>Photos still uploading:</strong> <%= photos.length %> of <%= e.photos_expected %> have arrived. The phone keeps trying when it has signal.</div><% } %>
 <% if (e.review_status === 'rejected') { %>
-  <div class="alert alert-bad"><strong>Rejected<%- decision ? ' by ' + decision.who + ' · ' + fmtDateTime(decision.at) : '' %>.</strong> Not counted anywhere.
+  <div class="alert alert-bad"><strong>Rejected<% if (decision) { %> by <%= decision.who %> · <%- fmtDateTime(decision.at) %><% } %>.</strong> Not counted anywhere.
     <% if (e.review_reason) { %><br>The field worker sees: “<%= e.review_reason %>”<% } %></div>
 <% } else if (e.review_reason) { %>
-  <div class="alert alert-bad"><strong>Sent back<%- decision ? ' by ' + decision.who + ' · ' + fmtDateTime(decision.at) : '' %>.</strong> The field worker sees: “<%= e.review_reason %>”</div>
+  <div class="alert alert-bad"><strong>Sent back<% if (decision) { %> by <%= decision.who %> · <%- fmtDateTime(decision.at) %><% } %>.</strong> The field worker sees: “<%= e.review_reason %>”</div>
 <% } %>
 
 <div class="detail-grid">
