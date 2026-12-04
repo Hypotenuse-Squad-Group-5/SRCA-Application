@@ -45,7 +45,7 @@
 
   <% if (editing) { %>
   <label class="check-row"><input type="checkbox" name="is_active" value="yes" <%= values.is_active ? 'checked' : '' %> <%= ro ? 'disabled' : '' %>>
-    <span><strong>Active.</strong> Untick to turn it off: it leaves the field app's list, the map and the public pages. Its field entries and history stay, and you can turn it back on.</span></label>
+    <span><strong>Active.</strong> Untick to archive this project: it leaves the field app's list, the map and the public pages. Its field entries and history stay. You can restore it later by ticking Active again.</span></label>
   <% } %>
   <% if (editing && values.kind === 'business' && contentId) { %><p class="small">Business page wording and photo: <a href="/admin/content/<%= contentId %>">edit in Content</a>.</p><% } %>
   <% if (!ro) { %>
