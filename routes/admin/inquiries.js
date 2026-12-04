@@ -35,6 +35,8 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 async function listInquiries(q, me) {
   const where = [];
   const params = [];
+  if (q.archived === '1') where.push('i.archived_at IS NOT NULL');
+  else if (q.archived !== 'show') where.push('i.archived_at IS NULL');
   const add = (sql, v) => { params.push(v); where.push(sql.replace('?', '$' + params.length)); };
   if (TYPES.includes(q.type)) add('i.inquiry_type = ?', q.type);
   if (q.status === 'open') where.push(`i.status <> 'closed'`);
@@ -369,5 +371,13 @@ router.post('/:id/contacts', editorOnly, async (req, res) => {
   }
   back(req, res);
 });
+
+const adminOnly = (req, res, next) => can.admin(req.session.user) ? next() : res.status(403).render('admin/forbidden', { title: 'Not allowed' });
+router.post('/:id/archive', adminOnly, async (req, res) => {
+ const id=Number(req.params.id); const u=await db.query('UPDATE inquiries SET archived_at=now(), archived_by=$2 WHERE inquiry_id=$1 AND archived_at IS NULL',[id,req.session.user.user_id]);
+ if(u.rowCount) await audit(req,'inquiry.archive','inquiry',id); flash(req,u.rowCount?'Inquiry archived.':'Inquiry was already archived or not found.'); res.redirect('/admin/inquiries');
+});
+router.post('/:id/restore', adminOnly, async (req,res)=>{ const id=Number(req.params.id); const u=await db.query('UPDATE inquiries SET archived_at=NULL, archived_by=NULL WHERE inquiry_id=$1 AND archived_at IS NOT NULL',[id]); if(u.rowCount) await audit(req,'inquiry.restore','inquiry',id); flash(req,u.rowCount?'Inquiry restored.':'Inquiry was already active or not found.'); res.redirect('/admin/inquiries?archived=1'); });
+router.post('/:id/delete', adminOnly, async (req,res)=>{ const id=Number(req.params.id); if(req.body.confirm_delete!=='yes'){ flash(req,'Confirm permanent deletion first.','warn'); return res.redirect('/admin/inquiries/'+id); } const found=await db.one('SELECT inquiry_id FROM inquiries WHERE inquiry_id=$1',[id]); if(!found){flash(req,'Inquiry not found.');return res.redirect('/admin/inquiries');} await db.query('DELETE FROM inquiries WHERE inquiry_id=$1',[id]); await audit(req,'inquiry.delete','inquiry',id,{permanent:true,contact_retained:true}); flash(req,'Inquiry permanently deleted. Contact record retained.'); res.redirect('/admin/inquiries'); });
 
 module.exports = router;
