@@ -1,10 +1,16 @@
 <%- include('../partials/admin-top', { title }) %>
 <div class="row-between page-head">
   <div><h1>Stories &amp; consent</h1>
-  <p class="muted">Who agreed, and when. Withdrawing takes an item off the public site straight away. Photos of children always carry a guardian's name.</p></div>
-  <% if (can.admin(user)) { %><a class="btn btn-secondary btn-sm" href="/admin/stories/export.csv">Export consent register (CSV)</a>
-  <% } else { %><span class="small muted">Consent export: admins only</span><% } %>
+  <p class="muted">Create stories, review consent details, and manage what may appear on the public website. Withdrawn items are kept for the record.</p></div>
+  <div class="row">
+    <% if (can.edit(user)) { %><a class="btn" href="/admin/stories/new">Add a story</a><% } %>
+    <% if (can.admin(user)) { %><a class="btn btn-secondary btn-sm" href="/admin/stories/export.csv">Export consent register (CSV)</a><% } %>
+  </div>
 </div>
+<nav class="tabs" aria-label="Story and photo records">
+  <a href="/admin/stories" <%- show === 'active' ? 'aria-current="page"' : '' %>>Active items</a>
+  <a href="/admin/stories?show=withdrawn" <%- show === 'withdrawn' ? 'aria-current="page"' : '' %>>Withdrawn items (<%= withdrawnCount %>)</a>
+</nav>
 
 <% if (openRequests) { %>
   <div class="alert alert-warn" role="status"><strong><%= openRequests %> open removal request<%= openRequests === 1 ? '' : 's' %>.</strong>
