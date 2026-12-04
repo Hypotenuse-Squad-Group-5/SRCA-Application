@@ -9,6 +9,7 @@
 //   - Removal requests from the public form (/privacy/remove): staff match
 //     the request to a public photo/story and withdraw it in one step.
 const express = require('express');
+const { randomUUID } = require('node:crypto');
 const db = require('../../lib/db');
 const audit = require('../../lib/audit');
 const flash = require('../../lib/flash');
@@ -22,19 +23,74 @@ const PEOPLE_JSON = `COALESCE((SELECT json_agg(json_build_object('name', c.perso
                 FROM consent_people c JOIN staff_users u ON u.user_id = c.recorded_by WHERE %WHERE%), '[]')`;
 
 router.get('/', async (req, res) => {
+  const show = req.query.show === 'withdrawn' ? 'withdrawn' : 'active';
+  const photoWhere = show === 'withdrawn' ? 'ph.withdrawn_at IS NOT NULL' : 'ph.withdrawn_at IS NULL';
+  const storyWhere = show === 'withdrawn' ? 'e.story_withdrawn_at IS NOT NULL' : 'e.story_withdrawn_at IS NULL';
   const photos = await db.many(`
     SELECT ph.*, e.entry_id, e.review_status, p.name AS project_name, w.full_name AS withdrawn_by_name,
       ${PEOPLE_JSON.replace('%WHERE%', 'c.photo_id = ph.photo_id')} AS people
     FROM photos ph JOIN field_entries e ON e.entry_id = ph.entry_id JOIN projects p ON p.project_id = e.project_id
     LEFT JOIN staff_users w ON w.user_id = ph.withdrawn_by
+    WHERE ${photoWhere}
     ORDER BY ph.created_at DESC`);
   const stories = await db.many(`
     SELECT e.entry_id, e.story_text, e.entry_date, e.review_status, e.story_withdrawn_at, p.name AS project_name,
       ${PEOPLE_JSON.replace('%WHERE%', 'c.entry_id = e.entry_id AND c.photo_id IS NULL')} AS people
     FROM field_entries e JOIN projects p ON p.project_id = e.project_id
-    WHERE e.entry_type = 'story' ORDER BY e.entry_date DESC`);
+    WHERE e.entry_type = 'story' AND ${storyWhere} ORDER BY e.entry_date DESC`);
+  const withdrawnCount = (await db.one(`SELECT
+    (SELECT COUNT(*)::int FROM photos WHERE withdrawn_at IS NOT NULL) +
+    (SELECT COUNT(*)::int FROM field_entries WHERE entry_type = 'story' AND story_withdrawn_at IS NOT NULL) AS n`)).n;
   const openRequests = (await db.one("SELECT COUNT(*)::int AS n FROM removal_requests WHERE status IN ('new','in_progress')")).n;
-  res.render('admin/stories', { title: 'Stories & consent', photos, stories, openRequests });
+  res.render('admin/stories', { title: 'Stories & consent', photos, stories, openRequests, show, withdrawnCount });
+});
+
+// Create a story from the office. It starts Pending and cannot appear publicly
+// until it passes the normal review process. A named consent record is required.
+router.get('/new', editorOnly, async (req, res) => {
+  const projects = await db.many('SELECT project_id, name, place_name FROM projects WHERE is_active ORDER BY name');
+  res.render('admin/story-new', { title: 'Add a story', projects, today: honiaraToday(), values: {}, errors: [] });
+});
+
+router.post('/new', editorOnly, async (req, res) => {
+  const projects = await db.many('SELECT project_id, name, place_name FROM projects WHERE is_active ORDER BY name');
+  const projectId = Number(req.body.project_id);
+  const project = projects.find(p => p.project_id === projectId);
+  const entryDate = String(req.body.entry_date || '').trim();
+  const storyText = String(req.body.story_text || '').trim();
+  const today = honiaraToday();
+  const validDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(entryDate) && !Number.isNaN(Date.parse(entryDate)) && entryDate <= today;
+  const people = [1, 2, 3].map(n => ({
+    name: String(req.body['person_name_' + n] || '').trim(),
+    child: req.body['person_child_' + n] === 'on',
+    guardian: String(req.body['person_guardian_' + n] || '').trim(),
+    date: String(req.body['person_date_' + n] || '').trim()
+  })).filter(p => p.name);
+  const errors = [];
+  if (!project) errors.push('Choose an active project.');
+  if (!validDate) errors.push('Choose a valid story date that is not in the future.');
+  if (storyText.length < 20 || storyText.length > 10000) errors.push('Write a story between 20 and 10,000 characters.');
+  if (!people.length) errors.push('Add at least one person who gave permission for this story to be shared.');
+  if (people.some(p => p.child && !p.guardian)) errors.push('A parent or guardian name is required for every child.');
+  if (people.some(p => !/^\\d{4}-\\d{2}-\\d{2}$/.test(p.date) || Number.isNaN(Date.parse(p.date)) || p.date > today)) errors.push('Each consent date must be valid and cannot be in the future.');
+  const values = { ...req.body, project_id: String(req.body.project_id || ''), entry_date: entryDate, story_text: storyText };
+  if (errors.length) return res.status(400).render('admin/story-new', { title: 'Add a story', projects, today, values, errors });
+  const entryId = await db.tx(async c => {
+    const row = (await c.query(`INSERT INTO field_entries
+      (client_uuid, project_id, entry_type, entry_date, story_text, story_consent_confirmed, recorded_by, review_status, source)
+      VALUES ($1,$2,'story',$3,$4,TRUE,$5,'pending','field') RETURNING entry_id`,
+      [randomUUID(), projectId, entryDate, storyText, req.session.user.user_id])).rows[0];
+    for (const p of people) {
+      await c.query(`INSERT INTO consent_people
+        (entry_id, person_name, is_child, guardian_name, consented_on, recorded_by)
+        VALUES ($1,$2,$3,$4,$5,$6)`,
+        [row.entry_id, p.name.slice(0, 120), p.child, p.child ? p.guardian.slice(0, 120) : null, p.date, req.session.user.user_id]);
+    }
+    return row.entry_id;
+  });
+  await audit(req, 'story.create', 'field_entry', entryId, { project_id: projectId, consent_people: people.length, review_status: 'pending' });
+  flash(req, 'Story added with consent details. It is Pending review and is not public yet.');
+  res.redirect('/admin/stories');
 });
 
 // ------------------------------------------------------- removal requests
