@@ -3,6 +3,7 @@
 // entries feed public results, pillar pages and the map.
 // The list can be filtered, and Pending entries can be approved in bulk.
 const express = require('express');
+const { randomUUID } = require('node:crypto');
 const db = require('../../lib/db');
 const audit = require('../../lib/audit');
 const flash = require('../../lib/flash');
@@ -10,6 +11,7 @@ const map = require('../../lib/map');
 const { can } = require('../../lib/auth');
 const { REJECT_REASONS, rejectText, historyLine, FAR_KM, entryDistance } = require('../../lib/review');
 const { sendCsv } = require('../../lib/csv');
+const { honiaraToday } = require('../../lib/format');
 
 const router = express.Router();
 const editorOnly = (req, res, next) => (can.edit(req.session.user) ? next() : res.status(403).render('admin/forbidden', { title: 'Not allowed' }));
@@ -260,6 +262,42 @@ function lastDecision(history) {
   for (let i = history.length - 1; i >= 0; i--) if (decisions.includes(history[i].action)) return history[i];
   return null;
 }
+
+const adminOnly = (req, res, next) => can.admin(req.session.user) ? next() : res.status(403).render('admin/forbidden', { title: 'Not allowed' });
+router.get('/new', adminOnly, async (req, res) => {
+  const projects = await db.many('SELECT project_id, name, place_name FROM projects WHERE is_active ORDER BY name');
+  res.render('admin/entry-new', { title: 'Add field entry', projects, today: honiaraToday(), values: {}, errors: [] });
+});
+router.post('/new', adminOnly, async (req, res) => {
+  const projects = await db.many('SELECT project_id, name, place_name, latitude, longitude FROM projects WHERE is_active ORDER BY name');
+  const values = { ...req.body };
+  const project = projects.find(p => p.project_id === Number(req.body.project_id));
+  const type = String(req.body.entry_type || '');
+  const date = String(req.body.entry_date || '');
+  const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date + 'T00:00:00Z')) && new Date(date + 'T00:00:00Z').toISOString().slice(0,10) === date && date <= honiaraToday();
+  const number = key => req.body[key] === '' || req.body[key] == null ? null : Number(req.body[key]);
+  const fields = { people_served: number('people_served'), employees: number('employees'), hours_worked: number('hours_worked'), monthly_revenue: number('monthly_revenue') };
+  const errors = [];
+  if (!project) errors.push('Choose an active project.');
+  if (!['visit','people_served','business_metrics'].includes(type)) errors.push('Choose Visit, People served, or Business metrics. To add a story, use Stories & consent so permission details are recorded.');
+  if (!validDate) errors.push('Choose a valid date that is not in the future.');
+  for (const [key, value] of Object.entries(fields)) if (value != null && (!Number.isFinite(value) || value < 0 || (key !== 'monthly_revenue' && !Number.isInteger(value)))) errors.push('Enter valid non-negative numbers for the metrics.');
+  if (type === 'people_served' && fields.people_served == null) errors.push('Enter the number of people served.');
+  if (type === 'business_metrics' && fields.employees == null && fields.hours_worked == null && fields.monthly_revenue == null) errors.push('Enter at least one business metric.');
+  const note = String(req.body.note || '').trim().slice(0,2000);
+  if (!note && Object.values(fields).every(v => v == null)) errors.push('Enter at least one metric or a note.');
+  if (errors.length) return res.status(400).render('admin/entry-new', { title: 'Add field entry', projects, today: honiaraToday(), values, errors });
+  const id = await db.tx(async c => {
+    const row = (await c.query(`INSERT INTO field_entries
+      (client_uuid, project_id, entry_type, entry_date, latitude, longitude, location_source, people_served, employees, hours_worked, monthly_revenue, note, recorded_by, review_status, source)
+      VALUES ($1,$2,$3,$4,$5,$6,'project',$7,$8,$9,$10,$11,$12,'pending','field') RETURNING entry_id`,
+      [randomUUID(), project.project_id, type, date, project.latitude, project.longitude, fields.people_served, fields.employees, fields.hours_worked, fields.monthly_revenue, note || null, req.session.user.user_id])).rows[0];
+    return row.entry_id;
+  });
+  await audit(req, 'entry.create', 'field_entry', id, { via: 'admin_form', project_id: project.project_id, entry_type: type, review_status: 'pending' });
+  flash(req, `Entry E-${id} created and sent to Pending review. It is not public until approved.`);
+  res.redirect('/admin/entries/' + id);
+});
 
 router.get('/:id', async (req, res) => {
   const e = await loadEntry(Number(req.params.id));
