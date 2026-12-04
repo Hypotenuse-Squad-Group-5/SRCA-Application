@@ -1,7 +1,7 @@
 <%- include('../partials/admin-top', { title }) %>
 <div class="row-between page-head">
   <div><h1>Projects &amp; businesses</h1>
-  <p class="muted">The list the field app, the Impact Map and the public pages are built from. Archiving hides a project from public use but keeps its field entries and history.</p></div>
+  <p class="muted">The list the field app, the Impact Map and the public pages are built from. To hide a project, choose <strong>Edit / archive</strong> and untick <strong>Active</strong>. This removes it from public use but keeps its field entries and history.</p></div>
   <% if (can.edit(user)) { %><a class="btn" href="/admin/projects/new">Add a project or business</a><% } %>
 </div>
 <p class="small"><% if (showOff) { %>Showing all, including <%= off %> turned off. <a href="/admin/projects">Show active only</a><% } else if (off) { %><a href="/admin/projects?show=all">Also show <%= off %> archived</a><% } %></p>
@@ -17,7 +17,7 @@
       <td><%= p.start_date ? fmtDate(p.start_date) : '—' %></td>
       <td><%= p.entries %><% if (p.entries) { %> <span class="small muted">(<%= p.approved %> approved)</span><% } %></td>
       <td><% if (p.is_active) { %><span class="badge badge-ok"><span aria-hidden="true">✓</span> Active</span><% } else { %><span class="badge">Archived</span><% } %></td>
-      <td><a class="btn btn-secondary btn-sm" href="/admin/projects/<%= p.project_id %>"><%= can.edit(user) ? 'Edit' : 'View' %><span class="visually-hidden"> <%= p.name %></span></a></td>
+      <td><a class="btn btn-secondary btn-sm" href="/admin/projects/<%= p.project_id %>"><%= can.edit(user) ? (p.is_active ? 'Edit / archive' : 'Edit / restore') : 'View' %><span class="visually-hidden"> <%= p.name %></span></a></td>
     </tr>
   <% }) %>
   <% if (!projects.length) { %><tr><td colspan="8" class="center muted">No projects yet.</td></tr><% } %>
