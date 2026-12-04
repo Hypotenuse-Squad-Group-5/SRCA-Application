@@ -300,7 +300,6 @@ router.post('/new', adminOnly, async (req, res) => {
   res.redirect('/admin/entries/' + id);
 });
 
-const adminOnly = (req, res, next) => can.admin(req.session.user) ? next() : res.status(403).render('admin/forbidden', { title: 'Not allowed' });
 router.post('/:id/restore-withdrawn', adminOnly, async (req, res) => {
   const id = Number(req.params.id);
   const row = await db.query('UPDATE field_entries SET withdrawn_at=NULL, withdrawn_by=NULL, withdrawal_reason=NULL, updated_at=now() WHERE entry_id=$1 AND withdrawn_at IS NOT NULL', [id]);
