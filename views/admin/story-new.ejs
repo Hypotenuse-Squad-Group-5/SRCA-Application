@@ -33,7 +33,7 @@
     <% [1,2,3].forEach(function(n) { %>
       <div class="person-edit">
         <h3 class="h3">Person <%= n %></h3>
-        <div class="field"><label for="person_name_<%= n %>">Full name <%= n === 1 ? '<span class="req">*</span>' : '(if applicable)' %></label><input id="person_name_<%= n %>" name="person_name_<%= n %>" type="text" maxlength="120" value="<%= values['person_name_' + n] || '' %>" <%= n === 1 ? 'required' : '' %>></div>
+        <div class="field"><label for="person_name_<%= n %>">Full name <% if (n === 1) { %><span class="req">*</span><% } else { %><span class="small muted">(optional)</span><% } %></label><input id="person_name_<%= n %>" name="person_name_<%= n %>" type="text" maxlength="120" value="<%= values['person_name_' + n] || '' %>" <%= n === 1 ? 'required' : '' %>></div>
         <label class="check"><input type="checkbox" name="person_child_<%= n %>" <%= values['person_child_' + n] === 'on' ? 'checked' : '' %>> <span>Under 18</span></label>
         <div class="field"><label for="person_guardian_<%= n %>">Parent or guardian name (required for anyone under 18)</label><input id="person_guardian_<%= n %>" name="person_guardian_<%= n %>" type="text" maxlength="120" value="<%= values['person_guardian_' + n] || '' %>"></div>
         <div class="field"><label for="person_date_<%= n %>">Date permission was given</label><input id="person_date_<%= n %>" name="person_date_<%= n %>" type="date" max="<%= today %>" value="<%= values['person_date_' + n] || today %>" <%= n === 1 ? 'required' : '' %>></div>
