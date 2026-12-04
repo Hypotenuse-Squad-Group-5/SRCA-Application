@@ -46,6 +46,22 @@ router.use(async (req, res, next) => {
     phone: '+677 000 0000', tel: '+6770000000', email: 'contact@example.org',
   });
   res.locals.footer = { people: contactPeople, placeholderContacts, office: contact.office, legal: about.legal_status, replyDays: contact.reply_days || 5 };
+  // Hidden content stays in the CMS and history but is not served to public visitors.
+  if (!isStaff(req)) {
+    const p = req.path;
+    let key = p === '/' ? 'home' : ({
+      '/about': 'about', '/our-work': 'our-work', '/our-businesses': 'our-businesses',
+      '/impact-map': 'impact-map', '/accountability': 'accountability', '/get-involved': 'get-involved',
+      '/contact': 'contact', '/privacy': 'privacy', '/privacy/remove': 'privacy-remove',
+      '/accessibility': 'accessibility', '/report-issue': 'report-issue'
+    })[p];
+    if (!key && /^\/our-work\/[^/]+$/.test(p)) key = 'pillar:' + p.split('/')[2];
+    if (!key && /^\/our-businesses\/\d+$/.test(p)) key = 'business:' + p.split('/')[2];
+    if (key) {
+      const hidden = await db.one('SELECT hidden_at FROM content_items WHERE item_key=$1', [key]);
+      if (hidden && hidden.hidden_at) return res.status(404).render('public/error', { title: 'Not found', message: 'This page is not currently available.' });
+    }
+  }
   next();
 });
 
