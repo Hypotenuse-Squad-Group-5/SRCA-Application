@@ -6,13 +6,15 @@
 -- Safe to run more than once.
 -- =====================================================================
 
+-- Fixed (12/3 evening): "::text" after the $new$...$new$ text below. Without it PostgreSQL
+-- can't tell what type to_jsonb() is getting and the whole file stops with an error.
 UPDATE content_versions cv
    SET fields = jsonb_set(
      cv.fields,
      '{leadership}',
      to_jsonb($new$SR&C’s day-to-day work is supported by a local team based in Honiara. The team works alongside local Church leaders, Relief Society sisters and community members to identify families who may need support and connect them with the organization’s programs.
 
-Details about SR&C’s board and formal leadership structure are still being confirmed with the organization, so these are placeholders for now.$new$),
+Details about SR&C’s board and formal leadership structure are still being confirmed with the organization, so these are placeholders for now.$new$::text),
      TRUE
    )
   FROM content_items ci
