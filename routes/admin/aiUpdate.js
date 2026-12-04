@@ -64,7 +64,10 @@ router.post('/', async (req, res) => {
   const action = req.body.action || 'generate';
   const rawStories = [].concat(req.body.story_ids || []);
   const settings = report.options({ ...req.body, storyIds: rawStories });
-  const draft = action === 'generate' ? null : typeof req.body.text === 'string' ? req.body.text : previous?.draft ?? null;
+  // Native browser form submissions serialize textarea newlines as CRLF.
+  // Normalize before paragraph-based opening replacement.
+  const draft = action === 'generate' ? null : typeof req.body.text === 'string'
+    ? req.body.text.replace(/\r\n?/g, '\n') : previous?.draft ?? null;
   const state = { period, settings, draft };
   if (!validDate(period.from) || !validDate(period.to) || period.from > period.to)
     return render(res, state, [], 'Choose a valid start and end date. The start date must be on or before the end date.', 400);
@@ -124,7 +127,8 @@ router.post('/', async (req, res) => {
 router.post('/export', async (req, res) => {
   const state = req.session.donorWorkingDraft;
   if (!state) return res.status(400).send('Generate an update before exporting it.');
-  const text = String(req.body.text || '').replace(/\n?\[AI draft[^\]]*\]\s*$/, '').trim();
+  const text = String(req.body.text || '').replace(/\r\n?/g, '\n')
+    .replace(/\[AI draft[^\]\n]*\]/g, '').trim();
   if (text.length <= report.MAX_TEXT) req.session.donorWorkingDraft = { ...state, draft: text };
   const entries = await sources(state.period);
   const invalidStory = state.settings.storyIds.some(id => !entries.some(e => e.entry_id === id && e.story_text && digest(e.story_text) === state.storyDigests?.[id]));

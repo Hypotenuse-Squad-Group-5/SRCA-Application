@@ -62,6 +62,14 @@ test('viewers and field staff cannot generate or export',async()=>{
   for(const role of ['viewer','field']) {let r=await post('',{from:'2026-11-01',to:'2026-11-30'},role);assert.ok([302,403].includes(r.status));r=await post('/export',{text:'test'},role);assert.ok([302,403].includes(r.status));}
 });
 
+test('export removes the draft marker when staff append notes below it',async()=>{
+ rows=entries;process.env.AI_MODE='mock';
+ await post('',{from:'2026-11-01',to:'2026-11-30'});
+ const r=await post('/export',{text:'Report [E-1]\r\n\r\n[AI draft — review every figure and source before export.]\r\n\r\nStaff note.',reviewed:'yes'});
+ assert.equal(r.status,200);
+ const text=await r.text();assert.doesNotMatch(text,/\[AI draft|\r/);assert.match(text,/Staff note\.$/);
+});
+
 test('an entry without metrics is a field report, not an invented visit',async()=>{
   process.env.AI_MODE='mock';const d=await ai.donorUpdate([{entry_id:9,entry_type:'story',entry_date_fmt:'Nov 1',pillar_name:'Water',project_name:'Test'}],'Nov 1','Nov 30');assert.match(d,/approved field report/);assert.doesNotMatch(d,/project visit/);
 });
@@ -86,6 +94,19 @@ test('working drafts survive refresh and failed AI revisions preserve every body
  r=await post('',{from:'2026-11-01',to:'2026-11-30',action:'revise',text:edited,style:'formal'});const failed=await r.json();assert.equal(failed.draft,edited);assert.equal(failed.aiAvailable,false);
  process.env.AI_MODE='mock';
  r=await post('',{from:'2026-11-01',to:'2026-11-30',action:'revise',text:edited});assert.match((await r.json()).draft,/Staff edit stays local/);
+});
+
+test('browser CRLF textarea submissions replace the opening and retain edited body',async()=>{
+ rows=entries;process.env.AI_MODE='mock';
+ await post('',{from:'2026-11-01',to:'2026-11-30'});
+ const original=ai.donorUpdate;
+ ai.donorUpdate=async()=> 'Header\n\nA newly revised opening.\n\nGenerated body.';
+ try {
+   const r=await post('',{from:'2026-11-01',to:'2026-11-30',action:'revise',
+     text:'Header\r\n\r\nOld opening.\r\n\r\nEdited body [E-1].\r\nStaff note.'});
+   const d=await r.json();
+   assert.equal(d.draft,'Header\n\nA newly revised opening.\n\nEdited body [E-1].\nStaff note.');
+ } finally {ai.donorUpdate=original;}
 });
 
 test('story text stays out unless selected; export rechecks current story eligibility',async()=>{

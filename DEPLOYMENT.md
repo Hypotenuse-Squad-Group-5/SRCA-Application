@@ -211,7 +211,8 @@ Environment properties**.
 | `DB_NAME` | `srandc` | |
 | `DB_SSL` | `true` | RDS requires SSL |
 | `APP_URL` | `https://<your domain>` | Used in staff email links |
-| `AI_MODE` | `mock` | `mock` = built-in stand-in; see README "AI" |
+| `AI_MODE` | `gemini` for live AI, `mock` for demos | `off` disables AI |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Must be accessible to the API account |
 | `UPLOAD_DIR` | `/var/app/uploads` | **Important. See section 14.** |
 | `DB_SSL_CA` | `/etc/pki/rds/global-bundle.pem` | Lets the app check it's really talking to RDS. `.ebextensions/rds-ca.config` downloads the file |
 | `AWS_REGION` | the SES region, e.g. `us-east-1` | Only needed for email (step 9) |
@@ -225,6 +226,25 @@ Environment properties**.
 |---|---|
 | `DB_PASSWORD` | `srandc/db-password` |
 | `SESSION_SECRET` | `srandc/session-secret` |
+| `GEMINI_API_KEY` | A Secrets Manager secret holding the Gemini API key |
+
+For the Gemini secret, store the key alone as plaintext, or use the supported
+JSON-key selector if the secret is JSON. Do not pass the entire JSON object or
+an ARN as a regular plaintext environment property. The app reads
+`process.env.GEMINI_API_KEY`; Beanstalk must resolve the secret into that property.
+Ensure the instance role can read the secret (and decrypt it if required).
+After changing a secret, refresh the environment so running instances receive it.
+See [AWS secret environment variable guidance](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/AWSHowTo.secrets.env-vars.html).
+
+Run `node tools/ai-health.js` with the same environment as the running app to
+check AI configuration and make one synthetic donor-update request. It prints
+only configuration flags, HTTP status and pass/fail; it does not print the key,
+provider error messages or generated content. Running it in an ordinary SSH
+shell without the application's environment does not verify the app configuration.
+HTTP 400/403 can indicate key restrictions or access/configuration problems,
+404 model availability, and 429 quota/rate limits; inspect provider-side diagnostics
+to confirm the cause. A 200 followed by `outputRejected: true` means the opening
+failed application checks. No database records are read or changed.
 
 **Never add:** `MFA_DEV_BYPASS_CODE`, `ALLOW_REMOTE_RESET`.
 (`MFA_DEV_BYPASS_CODE` is ignored in production and with any non-local database anyway.)
