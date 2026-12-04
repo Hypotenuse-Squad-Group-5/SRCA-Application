@@ -7,7 +7,7 @@
 <div class="page-head">
   <p class="eyebrow">Administration · Inquiries</p>
   <h1>Inquiry confirmation emails</h1>
-  <p class="muted">Customize the automatic confirmation email sent when someone submits the public inquiry form. Each inquiry type uses the <strong>Default</strong> wording unless you enable custom wording for that type.</p>
+  <p class="muted">This is the automatic thank-you email sent after someone submits the Contact form. You can keep the wording as it is, change the shared message, or write a different message for a particular inquiry type.</p>
 </div>
 
 <% if (sesStatus.configured) { %>
@@ -105,16 +105,25 @@
 
   <aside class="stack">
     <section class="card">
-      <h2 class="h3">Optional placeholders</h2>
-      <p class="small muted">Your default wording works as-is without placeholders. If you want to personalize an email, you can include any of these tokens in the subject or body:</p>
-      <dl class="email-placeholders">
-        <% placeholders.forEach(function (p) { %>
-          <div>
-            <dt><code><%= p.token %></code></dt>
-            <dd class="small muted"><%= p.description %></dd>
-          </div>
-        <% }) %>
-      </dl>
+      <h2 class="h3">Personalize the email (optional)</h2>
+      <p class="small">You do <strong>not</strong> need to use any of these. The email works normally without them.</p>
+      <p class="small muted">If you want the email to fill in a detail automatically, copy the exact text in the left column into the subject or message. Keep the curly brackets.</p>
+      <div class="table-wrap">
+        <table class="compact-table">
+          <thead><tr><th>Text to type</th><th>What it inserts</th></tr></thead>
+          <tbody>
+            <% placeholders.forEach(function (p) { %>
+              <tr><td><code><%= p.token %></code></td><td class="small"><%= p.description %><br><span class="muted">Example: <strong><%= p.example %></strong></span></td></tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <div class="live-value small">
+        <strong>Example</strong>
+        <p>Type: <code>Hello {first_name},</code></p>
+        <p>Recipient sees: <strong>Hello Lilly,</strong></p>
+      </div>
+      <p class="small muted">Tip: If you are unsure, leave the message unchanged. You can always come back and edit it later.</p>
     </section>
 
     <section class="card">
