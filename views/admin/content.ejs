@@ -12,14 +12,21 @@
   <% if (can.publish(user) && g[1][0] === 'business') { %><a class="btn btn-secondary btn-sm" href="/admin/projects/new?kind=business">Add a business</a><% } %>
 </div>
 <div class="table-wrap card flush"><table>
-  <thead><tr><th>Page or section</th><th>Live</th><th>Draft</th><th></th></tr></thead>
+  <thead><tr><th>Page or section</th><th>Visibility</th><th>Live</th><th>Draft</th><th></th></tr></thead>
   <tbody>
   <% list.forEach(function (i) { %>
     <tr>
       <td><a href="/admin/content/<%= i.item_id %>"><strong><%= i.label %></strong></a><br><span class="small muted"><%= i.url %></span></td>
+      <td><% if (i.hidden_at) { %><span class="badge badge-warn">Hidden</span><% } else { %><span class="badge badge-ok">Public</span><% } %></td>
       <td><% if (i.published_at) { %><span class="badge badge-ok"><span aria-hidden="true">✓</span> v<%= i.live_no %></span> <span class="small muted"><%= fmtDate(i.published_at) %> by <%= i.published_by_name %></span><% } else { %><span class="small muted">Starting wording</span><% } %></td>
       <td><% if (i.draft_id) { %><span class="badge badge-warn"><span aria-hidden="true">✎</span> Unpublished changes</span> <span class="small muted"><%= i.draft_by_name %>, <%= fmtDate(i.draft_at) %></span><% } else { %><span class="small muted">None</span><% } %></td>
-      <td><a class="btn btn-secondary btn-sm" href="/admin/content/<%= i.item_id %>"><%= can.publish(user) ? 'Edit' : 'View' %></a></td>
+      <td>
+        <a class="btn btn-secondary btn-sm" href="/admin/content/<%= i.item_id %>"><%= can.publish(user) ? 'Edit' : 'View' %></a>
+        <% if (can.admin(user)) { %>
+          <% if (i.hidden_at) { %><form method="post" action="/admin/content/<%= i.item_id %>/show" class="inline-form"><%- include('../partials/csrf') %><button class="btn btn-sm" type="submit">Restore page</button></form>
+          <% } else { %><form method="post" action="/admin/content/<%= i.item_id %>/hide" class="inline-form"><%- include('../partials/csrf') %><button class="btn btn-ghost btn-sm" type="submit" onclick="return confirm('Hide this page from public visitors? Its content and history will be kept.')">Hide page</button></form><% } %>
+        <% } %>
+      </td>
     </tr>
   <% }) %>
   </tbody>
