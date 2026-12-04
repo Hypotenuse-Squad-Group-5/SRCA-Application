@@ -29,9 +29,9 @@
           <button class="btn btn-secondary btn-sm" type="submit" data-needs-change>Save</button>
         </form>
         <% if (!u.is_active) { %><span class="small"><strong>Turned off.</strong> Tick Active and Save to turn it back on.</span><br><% } %>
-        <span class="small muted"><% if (u.demo_mfa) { %><strong>! Demo sign-in</strong> (blocked on the live site; reset it)<% } else if (u.must_change_password || !u.has_mfa) { %>Waiting for first sign-in<% if (u.temp_password_expires_at) { %> · temporary password <%= new Date(u.temp_password_expires_at) < new Date() ? 'expired' : 'expires ' + fmtDateTime(u.temp_password_expires_at) %><% } %><% } else { %>✓ Authenticator set up<% } %></span>
+        <span class="small muted"><% if (u.demo_mfa) { %><strong>! Demo sign-in</strong> (blocked on the live site; reset it)<% } else if (u.must_change_password || !u.has_mfa) { %>Waiting for first sign-in<% if (u.temp_password_expires_at) { %> · temporary password <%- new Date(u.temp_password_expires_at) < new Date() ? 'expired' : 'expires ' + fmtDateTime(u.temp_password_expires_at) %><% } %><% } else { %>✓ Authenticator set up<% } %></span>
       </td>
-      <td class="small"><%= u.last_login_at ? fmtDateTime(u.last_login_at) : 'Never' %></td>
+      <td class="small"><%- u.last_login_at ? fmtDateTime(u.last_login_at) : 'Never' %></td>
       <td>
         <% if (u.user_id === user.user_id) { %>
           <span class="small muted">That's you. Use “Change password” in the menu.</span>
