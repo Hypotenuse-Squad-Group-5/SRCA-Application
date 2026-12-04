@@ -185,7 +185,7 @@ async function bulk(req, res) {
            (SELECT COUNT(*)::int FROM photos ph WHERE ph.entry_id = e.entry_id) AS photos_received,
            ${CONFLICT_OPEN} AS conflict_open
     FROM field_entries e JOIN projects p ON p.project_id = e.project_id ${CONFLICT_JOIN}
-    WHERE e.entry_id = ANY($1)`, [ids]);
+    WHERE e.entry_id = ANY($1) AND e.withdrawn_at IS NULL`, [ids]);
   const changed = [];
   const skipped = { photos: [], conflict: [], moved: [], far: [] };
   const me = req.session.user.user_id;
@@ -337,6 +337,7 @@ router.post('/:id/edit', editorOnly, async (req, res) => {
   const id = Number(req.params.id);
   const before = await loadEntry(id);
   if (!before) return res.status(404).render('public/error', { title: 'Not found', message: 'No such entry.' });
+  if (before.withdrawn_at) { flash(req, 'Restore this withdrawn entry before editing it.', 'warn'); return res.redirect(entryUrl(id, readContext(req.body.ctx))); }
   if (changedSinceOpened(req, before)) return staleBack(req, res, id);
   const n = v => (v === '' || v == null ? null : Number(v));
   const after = {
@@ -371,6 +372,7 @@ router.post('/:id/review', editorOnly, async (req, res) => {
   const decision = req.body.decision;
   const e = await loadEntry(id);
   if (!e) return res.status(404).render('public/error', { title: 'Not found', message: 'No such entry.' });
+  if (e.withdrawn_at) { flash(req, 'Restore this withdrawn entry before reviewing it.', 'warn'); return res.redirect(entryUrl(id, readContext(req.body.ctx))); }
   const ctx = readContext(req.body.ctx);
   if (!['approved', 'needs_changes', 'rejected'].includes(decision)) return res.redirect(entryUrl(id, ctx));
   if (changedSinceOpened(req, e)) return staleBack(req, res, id);
