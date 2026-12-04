@@ -166,7 +166,7 @@ router.put('/entries/:uuid', async (req, res) => {
     if (b.edit_id && existing.last_edit_id === b.edit_id) {
       return { status: 200, body: { entry_id: existing.entry_id, version: existing.version, review_status: existing.review_status } };
     }
-    if (existing.withdrawn_at) return { status: 409, body: { error: 'withdrawn' } };
+    if (existing.withdrawn_at) return { status: 409, body: { error: 'withdrawn', withdrawn_at: existing.withdrawn_at, withdrawal_reason: existing.withdrawal_reason } };
     if (['approved', 'rejected'].includes(existing.review_status)) {
       return { status: 409, body: { error: 'locked', server: await serverCopy(client, existing.entry_id) } };
     }
