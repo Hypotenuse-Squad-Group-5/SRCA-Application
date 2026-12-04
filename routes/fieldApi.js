@@ -79,7 +79,7 @@ router.get('/bootstrap', async (req, res) => {
     SELECT e.client_uuid, e.entry_id, e.project_id, e.entry_type, e.entry_date, e.latitude::float AS latitude,
            e.longitude::float AS longitude, e.location_source, e.people_served, e.employees, e.hours_worked,
            e.monthly_revenue::float AS monthly_revenue, e.story_text, e.story_consent_confirmed, e.note, e.review_status, e.review_reason,
-           e.reviewed_at, e.version, e.photos_expected, e.updated_at,
+           e.reviewed_at, e.version, e.photos_expected, e.updated_at, e.withdrawn_at, e.withdrawal_reason,
            (SELECT COUNT(*)::int FROM photos ph WHERE ph.entry_id = e.entry_id) AS photos_received
     FROM field_entries e
     WHERE e.recorded_by = $1 AND e.source = 'field'
@@ -213,6 +213,23 @@ router.post('/entries/:uuid/conflict/resolve', csrf.check, async (req, res) => {
   const resolved = await resolveOpenConflict(req, entry.entry_id, 'keep_office');
   if (!resolved) return res.status(409).json({ error: 'no_open_conflict' });
   res.json({ ok: true });
+});
+
+// A field worker may withdraw their own synced entry, but the record and history stay in the database.
+router.post('/entries/:uuid/withdraw', csrf.check, async (req, res) => {
+  const uuid = req.params.uuid;
+  if (!UUID.test(uuid)) return res.status(400).json({ error: 'bad_id' });
+  const reason = String(req.body.reason || '').trim().slice(0, 500);
+  if (reason.length < 5) return res.status(400).json({ error: 'reason_required' });
+  const entry = await db.one('SELECT entry_id, recorded_by, review_status, withdrawn_at FROM field_entries WHERE client_uuid=$1', [uuid]);
+  if (!entry) return res.status(404).json({ error: 'not_found' });
+  if (entry.recorded_by !== req.session.user.user_id && req.session.user.role !== 'admin') return res.status(403).json({ error: 'not_yours' });
+  if (entry.withdrawn_at) return res.status(409).json({ error: 'already_withdrawn' });
+  if (!['pending','approved','needs_changes'].includes(entry.review_status)) return res.status(409).json({ error: 'not_withdrawable' });
+  const saved = await db.query('UPDATE field_entries SET withdrawn_at=now(), withdrawn_by=$2, withdrawal_reason=$3, updated_at=now() WHERE entry_id=$1 AND withdrawn_at IS NULL', [entry.entry_id, req.session.user.user_id, reason]);
+  if (!saved.rowCount) return res.status(409).json({ error: 'already_withdrawn' });
+  await audit(req, 'entry.withdraw', 'field_entry', entry.entry_id, { reason });
+  res.json({ ok: true, withdrawn_at: new Date().toISOString(), withdrawal_reason: reason });
 });
 
 async function resolveOpenConflict(req, entryId, via) {
