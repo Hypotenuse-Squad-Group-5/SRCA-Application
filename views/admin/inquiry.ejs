@@ -15,6 +15,25 @@
   <% }) %>
 </ol>
 
+<% if (can.admin(user)) { %>
+<section class="card">
+  <h2>Inquiry records</h2>
+  <% if (inq.archived_at) { %>
+    <p class="small muted">This inquiry is archived.</p>
+    <form method="post" action="/admin/inquiries/<%= inq.inquiry_id %>/restore"><%- include('../partials/csrf') %><button class="btn btn-secondary btn-sm" type="submit">Restore inquiry</button></form>
+  <% } else { %>
+    <form method="post" action="/admin/inquiries/<%= inq.inquiry_id %>/archive"><%- include('../partials/csrf') %><button class="btn btn-secondary btn-sm" type="submit">Archive inquiry</button></form>
+  <% } %>
+  <details><summary>Permanent delete</summary>
+    <form method="post" action="/admin/inquiries/<%= inq.inquiry_id %>/delete">
+      <%- include('../partials/csrf') %>
+      <p class="small">Permanently deletes this inquiry and its related notes, selections, AI overrides and reminders. The contact record is retained.</p>
+      <label class="check"><input type="checkbox" name="confirm_delete" value="yes" required><span>I understand this cannot be undone.</span></label>
+      <button class="btn btn-danger btn-sm" type="submit">Delete permanently</button>
+    </form>
+  </details>
+</section>
+<% } %>
 <div class="detail-grid">
   <div class="stack">
     <section class="card" aria-labelledby="msg-h">
