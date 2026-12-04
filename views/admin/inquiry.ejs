@@ -34,7 +34,7 @@
           </ul></dd></div>
         <% } %>
         <% if (inq.university_program) { %><div><dt>University &amp; program</dt><dd><%= inq.university_program %></dd></div><% } %>
-        <div><dt>Received</dt><dd><%= fmtDateTime(inq.created_at) %> from <code><%= inq.source_page %></code></dd></div>
+        <div><dt>Received</dt><dd><%- fmtDateTime(inq.created_at) %> from <code><%= inq.source_page %></code></dd></div>
         <div><dt>Consent to contact</dt><dd>✓ Yes</dd></div>
       </dl>
     </section>
@@ -97,7 +97,7 @@
       </form>
       <% } %>
       <ul class="timeline">
-        <% notes.forEach(function (n) { %><li><strong><%= n.full_name %></strong> <span class="small muted"><%= fmtDateTime(n.created_at) %></span><p><%= n.body %></p></li><% }) %>
+        <% notes.forEach(function (n) { %><li><strong><%= n.full_name %></strong> <span class="small muted"><%- fmtDateTime(n.created_at) %></span><p><%= n.body %></p></li><% }) %>
         <% if (!notes.length) { %><li class="muted">No notes yet.</li><% } %>
       </ul>
     </section>
@@ -174,7 +174,7 @@
       </form>
       <% if (overrides.length) { %>
       <details class="small"><summary>Override log (<%= overrides.length %>)</summary>
-        <ul><% overrides.forEach(function (o) { %><li><%= o.full_name %> changed <strong><%= o.field_name %></strong> from “<%= o.ai_value || '—' %>” to “<%= o.staff_value || '—' %>” · <%= fmtDateTime(o.created_at) %></li><% }) %></ul>
+        <ul><% overrides.forEach(function (o) { %><li><%= o.full_name %> changed <strong><%= o.field_name %></strong> from “<%= o.ai_value || '—' %>” to “<%= o.staff_value || '—' %>” · <%- fmtDateTime(o.created_at) %></li><% }) %></ul>
       </details><% } %>
     </section>
 
