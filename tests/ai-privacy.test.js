@@ -25,7 +25,7 @@ test('runtime privacy disclosure replaces the stale AI section without changing 
  const body='## Collection\n\nKeep this.\n\n## Automated assistance\n\nRaw messages go to Google.\n\n## Cookies\n\nKeep cookies.';
  const result=privacy.policyBody(body);
  assert.doesNotMatch(result,/Raw messages go to Google/);
- assert.match(result,/withheld by default/);assert.match(result,/Keep this/);assert.match(result,/Keep cookies/);
+ assert.match(result,/Automatic triage and first reply drafting also send your submitted message/);assert.match(result,/Keep this/);assert.match(result,/Keep cookies/);
  assert.equal((result.match(/## Automated assistance/g)||[]).length,1);
  assert.equal(privacy.policyBody(result),result);
 });

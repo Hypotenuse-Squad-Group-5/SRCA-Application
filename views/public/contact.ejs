@@ -101,6 +101,7 @@
       <div class="field"><label for="f-message">Message <span class="req">*</span></label><textarea id="f-message" name="message" rows="5" maxlength="<%= LIMITS.message %>" data-count="message-count" required <%- inv('message') %>><%= values.message || '' %></textarea><span class="hint" id="message-count" aria-live="polite">Up to <%= LIMITS.message.toLocaleString('en-US') %> characters.</span><%- err('message') %></div>
 
       <label class="check"><input type="checkbox" name="newsletter" value="yes" <%= values.newsletter ? 'checked' : '' %>> <span>Send me occasional updates by email (optional)</span></label>
+      <p class="small muted">When AI is enabled, your message and form selections are sent to Google Gemini to help staff categorize your inquiry and prepare a reply draft. Do not include beneficiary names, health details, precise locations or other sensitive personal information.</p>
       <label class="check" id="f-consent"><input type="checkbox" name="consent" value="yes" required <%= values.consent ? 'checked' : '' %> <%- inv('consent') %>> <span>SR&amp;C may contact me about this message. I've read the <a href="/privacy">privacy policy</a>. <span class="req">*</span></span></label>
       <%- err('consent') %>
       <div data-show-for="donor funder"><%- include('../partials/who-we-help', { variant: 'note' }) %></div>

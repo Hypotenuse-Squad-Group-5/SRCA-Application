@@ -170,14 +170,22 @@ router.get('/:id', async (req, res) => {
   let draft = revisionState ? revisionState.currentDraft : inq.ai_draft_reply;
   try {
     if (!draft && !revisionState && !(inq.triage_is_spam && inq.triage_by_staff) && can.edit(req.session.user) && inq.ai_reply_generation_count < inquiryDrafts.LIMIT) {
-      const generated = await inquiryDrafts.generate({ ...inq, pillars: pillarsChosen.map(p => p.short_name), support_types: supports.map(s => s.support_type) }, inq.owner_name || req.session.user.full_name, { privacyReviewed: true, reviewedSummary: privacy.fromSession(req.session, inq) });
+      const reviewedSummary = privacy.fromSession(req.session, inq);
+      const generated = await inquiryDrafts.generate({ ...inq, pillars: pillarsChosen.map(p => p.short_name), support_types: supports.map(s => s.support_type) }, inq.owner_name || req.session.user.full_name,
+        reviewedSummary ? { privacyReviewed: true, reviewedSummary } : {});
       draft = generated.draft;
       inq.ai_reply_generation_count = generated.count;
     }
     if ((process.env.AI_MODE || 'mock') === 'off') throw new ai.AiUnavailable();
   } catch (err) {
     if (err instanceof inquiryDrafts.DraftLimitReached) inq.ai_reply_generation_count = inquiryDrafts.LIMIT;
-    else if (err instanceof ai.AiUnavailable) aiAvailable = false;
+    else if (err instanceof ai.AiUnavailable) {
+      aiAvailable = false;
+      console.warn('[ai] initial reply failed:', err.code);
+      // A failed provider request can still consume its reserved attempt.
+      const usage = await db.one('SELECT ai_reply_generation_count FROM inquiries WHERE inquiry_id = $1', [inq.inquiry_id]);
+      if (usage) inq.ai_reply_generation_count = usage.ai_reply_generation_count;
+    }
     else throw err;
   }
   res.render('admin/inquiry', {
@@ -333,7 +341,11 @@ router.post('/:id/regenerate', editorOnly, async (req, res) => {
       req.session.emailDraftEdit = { inquiryId: id, ...revision };
     }
     if (err instanceof inquiryDrafts.DraftLimitReached) flash(req, 'This inquiry has reached its limit of 3 AI reply generations. You can still edit the saved reply.', 'warn');
-    else if (err instanceof ai.AiUnavailable) flash(req, 'Could not generate a new draft. Your edited draft has been kept below.', 'warn');
+    else if (err instanceof ai.AiUnavailable) {
+      // Static codes only: never log provider messages, prompts, drafts or keys.
+      console.warn('[ai] reply revision failed:', err.code);
+      flash(req, 'Could not generate a new draft. Your edited draft has been kept below.', 'warn');
+    }
     else throw err;
   }
   back(req, res);

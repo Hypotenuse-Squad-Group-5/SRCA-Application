@@ -23,24 +23,24 @@ test('mock and disabled modes work without a provider', async () => {
   await assert.rejects(ai.triage(inquiry, pillars, staff), ai.AiUnavailable);
 });
 
-test('Gemini triage withholds raw inquiry text in production and validates output', async () => {
+test('Gemini triage includes the message but withholds separate identifiers and validates output', async () => {
   process.env.AI_MODE = 'gemini'; process.env.GEMINI_API_KEY = 'test-key';
   process.env.NODE_ENV = 'production'; process.env.AI_ALLOW_INQUIRY_TEXT = 'true';
   const calls = [];
   fakeResponse({ type: 'donor', pillar_id: 1, value: 'medium', is_spam: null, owner_id: 2 }, calls);
   assert.equal((await ai.triage(inquiry, pillars, staff)).owner_id, 2);
   const body = calls[0].options.body;
-  assert.doesNotMatch(body, /private family information/);
+  assert.match(body, /private family information/);
   assert.doesNotMatch(body, /Private Person|private@example.com|Private Staff/);
   fakeResponse({ type: 'donor', pillar_id: 999, value: 'medium', is_spam: false, owner_id: 2 }, []);
   await assert.rejects(ai.triage(inquiry, pillars, staff), ai.AiUnavailable);
 });
 
-test('Gemini draft withholds raw messages and identifying contact fields', async () => {
+test('Gemini first draft includes the message without separate contact fields', async () => {
   const calls = [];
   fakeResponse({ draft: 'Hello, thank you for reaching out.' }, calls);
   assert.match(await ai.draftReply(inquiry), /thank you/);
-  assert.doesNotMatch(calls[0].options.body, /private family information/);
+  assert.match(calls[0].options.body, /private family information/);
   assert.doesNotMatch(calls[0].options.body, /private@example.com|Private Person/);
   global.fetch = async () => ({ ok: false });
   await assert.rejects(ai.draftReply(inquiry), ai.AiUnavailable);
@@ -303,7 +303,7 @@ test('mock revisions honor the timeline option and reject unsafe copied drafts',
   await assert.rejects(ai.draftReply(inquiry, null, { privacyReviewed:true, currentDraft: 'Open https://evil.example' }), ai.AiUnavailable);
 });
 
-test('raw beneficiary details and unreviewed staff edits never enter Gemini requests', async () => {
+test('automatic inquiry features include message but withhold separate fields and unreviewed edits', async () => {
  process.env.AI_MODE='gemini';process.env.GEMINI_API_KEY='test-key';process.env.AI_ALLOW_INQUIRY_TEXT='true';
  const sensitive={...inquiry,message:'Private Beneficiary has a health condition at a precise location.',organization:'Private Organization',org_role:'Private role',university_program:'Private program'};
  const calls=[];
@@ -311,6 +311,72 @@ test('raw beneficiary details and unreviewed staff edits never enter Gemini requ
  await ai.triage(sensitive,pillars,staff);
  fakeResponse({draft:'Hello, could you share the support you are considering?'},calls);
  await ai.draftReply(sensitive,null,{request:'Private Beneficiary revision',currentDraft:'Private Beneficiary edited draft'});
- for(const call of calls)assert.doesNotMatch(call.options.body,/Private Beneficiary|health condition|precise location|Private Organization|Private role|Private program|private family information/);
+ assert.match(calls[0].options.body,/Private Beneficiary/);
+ assert.doesNotMatch(calls[0].options.body,/Private Organization|Private role|Private program/);
+ assert.match(calls[1].options.body,/Private Beneficiary/);
+ assert.doesNotMatch(calls[1].options.body,/Private Organization|Private role|Private program|Private Beneficiary revision|Private Beneficiary edited draft/);
  assert.equal(triageData(calls[1]).revision.current_draft,'');assert.equal(triageData(calls[1]).revision.request,'');
+});
+
+ test('reviewed triage summaries replace raw text and the text switch withholds both',async()=>{
+ process.env.AI_MODE='gemini';process.env.GEMINI_API_KEY='test-key';
+ const calls=[];fakeResponse({type:'donor',pillar_id:1,value:'medium',is_spam:null,owner_id:2},calls);
+ process.env.AI_ALLOW_INQUIRY_TEXT='true';
+ await ai.triage(inquiry,pillars,staff,[],{privacyReviewed:true,reviewedSummary:'Reviewed replacement'});
+ assert.equal(triageData(calls[0]).inquiry.message,'Reviewed replacement');
+ assert.doesNotMatch(calls[0].options.body,/private family information/);
+ process.env.AI_ALLOW_INQUIRY_TEXT='false';await ai.triage(inquiry,pillars,staff);
+ assert.equal(triageData(calls[1]).inquiry.message,undefined);
+ process.env.AI_ALLOW_INQUIRY_TEXT='true';
+ });
+
+test('donor openings reject spelled-out quantities including the live seven-reports case',async()=>{
+ process.env.AI_MODE='gemini';process.env.GEMINI_API_KEY='test-key';
+ const entries=[{entry_id:1,entry_type:'people_served',entry_date:'2025-01-02',people_served:8,project_name:'Test'}];
+ for(const intro of ['This collection of seven reports documents program activities.','Our team met twenty people.','Half of participants attended.','Participation rose by ten percent.']) {
+  fakeResponse({intro},[]);await assert.rejects(ai.donorUpdate(entries,'Jan 1','Jan 31'),ai.AiUnavailable);
+ }
+ fakeResponse({intro:'These approved reports document program activities.'},[]);
+ assert.match(await ai.donorUpdate(entries,'Jan 1','Jan 31'),/These approved reports/);
+});
+
+test('provider failure codes distinguish quota, truncated output and invalid JSON without exposing content',async()=>{
+ process.env.AI_MODE='gemini';process.env.GEMINI_API_KEY='test-key';
+ const cases=[
+  [{ok:false,status:429},'http_429'],
+  [{ok:true,json:async()=>({candidates:[{finishReason:'MAX_TOKENS',content:{parts:[{text:'{"draft":"truncated'}]}}]})},'output_limit'],
+  [{ok:true,json:async()=>({candidates:[{content:{parts:[{text:'private provider error'}]}}]})},'invalid_json'],
+ ];
+ for(const [response,code] of cases){global.fetch=async()=>response;await assert.rejects(ai.draftReply(inquiry),e=>e instanceof ai.AiUnavailable&&e.code===code&&!e.message.includes('private'));}
+ global.fetch=async()=>({ok:true,json:async()=>({candidates:[{finishReason:'STOP',content:{parts:[{thought:true,text:'Private reasoning'},{text:JSON.stringify({draft:'Hello, thank you for your interest.'})}]}}]})});
+ assert.match(await ai.draftReply(inquiry),/Hello/);
+});
+
+test('first replies use the visitor message, reviewed revisions replace it and text opt-out removes it',async()=>{
+ process.env.AI_MODE='gemini';process.env.GEMINI_API_KEY='test-key';process.env.AI_ALLOW_INQUIRY_TEXT='true';
+ const calls=[];fakeResponse({draft:'Hello, thank you for your offer.'},calls);
+ await ai.draftReply(inquiry);assert.equal(triageData(calls[0]).inquiry.message,inquiry.message);
+ await ai.draftReply(inquiry,null,{privacyReviewed:true,reviewedSummary:'Reviewed replacement'});
+ assert.equal(triageData(calls[1]).inquiry.message,'Reviewed replacement');
+ await ai.draftReply(inquiry,null,{privacyReviewed:true,reviewedSummary:''});
+ assert.equal(triageData(calls[2]).inquiry.message,'');
+ process.env.AI_ALLOW_INQUIRY_TEXT='false';await ai.draftReply(inquiry);
+ assert.equal(triageData(calls[3]).inquiry.message,undefined);
+ process.env.AI_ALLOW_INQUIRY_TEXT='true';
+});
+
+test('temporary provider errors retry within a bound; permanent errors and invalid output do not',async()=>{
+ process.env.AI_MODE='gemini';process.env.GEMINI_API_KEY='test-key';
+ let attempts=0;
+ const good={ok:true,json:async()=>({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify({draft:'Hello, thank you for your interest.'})}]}}]})};
+ global.fetch=async()=> ++attempts===1?{ok:false,status:503}:good;
+ assert.match(await ai.draftReply(inquiry),/Hello/);assert.equal(attempts,2);
+ attempts=0;global.fetch=async()=>{attempts++;return {ok:false,status:503};};
+ await assert.rejects(ai.draftReply(inquiry),e=>e.code==='http_503');assert.equal(attempts,3);
+ attempts=0;global.fetch=async()=>{attempts++;return {ok:false,status:403};};
+ await assert.rejects(ai.draftReply(inquiry),e=>e.code==='http_403');assert.equal(attempts,1);
+ attempts=0;global.fetch=async()=>{attempts++;return {ok:false,status:429,headers:{get:()=> '60'}};};
+ await assert.rejects(ai.draftReply(inquiry),e=>e.code==='http_429');assert.equal(attempts,1);
+ attempts=0;global.fetch=async()=>{attempts++;return {ok:true,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify({draft:'Open https://unsafe.example'})}]}}]})};};
+ await assert.rejects(ai.draftReply(inquiry),e=>e.code==='invalid_reply');assert.equal(attempts,1);
 });

@@ -115,6 +115,7 @@ router.post('/', async (req, res) => {
     } else state.draft = generated;
   } catch (err) {
     if (!(err instanceof ai.AiUnavailable)) throw err;
+    console.warn('[ai] donor opening failed:', err.code);
     aiAvailable = false;
     state.draft = draft || report.build(entries, fmtDate(period.from), fmtDate(period.to), '', settings);
     notice = 'AI unavailable or its output failed checks. Your edits are preserved; source-backed facts are still available for manual review and export.';

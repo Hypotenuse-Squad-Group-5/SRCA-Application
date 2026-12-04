@@ -180,3 +180,23 @@ test('single, bulk and accepted-owner decisions all use the validated assignment
   session.user.role='viewer';await post('/admin/inquiries/20/accept-owner',{});assert.equal(calls.length,3);
  }finally{session.user.role='admin';owners.assign=oldAssign;}
 });
+
+test('failed initial replies show the reserved attempt count on the same page',async()=>{
+ delete session.emailDraftEdit;
+ const drafts=require('../lib/inquiryDrafts'),oldGenerate=drafts.generate,oldMany=db.many,oldOne=db.one;
+ db.many=async(sql,params)=>sql.includes('SELECT i.*')?[{inquiry_id:20,ai_reply_generation_count:0,triage_type:'donor'}]:oldMany(sql,params);
+ db.one=async()=>({ai_reply_generation_count:1});
+ drafts.generate=async()=>{throw new ai.AiUnavailable('Gemini is unavailable','http_429');};
+ try{const r=await fetch(base+'/admin/inquiries/20');const d=await r.json();assert.equal(r.status,200);assert.equal(d.aiAvailable,false);assert.equal(d.inq.ai_reply_generation_count,1);assert.equal(d.inq.triage_type,'donor');}
+ finally{drafts.generate=oldGenerate;db.many=oldMany;db.one=oldOne;}
+});
+
+test('public featured stories exclude child consent records with missing or blank guardians',async()=>{
+ const oldOne=db.one;const calls=[];
+ db.one=async(sql,params)=>{calls.push(sql);return oldOne(sql,params)};
+ try {
+  const r=await fetch(base+'/');assert.equal(r.status,200);
+  const q=calls.find(sql=>sql.includes("e.entry_type = 'story'")&&sql.includes('ORDER BY e.entry_date DESC LIMIT 1'));
+  assert.ok(q);assert.match(q,/AND NOT EXISTS[\s\S]*c\.is_child = TRUE AND NULLIF\(trim\(c\.guardian_name\), ''\) IS NULL/);
+ } finally {db.one=oldOne;}
+});

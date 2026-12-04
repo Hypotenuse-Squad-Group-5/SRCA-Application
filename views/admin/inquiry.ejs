@@ -43,13 +43,15 @@
     <section class="card ai-panel" aria-labelledby="draft-h">
       <h2 id="draft-h"><span aria-hidden="true">✦</span> Draft reply</h2>
       <% var revisionEdit = typeof revisionState !== 'undefined' && revisionState ? revisionState : {}; %>
-      <p class="small muted">AI reply generations used: <%= inq.ai_reply_generation_count %> of 3. You can edit the reply at any time.</p>
+      <p class="small muted">AI reply generations used: <%= inq.ai_reply_generation_count %> of 3. <%= can.edit(user) ? 'You can edit the reply at any time.' : 'Your role can view saved replies only.' %></p>
       <% if (!aiAvailable) { %>
         <div class="alert alert-warn" role="status"><strong>AI unavailable.</strong> You can still edit the reply below or write one yourself.</div>
       <% } else if (inq.triage_is_spam && inq.triage_by_staff) { %>
         <p class="muted">No draft for messages marked as spam.</p>
       <% } else if (!draft && inq.ai_reply_generation_count >= 3) { %>
         <p class="muted">The AI generation limit has been reached. You can write a reply below.</p>
+      <% } else if (!draft && !can.edit(user)) { %>
+        <p class="muted">No AI reply draft has been generated. An admin or editor can prepare one.</p>
       <% } else { %>
         <p class="small muted">AI wrote this first draft. Edit it, send it from your own email, then mark it responded. Nothing is sent from here.</p>
       <% } %>
@@ -65,7 +67,7 @@
         <% } %>
         <% if (can.edit(user) && aiAvailable && !(inq.triage_is_spam && inq.triage_by_staff) && inq.ai_reply_generation_count < 3) { %>
         <fieldset class="field"><legend>Review what AI receives</legend>
-          <p class="hint">Raw messages and organization/program details are withheld. Write a separate summary without beneficiary names, contact details, health information, precise locations or other identifying details. Mention organizational context here only if safe.</p>
+          <p class="hint">The first reply draft uses the submitted message. For revisions, write a separate summary without beneficiary names, contact details, health information, precise locations or other identifying details. Separate organization/program fields are withheld; mention that context here only if safe.</p>
           <label for="ai-safe-summary">Safe inquiry summary (optional)</label>
           <textarea id="ai-safe-summary" name="ai_safe_summary" maxlength="2000" rows="3"><%= typeof aiSafeSummary !== 'undefined' ? aiSafeSummary : '' %></textarea>
           <label class="check"><input type="checkbox" name="ai_privacy_review" value="yes"><span>I reviewed this summary, the current draft, and revision instructions. They contain no beneficiary personal information or identifying contact details and are suitable to send to Gemini.</span></label>
@@ -133,11 +135,11 @@
     <!-- AI triage: staff can override; overrides are logged. -->
     <section class="card ai-panel" aria-labelledby="triage-h">
       <h2 id="triage-h"><span aria-hidden="true">✦</span> AI triage</h2>
-      <% if (!aiAvailable) { %>
-        <div class="alert alert-warn" role="status"><strong>AI unavailable.</strong> Showing the last saved triage. You can still set it by hand.</div>
+      <% if (!aiAvailable && !inq.triage_type) { %>
+        <div class="alert alert-warn" role="status"><strong>AI unavailable.</strong> You can still set triage by hand.</div>
       <% } %>
       <p class="small muted"><%= inq.triage_by_staff ? 'Changed by staff.' : 'Suggested by AI. Change anything that looks wrong.' %></p>
-      <p class="hint">Automatic triage uses structured choices only. Raw message, organization, role and university text stay local. Missing context can make suggestions less specific.</p>
+      <p class="hint">Automatic triage uses the submitted message and structured choices. Separate contact, organization, role and university fields stay local. A reviewed summary replaces the original message when refreshing suggestions.</p>
       <% if (can.edit(user) && !inq.triage_by_staff) { %>
       <details><summary>Refresh AI triage with a reviewed summary</summary>
         <form method="post" action="/admin/inquiries/<%= inq.inquiry_id %>/retriage">

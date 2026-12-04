@@ -4,17 +4,17 @@
 
 The three features are inquiry triage, inquiry reply drafting and donor-update drafting. They assist staff; they do not decide eligibility, transfer money or send AI-written correspondence automatically. These changes are local until reviewed, merged and deployed.
 
-Provider: Google Gemini Developer API, default model `gemini-3.5-flash-lite`. `AI_MODE=mock` uses a rule-based stand-in, `off` disables provider use, and `gemini` uses the server-side `GEMINI_API_KEY`. `GEMINI_MODEL` may override the model. Keep keys in local `.env` or production Secrets Manager; never put them in client code, prompts or logs. Requests use a 20-second timeout and structured JSON output.
+Provider: Google Gemini Developer API, default model `gemini-3.5-flash-lite`. `AI_MODE=mock` uses a rule-based stand-in, `off` disables provider use, and `gemini` uses the server-side `GEMINI_API_KEY`. `GEMINI_MODEL` may override the model. Keep keys in local `.env` or production Secrets Manager; never put them in client code, prompts or logs. Requests use structured JSON output and a total 20-second provider budget. Explicit temporary HTTP failures (408, 429, 500, 502, 503, 504) may receive up to two retries with exponential backoff and jitter. Retry-After is honored; a delay beyond the remaining budget stops retries. Authentication/configuration errors, rejected output and ambiguous network/timeouts are not retried. One generation allowance covers at most three HTTP attempts; actual provider usage may therefore exceed one call per action.
 
 ## Privacy boundary
 
-Raw messages and identifying free-text fields are withheld by default. `AI_ALLOW_INQUIRY_TEXT=true` no longer authorizes raw text transmission; `false` also withholds staff-reviewed inquiry summaries. Original inquiries remain in the application for authorized staff.
+Automatic triage and first reply drafts include the submitted message by default. `AI_ALLOW_INQUIRY_TEXT=false` withholds both original messages and staff-reviewed summaries. Separate identifying fields remain withheld. This replaces the previous structured-only inquiry policy at the project owner’s request; it permits sensitive information typed into the message to reach Gemini and no longer guarantees the brief’s beneficiary-data boundary. The public form and privacy policy disclose this behavior. Original inquiries remain in the application for authorized staff.
 
 ### Automatic inquiry input
 
-The model receives only these form choices: validated inquiry type and giving range, selected support types and pillar choices, allocation preferences and individual/organization status. Triage additionally receives the active pillar lookup, eligible staff IDs/roles/job titles and up to five recent prior-owner relationships for the same email-matched contact. Administrative staff/pillar labels must be maintained without beneficiary details.
+The model receives these form choices: validated inquiry type and giving range, selected support types and pillar choices, allocation preferences and individual/organization status. Triage additionally receives the active pillar lookup, eligible staff IDs/roles/job titles and up to five recent prior-owner relationships for the same email-matched contact. Administrative staff/pillar labels must be maintained without beneficiary details.
 
-Raw message, contact name/email/phone, organization, organization role and university/program text are not automatically forwarded. The original country/state, notes, additional contacts, past messages, photos, GPS and stories are not supplied.
+Automatic triage and first reply drafts additionally receive up to 5,000 characters of the submitted message. A reviewed summary replaces that message for staff-requested triage refreshes. Contact name/email/phone, organization, organization role and university/program fields are not automatically forwarded. The original country/state, notes, additional contacts, past messages, photos, GPS and stories are not supplied.
 
 ### Staff-reviewed input
 
@@ -24,7 +24,7 @@ Staff must explicitly attest to the review before requesting a triage refresh or
 
 A reviewed summary is retained only in the existing signed-in session, scoped to the inquiry ID and a digest of the source inquiry. Changing the message or submission snapshot invalidates that stored review. The summary is not written into the original message or a new database column. Provider input previews are limited to 2,000 summary characters, 1,000 revision-request characters and 10,000 current-draft characters. Neither summary text nor draft contents are copied into audit metadata.
 
-The initial reply can still be generated automatically from structured choices without a summary. It may be generic. This is preferable to sending unreviewed beneficiary information. Existing saved drafts are not rewritten automatically.
+The initial reply uses the submitted message plus structured choices, or a valid staff-reviewed summary if one exists. On explicit staff revisions, the reviewed summary replaces the raw message, including an intentionally empty summary. Existing saved drafts are not rewritten automatically.
 
 ## Inquiry triage
 

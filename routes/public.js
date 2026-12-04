@@ -71,6 +71,8 @@ async function featuredStory(pillarId = null) {
     FROM field_entries e JOIN projects p ON p.project_id = e.project_id JOIN pillars pl ON pl.pillar_id = p.pillar_id
     WHERE e.entry_type = 'story' AND e.review_status = 'approved' AND e.story_consent_confirmed = TRUE AND e.story_withdrawn_at IS NULL
       AND EXISTS (SELECT 1 FROM consent_people c WHERE c.entry_id = e.entry_id AND c.photo_id IS NULL)
+      AND NOT EXISTS (SELECT 1 FROM consent_people c WHERE c.entry_id = e.entry_id AND c.photo_id IS NULL
+                      AND c.is_child = TRUE AND NULLIF(trim(c.guardian_name), '') IS NULL)
       ${pillarId ? 'AND p.pillar_id = $1' : ''}
     ORDER BY e.entry_date DESC LIMIT 1`, pillarId ? [pillarId] : []);
 }
