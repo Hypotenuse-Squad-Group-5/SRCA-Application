@@ -46,6 +46,7 @@ router.use(async (req, res, next) => {
     phone: '+677 000 0000', tel: '+6770000000', email: 'contact@example.org',
   });
   res.locals.footer = { people: contactPeople, placeholderContacts, office: contact.office, legal: about.legal_status, replyDays: contact.reply_days || 5 };
+  res.locals.hiddenContentKeys = isStaff(req) ? [] : (await db.many('SELECT item_key FROM content_items WHERE hidden_at IS NOT NULL')).map(row => row.item_key);
   // Hidden content stays in the CMS and history but is not served to public visitors.
   if (!isStaff(req)) {
     const p = req.path;
