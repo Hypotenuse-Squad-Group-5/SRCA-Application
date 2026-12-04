@@ -55,6 +55,7 @@ Want a real authenticator code instead of the bypass? Add the key `JBSWY3DPEHPK3
 
 **The SQL files in `/db` are the only source of truth for the schema.**
 - For a **new, empty local database**, use `db/01_schema.sql`, `db/02_seed.sql`, and all numbered SQL files in order (the `npm run db:reset` script does this).
+- **One-file version:** `db/srca_full.sql` is all of those files joined in order: a single SQL script that creates and populates the whole database (run it in pgAdmin's Query Tool or with `psql -v ON_ERROR_STOP=1 -f db/srca_full.sql`). It gives exactly the same database as `npm run db:reset`. It starts by dropping every SR&C table, so it is for a new, empty database only, never RDS. After adding a migration, run `npm run db:full` to rebuild it.
 - For a database that already contains data, **never run `npm run db:reset` just to receive a schema change**. Use the new numbered migration file(s) in `db/` instead.
 - Every database change must be committed as SQL in this repository and merged through a PR. Never make a pgAdmin-only change.
 - When a PR adds a migration, tell the group which migration to apply. Each teammate applies that numbered migration once in pgAdmin's Query Tool, connected to their own local database, unless the migration explicitly says it is safe to rerun.
