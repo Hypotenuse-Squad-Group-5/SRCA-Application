@@ -113,7 +113,7 @@
     <ul class="timeline">
       <% history.forEach(function (h) { %>
         <% var what = h.action && h.action.indexOf('withdraw') > -1 ? 'Withdrawn from the public site' : h.action && h.action.indexOf('restore') > -1 ? 'Restored (' + (h.detail.reason || '') + ')' : 'Consent edited'; %>
-        <li><strong><%= what %></strong> · <%= h.full_name || 'System' %> <span class="small muted"><%= fmtDateTime(h.created_at) %></span>
+        <li><strong><%= what %></strong> · <%= h.full_name || 'System' %> <span class="small muted"><%- fmtDateTime(h.created_at) %></span>
           <% if (h.detail.via === 'removal_request') { %><p class="small">From removal request #<%= h.detail.request_id %></p><% } %>
           <% if (h.detail.note) { %><p class="small">“<%= h.detail.note %>”</p><% } else if (h.action && h.action.indexOf('withdraw') > -1 && h.detail.reason) { %><p class="small">“<%= h.detail.reason %>”</p><% } %>
           <% if (h.action === 'consent.edit' || !h.action) { %>
