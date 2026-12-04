@@ -10,18 +10,6 @@
   <p class="muted">This is the automatic thank-you email sent after someone submits the Contact form. You can keep the wording as it is, change the shared message, or write a different message for a particular inquiry type.</p>
 </div>
 
-<% if (sesStatus.configured) { %>
-  <div class="alert alert-ok" role="status">
-    <p><strong>Amazon SES is enabled</strong> (<%= sesStatus.region %>) · sending from <code><%= sesStatus.fromEmail %></code> via the server's EC2 IAM role.</p>
-    <p class="small">While SES is in sandbox mode, confirmation emails only deliver to verified SES email addresses. Inquiries from unverified visitors are still saved normally in the database and logged safely without errors.</p>
-  </div>
-<% } else { %>
-  <div class="alert alert-warn" role="status">
-    <p><strong>Amazon SES is not active yet — running in local log mode.</strong></p>
-    <p class="small">Set both <code>AWS_REGION</code> (e.g. <code>us-east-1</code>) and <code>SES_FROM_EMAIL</code> in your Elastic Beanstalk environment properties to send real emails. Right now, confirmation emails are printed to the server log instead.</p>
-  </div>
-<% } %>
-
 <nav class="tabs" aria-label="Confirmation email template by inquiry type">
   <a href="/admin/inquiry-emails?type=default" <%- isDefault ? 'aria-current="page"' : '' %>>Default email</a>
   <% inquiryTypes.forEach(function (t) { var item = byKey[t]; %>
@@ -106,7 +94,7 @@
   <aside class="stack">
     <section class="card">
       <h2 class="h3">Personalize with recipient details (optional)</h2>
-      <p class="small">You do <strong>not</strong> need to use any of these. The email works normally without them.</p>
+      <p class="small">You <strong>do not</strong> need to use any of these. The email works normally without them.</p>
       <p class="small muted">If you want the email to fill in a detail automatically, copy the exact text in the left column into the subject or message. Keep the curly brackets.</p>
       <div class="table-wrap">
         <table class="compact-table">
