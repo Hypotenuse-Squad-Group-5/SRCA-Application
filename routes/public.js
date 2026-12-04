@@ -79,13 +79,13 @@ const photoOr = (name, fallback) => (PHOTOS[name] ? name : (PHOTOS[fallback] ? f
 // A photo is public only if its entry is approved, it isn't withdrawn, AND it
 // was already there when the entry was approved (security review H1: a photo
 // added later never skips review). Use with photos "ph" joined to entries "e".
-const PUBLIC_PHOTO = `ph.withdrawn_at IS NULL AND e.review_status = 'approved' AND (e.reviewed_at IS NULL OR ph.created_at <= e.reviewed_at)`;
+const PUBLIC_PHOTO = `ph.withdrawn_at IS NULL AND e.review_status = 'approved' AND e.withdrawn_at IS NULL AND (e.reviewed_at IS NULL OR ph.created_at <= e.reviewed_at)`;
 async function featuredStory(pillarId = null) {
   return db.one(`
     SELECT e.entry_id, e.story_text, e.entry_date, p.name AS project_name, p.place_name, pl.name AS pillar_name,
       (SELECT ph.photo_id FROM photos ph WHERE ph.entry_id = e.entry_id AND ${PUBLIC_PHOTO} ORDER BY ph.photo_id LIMIT 1) AS photo_id
     FROM field_entries e JOIN projects p ON p.project_id = e.project_id JOIN pillars pl ON pl.pillar_id = p.pillar_id
-    WHERE e.entry_type = 'story' AND e.review_status = 'approved' AND e.story_consent_confirmed = TRUE AND e.story_withdrawn_at IS NULL
+    WHERE e.entry_type = 'story' AND e.review_status = 'approved' AND e.withdrawn_at IS NULL AND e.story_consent_confirmed = TRUE AND e.story_withdrawn_at IS NULL
       AND EXISTS (SELECT 1 FROM consent_people c WHERE c.entry_id = e.entry_id AND c.photo_id IS NULL)
       AND NOT EXISTS (SELECT 1 FROM consent_people c WHERE c.entry_id = e.entry_id AND c.photo_id IS NULL
                       AND c.is_child = TRUE AND NULLIF(trim(c.guardian_name), '') IS NULL)
@@ -106,7 +106,7 @@ async function mapPins() {
       -- personal details, so they never reach the public site (review M4).
       SELECT e.entry_date, e.entry_type, e.people_served, e.employees,
         (SELECT ph.photo_id FROM photos ph WHERE ph.entry_id = e.entry_id AND ${PUBLIC_PHOTO} ORDER BY ph.photo_id LIMIT 1) AS photo_id
-      FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved'
+      FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved' AND e.withdrawn_at IS NULL
       ORDER BY e.entry_date DESC, e.entry_id DESC LIMIT 1) le ON TRUE
     WHERE p.is_active AND pl.is_active AND le.entry_date IS NOT NULL ORDER BY pl.sort_order, p.name`);
   return map.pinsFrom(projects);
@@ -126,7 +126,7 @@ async function impactQ() {
         CASE pl.result_metric WHEN 'people_served' THEN COALESCE(SUM(e.people_served), 0)::int ELSE NULL END AS added_30d
       FROM pillars pl
       JOIN projects p ON p.pillar_id = pl.pillar_id
-      LEFT JOIN field_entries e ON e.project_id = p.project_id AND e.review_status = 'approved'
+      LEFT JOIN field_entries e ON e.project_id = p.project_id AND e.review_status = 'approved' AND e.withdrawn_at IS NULL
         AND e.entry_date >= CURRENT_DATE - 30
       WHERE pl.is_active GROUP BY pl.pillar_id`),
     db.one(`
@@ -135,14 +135,14 @@ async function impactQ() {
         COUNT(DISTINCT p.place_name)::int AS places,
         MAX(COALESCE(e.reviewed_at::date, e.entry_date)) AS last_approved
       FROM field_entries e JOIN projects p ON p.project_id = e.project_id
-      WHERE e.review_status = 'approved'`),
+      WHERE e.review_status = 'approved' AND e.withdrawn_at IS NULL`),
     // Latest approved reports: project, place and the numbers only — never
     // names or free-text notes (those can hold personal details).
     db.many(`
       SELECT e.entry_id, e.entry_date, e.entry_type, e.people_served, e.employees,
              p.project_id, p.name AS project_name, p.place_name, pl.slug AS pillar_slug, pl.short_name AS pillar_name
       FROM field_entries e JOIN projects p ON p.project_id = e.project_id JOIN pillars pl ON pl.pillar_id = p.pillar_id
-      WHERE e.review_status = 'approved' AND pl.is_active
+      WHERE e.review_status = 'approved' AND e.withdrawn_at IS NULL AND pl.is_active
       ORDER BY e.entry_date DESC, e.entry_id DESC LIMIT 4`),
   ]);
   return { recent: Object.fromEntries(recent.map(r => [r.pillar_id, r])), totals, latest };
@@ -168,9 +168,9 @@ router.get('/our-work/:slug', async (req, res, next) => {
   const [page, result, projects, story, photos, pillars] = await Promise.all([
     getPublished(`pillar:${pillar.slug}`, res.locals.previewId),
     db.one('SELECT * FROM public_results WHERE pillar_id = $1', [pillar.pillar_id]),
-    db.many(`SELECT p.*, (SELECT SUM(people_served) FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved' AND e.entry_type = 'people_served')::int AS served
+    db.many(`SELECT p.*, (SELECT SUM(people_served) FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved' AND e.withdrawn_at IS NULL AND e.entry_type = 'people_served')::int AS served
              FROM projects p WHERE p.pillar_id = $1 AND p.is_active
-               AND EXISTS (SELECT 1 FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved')
+               AND EXISTS (SELECT 1 FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved' AND e.withdrawn_at IS NULL)
              ORDER BY p.name`, [pillar.pillar_id]),
     featuredStory(pillar.pillar_id),
     db.many(`SELECT ph.photo_id, p.name AS project_name FROM photos ph JOIN field_entries e ON e.entry_id = ph.entry_id JOIN projects p ON p.project_id = e.project_id
@@ -198,9 +198,9 @@ router.get('/impact-map', async (req, res) => {
 // Each SR&C-owned business: its project row, the latest APPROVED head count,
 // and its editable profile (Admin -> Site content -> "Business — ...").
 const BUSINESS_SQL = `
-  SELECT p.*, (SELECT e.employees FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved' AND e.employees IS NOT NULL
+  SELECT p.*, (SELECT e.employees FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved' AND e.withdrawn_at IS NULL AND e.employees IS NOT NULL
                ORDER BY e.entry_date DESC LIMIT 1) AS employees,
-         (SELECT MAX(COALESCE(e.reviewed_at::date, e.entry_date)) FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved') AS as_of
+         (SELECT MAX(COALESCE(e.reviewed_at::date, e.entry_date)) FROM field_entries e WHERE e.project_id = p.project_id AND e.review_status = 'approved' AND e.withdrawn_at IS NULL) AS as_of
   FROM projects p WHERE p.kind = 'business' AND p.is_active`;
 async function withProfile(b, previewId) {
   const profile = await getPublished(`business:${b.project_id}`, previewId);
@@ -225,7 +225,7 @@ router.get('/our-businesses/:id', async (req, res, next) => {
     withProfile(row, res.locals.previewId),
     // Approved reports: dates and numbers only, never names or notes.
     db.many(`SELECT e.entry_id, e.entry_date, e.entry_type, e.employees, e.people_served, e.hours_worked
-             FROM field_entries e WHERE e.project_id = $1 AND e.review_status = 'approved'
+             FROM field_entries e WHERE e.project_id = $1 AND e.review_status = 'approved' AND e.withdrawn_at IS NULL
              ORDER BY e.entry_date DESC, e.entry_id DESC LIMIT 5`, [row.project_id]),
     db.many(`SELECT ph.photo_id, p.name AS project_name FROM photos ph JOIN field_entries e ON e.entry_id = ph.entry_id JOIN projects p ON p.project_id = e.project_id
              WHERE p.project_id = $1 AND ${PUBLIC_PHOTO} ORDER BY ph.created_at DESC LIMIT 6`, [row.project_id]),
