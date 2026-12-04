@@ -1,0 +1,22 @@
+<%- include('../partials/admin-top', { title }) %>
+<p><a href="/admin/entries">← Field entries</a></p>
+<div class="page-head">
+  <p class="eyebrow">ADMINISTRATION · FIELD ENTRIES</p>
+  <h1>Add field entry</h1>
+  <p class="muted">Record a visit, people-served report or business metric that was not entered in the field app. Stories are added through Stories &amp; consent so permission can be recorded.</p>
+</div>
+<div class="alert alert-info"><strong>This entry starts as Pending.</strong> It will not affect public results or appear on the public map unless it passes the normal review process.</div>
+<% if (errors.length) { %><div class="alert alert-bad"><strong>Not saved yet.</strong><ul><% errors.forEach(function(e) { %><li><%= e %></li><% }) %></ul></div><% } %>
+<form method="post" action="/admin/entries/new" class="card stack">
+  <%- include('../partials/csrf') %>
+  <div class="field"><label for="project_id">Project <span class="req">*</span></label><select id="project_id" name="project_id" required><option value="">Choose a project…</option><% projects.forEach(function(p) { %><option value="<%= p.project_id %>" <%= String(values.project_id || '') === String(p.project_id) ? 'selected' : '' %>><%= p.name %> — <%= p.place_name %></option><% }) %></select></div>
+  <div class="field"><label for="entry_type">Entry type <span class="req">*</span></label><select id="entry_type" name="entry_type" required><option value="">Choose…</option><% [['visit','Visit'],['people_served','People served'],['business_metrics','Business metrics']].forEach(function(t) { %><option value="<%= t[0] %>" <%= values.entry_type === t[0] ? 'selected' : '' %>><%= t[1] %></option><% }) %></select></div>
+  <div class="field"><label for="entry_date">Date <span class="req">*</span></label><input id="entry_date" name="entry_date" type="date" max="<%= today %>" value="<%= values.entry_date || today %>" required></div>
+  <div class="field"><label for="people_served">People served / met</label><input id="people_served" name="people_served" type="number" min="0" step="1" value="<%= values.people_served || '' %>"></div>
+  <div class="field"><label for="employees">Employees</label><input id="employees" name="employees" type="number" min="0" step="1" value="<%= values.employees || '' %>"></div>
+  <div class="field"><label for="hours_worked">Hours worked</label><input id="hours_worked" name="hours_worked" type="number" min="0" step="1" value="<%= values.hours_worked || '' %>"></div>
+  <div class="field"><label for="monthly_revenue">Monthly revenue (SBD)</label><input id="monthly_revenue" name="monthly_revenue" type="number" min="0" step="0.01" value="<%= values.monthly_revenue || '' %>"></div>
+  <div class="field"><label for="note">Office note</label><textarea id="note" name="note" rows="4" maxlength="2000"><%= values.note || '' %></textarea><span class="hint">Avoid personal or sensitive beneficiary details in this note.</span></div>
+  <div class="row"><button class="btn" type="submit">Save for review</button><a class="btn btn-ghost" href="/admin/entries">Cancel</a></div>
+</form>
+<%- include('../partials/admin-bottom') %>
