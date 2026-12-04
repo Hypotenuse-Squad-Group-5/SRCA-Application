@@ -32,7 +32,7 @@
   var bulk = can.edit(user) && inquiries.length;
 %>
 <div class="row-between page-head">
-  <h1>Inquiries</h1>
+  <h1>Inquiries</h1><a class="btn btn-secondary btn-sm" href="/admin/inquiries?archived=1">Archived inquiries</a>
   <% if (can.admin(user)) { %>
     <a class="btn btn-secondary btn-sm" href="/admin/inquiries/export.csv<%= current %>">Export CSV</a>
   <% } else { %><span class="small muted">CSV export: admins only</span><% } %>
@@ -44,6 +44,7 @@
 </nav>
 
 <form class="filters card" method="get" action="/admin/inquiries">
+  <input type="hidden" name="archived" value="<%= q.archived === '1' ? '1' : '' %>">
   <div class="field"><label for="f-q">Search</label><input id="f-q" type="search" name="q" value="<%= q.q || '' %>" placeholder="Name, email or org"></div>
   <div class="field"><label for="f-type">Type</label><select id="f-type" name="type"><option value="">All</option>
     <% TYPES.forEach(function (t) { %><option value="<%= t %>" <%= q.type === t ? 'selected' : '' %>><%= label('inquiry_type', t) %></option><% }) %></select></div>

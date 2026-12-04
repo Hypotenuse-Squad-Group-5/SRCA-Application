@@ -37,6 +37,7 @@
     // Rejected work is shown calmly: it usually means "already reported", not "you did it wrong".
     rejected:      { label: 'Not counted',    cls: 'badge',            icon: '–' },
     conflict:      { label: 'Choose version', cls: 'badge badge-bad',  icon: '⇄' },
+    withdrawn:     { label: 'Withdrawn',      cls: 'badge',            icon: '↩' },
   };
   const UNFINISHED = ['draft', 'on_phone', 'uploading', 'conflict'];
   const statusBadge = s => { const x = STATUS[s] || STATUS.draft; return `<span class="${x.cls}"><span aria-hidden="true">${x.icon}</span> ${x.label}</span>`; };
@@ -159,6 +160,13 @@
     if (res.status === 403) throw Object.assign(new Error('bad_csrf'), { badCsrf: true });
     if (res.status === 409) {
       const body = await res.json();
+      if (body.error === 'withdrawn') {
+        entry.status = 'withdrawn';
+        entry.withdrawn_at = body.withdrawn_at;
+        entry.withdrawal_reason = body.withdrawal_reason;
+        await DB.put('entries', entry);
+        return false;
+      }
       entry.status = 'conflict';
       entry.server_copy = body.server;
       await DB.put('entries', entry);
@@ -234,7 +242,7 @@
       if (local && UNFINISHED.includes(local.status)) continue;
       const merged = Object.assign({}, local || { created_at: s.updated_at, from_server: true }, s, {
         owner_id: u.user_id, owner_name: u.full_name,
-        status: s.review_status,   // review status comes ONLY from the office (decision 7)
+        status: s.withdrawn_at ? 'withdrawn' : s.review_status,   // withdrawal and review status come ONLY from the office
       });
       await DB.put('entries', merged);
     }

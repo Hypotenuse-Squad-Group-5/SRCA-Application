@@ -8,32 +8,34 @@
   <div class="container header-row">
     <a class="brand" href="/" aria-label="Solomon Rise & Care home"><img class="public-logo" src="/img/logo-480.png" alt="Solomon Rise & Care Association" width="480" height="96"></a>
     <%
-      var links = [['/impact-map', 'Impact Map'], ['/contact', 'Contact us']];
-      var aboutLinks = [['/about', 'Our Story'], ['/our-work', 'Our Work'], ['/our-businesses', 'Our Businesses'], ['/accountability', 'Accountability']];
+      var hiddenKeys = new Set(hiddenContentKeys || []);
+      var links = [['/impact-map', 'Impact Map', 'impact-map'], ['/contact', 'Contact us', 'contact']].filter(function (l) { return !hiddenKeys.has(l[2]); }).map(function (l) { return l.slice(0, 2); });
+      var aboutLinks = [['/about', 'Our Story', 'about'], ['/our-work', 'Our Work', 'our-work'], ['/our-businesses', 'Our Businesses', 'our-businesses'], ['/accountability', 'Accountability', 'accountability']].filter(function (l) { return !hiddenKeys.has(l[2]); }).map(function (l) { return l.slice(0, 2); });
+      var showHome = !hiddenKeys.has('home'), showGetInvolved = !hiddenKeys.has('get-involved');
       var isHere = function (href) { return href === '/' ? path === '/' : path.indexOf(href) === 0; };
     %>
     <nav class="main-nav" aria-label="Main">
       <ul>
-        <li><a href="/" <%- isHere('/') ? 'aria-current="page"' : '' %>>Home</a></li>
-        <li class="nav-dropdown"><details>
+        <% if (showHome) { %><li><a href="/" <%- isHere('/') ? 'aria-current="page"' : '' %>>Home</a></li><% } %>
+        <% if (aboutLinks.length) { %><li class="nav-dropdown"><details>
           <summary>About us</summary>
           <ul><% aboutLinks.forEach(function (l) { %><li><a href="<%= l[0] %>" <%- isHere(l[0]) ? 'aria-current="page"' : '' %>><%= l[1] %></a></li><% }) %></ul>
-        </details></li>
+        </details></li><% } %>
         <% links.forEach(function (l) { %><li><a href="<%= l[0] %>" <%- isHere(l[0]) ? 'aria-current="page"' : '' %>><%= l[1] %></a></li><% }) %>
       </ul>
-      <a class="btn btn-accent nav-cta" href="/get-involved" <%- isHere('/get-involved') ? 'aria-current="page"' : '' %>>Get Involved</a>
+      <% if (showGetInvolved) { %><a class="btn btn-accent nav-cta" href="/get-involved" <%- isHere('/get-involved') ? 'aria-current="page"' : '' %>>Get Involved</a><% } %>
     </nav>
     <!-- Mobile menu: works with no JavaScript -->
     <details class="mobile-nav">
       <summary class="btn btn-secondary">Menu</summary>
       <ul>
-        <li><a href="/" <%- isHere('/') ? 'aria-current="page"' : '' %>>Home</a></li>
-        <li class="mobile-about"><details>
+        <% if (showHome) { %><li><a href="/" <%- isHere('/') ? 'aria-current="page"' : '' %>>Home</a></li><% } %>
+        <% if (aboutLinks.length) { %><li class="mobile-about"><details>
           <summary>About us</summary>
           <ul><% aboutLinks.forEach(function (l) { %><li><a href="<%= l[0] %>" <%- isHere(l[0]) ? 'aria-current="page"' : '' %>><%= l[1] %></a></li><% }) %></ul>
-        </details></li>
+        </details></li><% } %>
         <% links.forEach(function (l) { %><li><a href="<%= l[0] %>" <%- isHere(l[0]) ? 'aria-current="page"' : '' %>><%= l[1] %></a></li><% }) %>
-        <li><a class="btn btn-accent btn-block" href="/get-involved">Get Involved</a></li>
+        <% if (showGetInvolved) { %><li><a class="btn btn-accent btn-block" href="/get-involved">Get Involved</a></li><% } %>
       </ul>
     </details>
   </div>

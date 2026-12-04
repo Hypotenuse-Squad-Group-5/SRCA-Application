@@ -79,7 +79,7 @@ router.get('/bootstrap', async (req, res) => {
     SELECT e.client_uuid, e.entry_id, e.project_id, e.entry_type, e.entry_date, e.latitude::float AS latitude,
            e.longitude::float AS longitude, e.location_source, e.people_served, e.employees, e.hours_worked,
            e.monthly_revenue::float AS monthly_revenue, e.story_text, e.story_consent_confirmed, e.note, e.review_status, e.review_reason,
-           e.reviewed_at, e.version, e.photos_expected, e.updated_at,
+           e.reviewed_at, e.version, e.photos_expected, e.updated_at, e.withdrawn_at, e.withdrawal_reason,
            (SELECT COUNT(*)::int FROM photos ph WHERE ph.entry_id = e.entry_id) AS photos_received
     FROM field_entries e
     WHERE e.recorded_by = $1 AND e.source = 'field'
@@ -166,6 +166,7 @@ router.put('/entries/:uuid', async (req, res) => {
     if (b.edit_id && existing.last_edit_id === b.edit_id) {
       return { status: 200, body: { entry_id: existing.entry_id, version: existing.version, review_status: existing.review_status } };
     }
+    if (existing.withdrawn_at) return { status: 409, body: { error: 'withdrawn', withdrawn_at: existing.withdrawn_at, withdrawal_reason: existing.withdrawal_reason } };
     if (['approved', 'rejected'].includes(existing.review_status)) {
       return { status: 409, body: { error: 'locked', server: await serverCopy(client, existing.entry_id) } };
     }
@@ -213,6 +214,23 @@ router.post('/entries/:uuid/conflict/resolve', csrf.check, async (req, res) => {
   const resolved = await resolveOpenConflict(req, entry.entry_id, 'keep_office');
   if (!resolved) return res.status(409).json({ error: 'no_open_conflict' });
   res.json({ ok: true });
+});
+
+// A field worker may withdraw their own synced entry, but the record and history stay in the database.
+router.post('/entries/:uuid/withdraw', csrf.check, async (req, res) => {
+  const uuid = req.params.uuid;
+  if (!UUID.test(uuid)) return res.status(400).json({ error: 'bad_id' });
+  const reason = String(req.body.reason || '').trim().slice(0, 500);
+  if (reason.length < 5) return res.status(400).json({ error: 'reason_required' });
+  const entry = await db.one('SELECT entry_id, recorded_by, review_status, withdrawn_at FROM field_entries WHERE client_uuid=$1', [uuid]);
+  if (!entry) return res.status(404).json({ error: 'not_found' });
+  if (entry.recorded_by !== req.session.user.user_id && req.session.user.role !== 'admin') return res.status(403).json({ error: 'not_yours' });
+  if (entry.withdrawn_at) return res.status(409).json({ error: 'already_withdrawn' });
+  if (!['pending','approved','needs_changes'].includes(entry.review_status)) return res.status(409).json({ error: 'not_withdrawable' });
+  const saved = await db.query('UPDATE field_entries SET withdrawn_at=now(), withdrawn_by=$2, withdrawal_reason=$3, updated_at=now() WHERE entry_id=$1 AND withdrawn_at IS NULL', [entry.entry_id, req.session.user.user_id, reason]);
+  if (!saved.rowCount) return res.status(409).json({ error: 'already_withdrawn' });
+  await audit(req, 'entry.withdraw', 'field_entry', entry.entry_id, { reason });
+  res.json({ ok: true, withdrawn_at: new Date().toISOString(), withdrawal_reason: reason });
 });
 
 async function resolveOpenConflict(req, entryId, via) {
@@ -287,13 +305,13 @@ router.put('/photos/:uuid', upload.single('photo'), csrf.check, async (req, res)
   } else people = [];                                       // "no people in this photo"
   if (!looksLikeImage(req.file.buffer)) return res.status(400).json({ error: 'not_an_image' });
 
-  const entry = await db.one('SELECT entry_id, recorded_by, review_status FROM field_entries WHERE client_uuid = $1', [req.body.entry_uuid]);
+  const entry = await db.one('SELECT entry_id, recorded_by, review_status, withdrawn_at FROM field_entries WHERE client_uuid = $1', [req.body.entry_uuid]);
   if (!entry) return res.status(409).json({ error: 'entry_not_synced_yet' });
   if (entry.recorded_by !== req.session.user.user_id && req.session.user.role !== 'admin') return res.status(403).json({ error: 'not_yours' });
   // Security review H1: once an entry is approved (public) or rejected, no new
   // photos can be added to it. Otherwise a photo could skip office review and
   // appear on the public site straight away.
-  if (['approved', 'rejected'].includes(entry.review_status)) return res.status(409).json({ error: 'locked' });
+  if (entry.withdrawn_at || ['approved', 'rejected'].includes(entry.review_status)) return res.status(409).json({ error: entry.withdrawn_at ? 'withdrawn' : 'locked' });
   const count = (await db.one('SELECT COUNT(*)::int AS n FROM photos WHERE entry_id = $1', [entry.entry_id])).n;
   if (count >= MAX_PHOTOS_PER_ENTRY) return res.status(400).json({ error: 'too_many_photos' });
 

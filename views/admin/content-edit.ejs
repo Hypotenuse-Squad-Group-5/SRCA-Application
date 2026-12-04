@@ -15,7 +15,7 @@
   <div>
     <h1><%= item.label %></h1>
     <p class="small muted">
-      <% if (live) { %>Live: v<%= live.version_no %>, published <%= fmtDateTime(live.published_at) %> by <%= live.published_by_name %>.<% } else { %>Live: the starting wording (never changed here).<% } %>
+      <% if (live) { %>Live: v<%= live.version_no %>, published <%- fmtDateTime(live.published_at) %> by <%= live.published_by_name %>.<% } else { %>Live: the starting wording (never changed here).<% } %>
     </p>
   </div>
   <a class="btn btn-ghost btn-sm" href="<%= item.url %>" target="_blank" rel="noopener">View live page ↗</a>
@@ -24,7 +24,7 @@
 <% if (draft) { %>
   <div class="alert alert-warn content-draft-bar">
     <p><strong>Unpublished changes in <%= changed.size %> box<%= changed.size === 1 ? '' : 'es' %></strong>
-      (last saved <%= fmtDateTime(draft.updated_at || draft.created_at) %> by <%= draft.updated_by_name || draft.created_by_name %>). The public site still shows the live version. Changed boxes are marked below.</p>
+      (last saved <%- fmtDateTime(draft.updated_at || draft.created_at) %> by <%= draft.updated_by_name || draft.created_by_name %>). The public site still shows the live version. Changed boxes are marked below.</p>
     <div class="row">
       <a class="btn btn-secondary btn-sm" href="<%= item.url %>?preview=<%= draft.version_id %>" target="_blank" rel="noopener">Preview draft ↗</a>
       <% if (!ro) { %>
@@ -140,7 +140,7 @@
   <% history.forEach(function (v) { %>
     <li>
       <% if (v.status === 'published') { %><span class="badge badge-ok"><span aria-hidden="true">✓</span> Live</span><% } %>
-      <strong>v<%= v.version_no %></strong> · published <%= fmtDateTime(v.published_at) %> by <%= v.published_by_name || '—' %>
+      <strong>v<%= v.version_no %></strong> · published <%- fmtDateTime(v.published_at) %> by <%= v.published_by_name || '—' %>
       <% if (v.note) { %><br><span class="small"><%= v.note %></span><% } %>
       <% if (v.status !== 'published' && !ro) { %>
         <form method="post" action="/admin/content/<%= item.item_id %>/restore/<%= v.version_id %>" class="inline-form"><%- include('../partials/csrf') %><button class="btn btn-ghost btn-sm" type="submit">Copy into my draft</button></form>

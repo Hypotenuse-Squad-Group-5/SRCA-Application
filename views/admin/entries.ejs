@@ -1,5 +1,5 @@
 <%- include('../partials/admin-top', { title }) %>
-<div class="row-between page-head"><h1>Field entries</h1>
+<div class="row-between page-head"><h1>Field entries</h1><% if (can.admin(user)) { %><a class="btn btn-secondary btn-sm" href="/admin/entries/new">Add entry</a><% } %>
   <div>
     <% var openConflicts = entries.filter(function (e) { return e.conflict_open; }).length; %>
     <% if (openConflicts) { %><span class="badge badge-bad"><span aria-hidden="true">!</span> <%= openConflicts %> conflict<%= openConflicts === 1 ? '' : 's' %> need attention</span><% } %>
@@ -8,7 +8,7 @@
   </div></div>
 <nav class="tabs" aria-label="Review status">
   <% TABS.forEach(function (t) { %>
-    <a href="/admin/entries?status=<%= t %><%= keep ? '&' + keep : '' %>" <%- tab === t ? 'aria-current="page"' : '' %>><%= t === 'all' ? 'All' : label('review_status', t) %><% if (t !== 'all' && counts[t]) { %> (<%= counts[t] %>)<% } %></a>
+    <a href="/admin/entries?status=<%= t %><%= keep ? '&' + keep : '' %>" <%- tab === t ? 'aria-current="page"' : '' %>><%= t === 'all' ? 'All' : t === 'withdrawn' ? 'Withdrawn' : label('review_status', t) %><% if (t !== 'all' && counts[t]) { %> (<%= counts[t] %>)<% } %></a>
   <% }) %>
 </nav>
 
@@ -94,7 +94,7 @@
         <td><%= fmtDate(e.entry_date) %></td>
         <td><%= e.recorded_by_name %></td>
         <td><% if (waiting) { %><span class="badge badge-warn"><span aria-hidden="true">↑</span> <%= e.photos_received %> of <%= e.photos_expected %> uploaded</span><% } else { %><%= e.photos_received || '—' %><% } %></td>
-        <td><%- include('../partials/review-badge', { s: e.review_status }) %>
+        <td><% if (e.withdrawn_at) { %><span class="badge badge-warn">Withdrawn</span><% } else { %><%- include('../partials/review-badge', { s: e.review_status }) %><% } %>
           <% if (e.conflict_open) { %><br><span class="badge badge-bad">Conflict — action needed</span><% } %>
         </td>
       </tr>

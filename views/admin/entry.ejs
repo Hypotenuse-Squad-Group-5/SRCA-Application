@@ -1,9 +1,14 @@
 <%- include('../partials/admin-top', { title, leaflet: e.lat != null && e.lng != null }) %>
-<% var LIST_NAME = { pending: 'Pending review', needs_changes: 'Needs changes', approved: 'Approved', rejected: 'Rejected', all: 'All entries' }; %>
+<% var LIST_NAME = { pending: 'Pending review', needs_changes: 'Needs changes', approved: 'Approved', rejected: 'Rejected', withdrawn: 'Withdrawn', all: 'All entries' }; %>
 <p><a href="<%= backUrl %>">← Back to <%= LIST_NAME[backList] || 'Field entries' %></a></p>
+<% if (e.withdrawn_at) { %>
+  <div class="alert alert-warn"><strong>Withdrawn by the field worker.</strong> <%= e.withdrawal_reason || 'No reason supplied.' %>
+    <% if (can.admin(user)) { %><form method="post" action="/admin/entries/<%= e.entry_id %>/restore-withdrawn"><%- include('../partials/csrf') %><button class="btn btn-secondary btn-sm" type="submit">Restore entry</button></form><% } %>
+  </div>
+<% } %>
 <div class="row-between page-head">
   <h1>E-<%= e.entry_id %> · <%= e.project_name %></h1>
-  <%- include('../partials/review-badge', { s: e.review_status }) %>
+  <% if (e.withdrawn_at) { %><span class="badge badge-warn">Withdrawn</span><% } else { %><%- include('../partials/review-badge', { s: e.review_status }) %><% } %>
 </div>
 <% var missing = e.photos_expected - photos.length; %>
 <% if (e.conflict_open) { %>
@@ -21,10 +26,10 @@
 <% } %>
 <% if (missing > 0) { %><div class="alert alert-warn"><strong>Photos still uploading:</strong> <%= photos.length %> of <%= e.photos_expected %> have arrived. The phone keeps trying when it has signal.</div><% } %>
 <% if (e.review_status === 'rejected') { %>
-  <div class="alert alert-bad"><strong>Rejected<%= decision ? ' by ' + decision.who + ' · ' + fmtDateTime(decision.at) : '' %>.</strong> Not counted anywhere.
+  <div class="alert alert-bad"><strong>Rejected<% if (decision) { %> by <%= decision.who %> · <%- fmtDateTime(decision.at) %><% } %>.</strong> Not counted anywhere.
     <% if (e.review_reason) { %><br>The field worker sees: “<%= e.review_reason %>”<% } %></div>
 <% } else if (e.review_reason) { %>
-  <div class="alert alert-bad"><strong>Sent back<%= decision ? ' by ' + decision.who + ' · ' + fmtDateTime(decision.at) : '' %>.</strong> The field worker sees: “<%= e.review_reason %>”</div>
+  <div class="alert alert-bad"><strong>Sent back<% if (decision) { %> by <%= decision.who %> · <%- fmtDateTime(decision.at) %><% } %>.</strong> The field worker sees: “<%= e.review_reason %>”</div>
 <% } %>
 
 <div class="detail-grid">
@@ -34,7 +39,7 @@
       <dl class="dl">
         <div><dt>Pillar</dt><dd><%= e.pillar_name %> (from project)</dd></div>
         <div><dt>Type</dt><dd><%= label('entry_type', e.entry_type) %></dd></div>
-        <div><dt>Recorded by</dt><dd><%= e.recorded_by_name %> · <%= fmtDateTime(e.created_at) %><%= e.source === 'import' ? ' · imported' : '' %></dd></div>
+        <div><dt>Recorded by</dt><dd><%= e.recorded_by_name %> · <%- fmtDateTime(e.created_at) %><%= e.source === 'import' ? ' · imported' : '' %></dd></div>
         <div><dt>Version</dt><dd><%= e.version %><%= e.reviewed_by_name ? ' · last office change by ' + e.reviewed_by_name : '' %></dd></div>
       </dl>
       <form method="post" action="/admin/entries/<%= e.entry_id %>/edit" class="edit-grid">
@@ -102,7 +107,7 @@
 
     <section class="card review-box" id="review" aria-labelledby="rev-h">
       <h2 id="rev-h">Review</h2>
-      <% if (decision) { %><p class="small decision-line"><strong><%= decision.text %></strong> by <%= decision.who %> · <%= fmtDateTime(decision.at) %></p><% } %>
+      <% if (decision) { %><p class="small decision-line"><strong><%= decision.text %></strong> by <%= decision.who %> · <%- fmtDateTime(decision.at) %></p><% } %>
       <% if (!can.edit(user)) { %><p class="muted">Viewers can't review entries.</p>
       <% } else { var st = e.review_status; var fe = function (f) { return form.form === f ? form.error : null; }; var fv = form.values || {}; %>
       <p class="small muted">Approved entries feed the public results, pillar pages and map.</p>
@@ -196,7 +201,7 @@
       <h2 id="hist-h">History</h2>
       <ol class="history">
         <% history.forEach(function (h) { %>
-          <li><span class="small muted"><%= fmtDateTime(h.at) %></span>
+          <li><span class="small muted"><%- fmtDateTime(h.at) %></span>
             <span><strong><%= h.text %></strong> · <%= h.who %></span>
             <% if (h.why) { %><span class="small">“<%= h.why %>”</span><% } %></li>
         <% }) %>

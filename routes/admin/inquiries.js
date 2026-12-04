@@ -35,6 +35,8 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 async function listInquiries(q, me) {
   const where = [];
   const params = [];
+  if (q.archived === '1') where.push('i.archived_at IS NOT NULL');
+  else if (q.archived !== 'show') where.push('i.archived_at IS NULL');
   const add = (sql, v) => { params.push(v); where.push(sql.replace('?', '$' + params.length)); };
   if (TYPES.includes(q.type)) add('i.inquiry_type = ?', q.type);
   if (q.status === 'open') where.push(`i.status <> 'closed'`);
@@ -150,7 +152,7 @@ router.get('/export.csv', async (req, res) => {
 
 // C3 — detail
 router.get('/:id', async (req, res) => {
-  const [inq] = await listInquiries({ spam: 'show' }, req.session.user.user_id).then(l => l.filter(i => i.inquiry_id === Number(req.params.id)));
+  const [inq] = await listInquiries({ spam: 'show', archived: 'show' }, req.session.user.user_id).then(l => l.filter(i => i.inquiry_id === Number(req.params.id)));
   if (!inq) return res.status(404).render('public/error', { title: 'Not found', message: 'No such inquiry.' });
   const [pillarsChosen, supports, notes, extras, history, overrides] = await Promise.all([
     db.many('SELECT p.short_name FROM inquiry_pillars ip JOIN pillars p USING (pillar_id) WHERE ip.inquiry_id = $1 ORDER BY p.sort_order', [inq.inquiry_id]),
@@ -273,7 +275,7 @@ router.post('/:id/responded', editorOnly, async (req, res) => {
 // auto-forwarded, and existing human triage decisions are not overwritten.
 router.post('/:id/retriage', editorOnly, async (req, res) => {
   const id = Number(req.params.id);
-  const [inq] = await listInquiries({ spam: 'show' }, req.session.user.user_id).then(list => list.filter(i => i.inquiry_id === id));
+  const [inq] = await listInquiries({ spam: 'show', archived: 'show' }, req.session.user.user_id).then(list => list.filter(i => i.inquiry_id === id));
   if (!inq) return res.status(404).render('public/error', { title: 'Not found', message: 'No such inquiry.' });
   if (inq.triage_by_staff) { flash(req, 'Staff triage decisions are preserved. You can edit them manually.', 'warn'); return back(req, res); }
   let reviewed;
@@ -311,7 +313,7 @@ router.post('/:id/retriage', editorOnly, async (req, res) => {
 
 router.post('/:id/regenerate', editorOnly, async (req, res) => {
   const id = Number(req.params.id);
-  const [inq] = await listInquiries({ spam: 'show' }, req.session.user.user_id).then(list => list.filter(i => i.inquiry_id === id));
+  const [inq] = await listInquiries({ spam: 'show', archived: 'show' }, req.session.user.user_id).then(list => list.filter(i => i.inquiry_id === id));
   if (!inq) return res.status(404).render('public/error', { title: 'Not found', message: 'No such inquiry.' });
   if (inq.triage_is_spam && inq.triage_by_staff) { flash(req, 'Drafts are unavailable for inquiries marked as spam.', 'warn'); return back(req, res); }
   let revision;
@@ -369,5 +371,13 @@ router.post('/:id/contacts', editorOnly, async (req, res) => {
   }
   back(req, res);
 });
+
+const adminOnly = (req, res, next) => can.admin(req.session.user) ? next() : res.status(403).render('admin/forbidden', { title: 'Not allowed' });
+router.post('/:id/archive', adminOnly, async (req, res) => {
+ const id=Number(req.params.id); const u=await db.query('UPDATE inquiries SET archived_at=now(), archived_by=$2 WHERE inquiry_id=$1 AND archived_at IS NULL',[id,req.session.user.user_id]);
+ if(u.rowCount) await audit(req,'inquiry.archive','inquiry',id); flash(req,u.rowCount?'Inquiry archived.':'Inquiry was already archived or not found.'); res.redirect('/admin/inquiries');
+});
+router.post('/:id/restore', adminOnly, async (req,res)=>{ const id=Number(req.params.id); const u=await db.query('UPDATE inquiries SET archived_at=NULL, archived_by=NULL WHERE inquiry_id=$1 AND archived_at IS NOT NULL',[id]); if(u.rowCount) await audit(req,'inquiry.restore','inquiry',id); flash(req,u.rowCount?'Inquiry restored.':'Inquiry was already active or not found.'); res.redirect('/admin/inquiries?archived=1'); });
+router.post('/:id/delete', adminOnly, async (req,res)=>{ const id=Number(req.params.id); if(req.body.confirm_delete!=='yes'){ flash(req,'Confirm permanent deletion first.','warn'); return res.redirect('/admin/inquiries/'+id); } const found=await db.one('SELECT inquiry_id FROM inquiries WHERE inquiry_id=$1',[id]); if(!found){flash(req,'Inquiry not found.');return res.redirect('/admin/inquiries');} await db.query('DELETE FROM inquiries WHERE inquiry_id=$1',[id]); await audit(req,'inquiry.delete','inquiry',id,{permanent:true,contact_retained:true}); flash(req,'Inquiry permanently deleted. Contact record retained.'); res.redirect('/admin/inquiries'); });
 
 module.exports = router;

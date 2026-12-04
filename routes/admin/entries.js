@@ -3,6 +3,7 @@
 // entries feed public results, pillar pages and the map.
 // The list can be filtered, and Pending entries can be approved in bulk.
 const express = require('express');
+const { randomUUID } = require('node:crypto');
 const db = require('../../lib/db');
 const audit = require('../../lib/audit');
 const flash = require('../../lib/flash');
@@ -10,10 +11,11 @@ const map = require('../../lib/map');
 const { can } = require('../../lib/auth');
 const { REJECT_REASONS, rejectText, historyLine, FAR_KM, entryDistance } = require('../../lib/review');
 const { sendCsv } = require('../../lib/csv');
+const { honiaraToday } = require('../../lib/format');
 
 const router = express.Router();
 const editorOnly = (req, res, next) => (can.edit(req.session.user) ? next() : res.status(403).render('admin/forbidden', { title: 'Not allowed' }));
-const TABS = ['pending', 'needs_changes', 'approved', 'rejected', 'all'];
+const TABS = ['pending', 'needs_changes', 'approved', 'rejected', 'withdrawn', 'all'];
 
 // Shared SQL piece: is there a phone conflict still waiting for the field worker?
 const CONFLICT_JOIN = `
@@ -80,7 +82,8 @@ async function listEntries(f, { limit = 300, forExport = false } = {}) {
   const where = [];
   const params = [];
   const add = (sql, v) => { params.push(v); where.push(sql.replace('?', '$' + params.length)); };
-  if (f.status !== 'all') add('e.review_status = ?', f.status);
+  if (f.status === 'withdrawn') where.push('e.withdrawn_at IS NOT NULL');
+  else { where.push('e.withdrawn_at IS NULL'); if (f.status !== 'all') add('e.review_status = ?', f.status); }
   if (f.project) add('e.project_id = ?', Number(f.project));
   if (f.pillar) add('p.pillar_id = ?', Number(f.pillar));
   if (f.worker) add('e.recorded_by = ?', Number(f.worker));
@@ -93,7 +96,7 @@ async function listEntries(f, { limit = 300, forExport = false } = {}) {
     where.push(`(e.note ILIKE ${n} OR e.story_text ILIKE ${n} OR p.name ILIKE ${n})`);
   }
   return db.many(`
-    SELECT e.entry_id, e.entry_type, e.entry_date, e.review_status, e.review_reason, e.people_served, e.employees, e.source,
+    SELECT e.entry_id, e.entry_type, e.entry_date, e.review_status, e.review_reason, e.withdrawn_at, e.withdrawal_reason, e.people_served, e.employees, e.source,
            e.photos_expected, e.created_at, p.name AS project_name, pl.short_name AS pillar, u.full_name AS recorded_by_name,
            ${forExport ? `e.hours_worked, e.monthly_revenue, e.note, p.place_name, e.latitude, e.longitude, e.location_source, e.reviewed_at,
            (SELECT r.full_name FROM staff_users r WHERE r.user_id = e.reviewed_by) AS reviewed_by_name,` : ''}
@@ -124,7 +127,7 @@ router.get('/', async (req, res) => {
   const f = readFilters(req.query);
   const [entries, countRows, projects, pillars, workers] = await Promise.all([
     listEntries(f),
-    db.many('SELECT review_status, COUNT(*)::int n FROM field_entries GROUP BY 1'),
+    db.many('SELECT review_status, COUNT(*)::int n FROM field_entries WHERE withdrawn_at IS NULL GROUP BY 1'),
     db.many('SELECT project_id, name FROM projects ORDER BY name'),
     db.many('SELECT pillar_id, short_name FROM pillars ORDER BY sort_order'),
     db.many('SELECT DISTINCT u.user_id, u.full_name FROM staff_users u JOIN field_entries e ON e.recorded_by = u.user_id ORDER BY u.full_name'),
@@ -182,7 +185,7 @@ async function bulk(req, res) {
            (SELECT COUNT(*)::int FROM photos ph WHERE ph.entry_id = e.entry_id) AS photos_received,
            ${CONFLICT_OPEN} AS conflict_open
     FROM field_entries e JOIN projects p ON p.project_id = e.project_id ${CONFLICT_JOIN}
-    WHERE e.entry_id = ANY($1)`, [ids]);
+    WHERE e.entry_id = ANY($1) AND e.withdrawn_at IS NULL`, [ids]);
   const changed = [];
   const skipped = { photos: [], conflict: [], moved: [], far: [] };
   const me = req.session.user.user_id;
@@ -261,6 +264,49 @@ function lastDecision(history) {
   return null;
 }
 
+const adminOnly = (req, res, next) => can.admin(req.session.user) ? next() : res.status(403).render('admin/forbidden', { title: 'Not allowed' });
+router.get('/new', adminOnly, async (req, res) => {
+  const projects = await db.many('SELECT project_id, name, place_name FROM projects WHERE is_active ORDER BY name');
+  res.render('admin/entry-new', { title: 'Add field entry', projects, today: honiaraToday(), values: {}, errors: [] });
+});
+router.post('/new', adminOnly, async (req, res) => {
+  const projects = await db.many('SELECT project_id, name, place_name, latitude, longitude FROM projects WHERE is_active ORDER BY name');
+  const values = { ...req.body };
+  const project = projects.find(p => p.project_id === Number(req.body.project_id));
+  const type = String(req.body.entry_type || '');
+  const date = String(req.body.entry_date || '');
+  const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date + 'T00:00:00Z')) && new Date(date + 'T00:00:00Z').toISOString().slice(0,10) === date && date <= honiaraToday();
+  const number = key => req.body[key] === '' || req.body[key] == null ? null : Number(req.body[key]);
+  const fields = { people_served: number('people_served'), employees: number('employees'), hours_worked: number('hours_worked'), monthly_revenue: number('monthly_revenue') };
+  const errors = [];
+  if (!project) errors.push('Choose an active project.');
+  if (!['visit','people_served','business_metrics'].includes(type)) errors.push('Choose Visit, People served, or Business metrics. To add a story, use Stories & consent so permission details are recorded.');
+  if (!validDate) errors.push('Choose a valid date that is not in the future.');
+  for (const [key, value] of Object.entries(fields)) if (value != null && (!Number.isFinite(value) || value < 0 || (key !== 'monthly_revenue' && !Number.isInteger(value)))) errors.push('Enter valid non-negative numbers for the metrics.');
+  if (type === 'people_served' && fields.people_served == null) errors.push('Enter the number of people served.');
+  if (type === 'business_metrics' && fields.employees == null && fields.hours_worked == null && fields.monthly_revenue == null) errors.push('Enter at least one business metric.');
+  const note = String(req.body.note || '').trim().slice(0,2000);
+  if (!note && Object.values(fields).every(v => v == null)) errors.push('Enter at least one metric or a note.');
+  if (errors.length) return res.status(400).render('admin/entry-new', { title: 'Add field entry', projects, today: honiaraToday(), values, errors });
+  const id = await db.tx(async c => {
+    const row = (await c.query(`INSERT INTO field_entries
+      (client_uuid, project_id, entry_type, entry_date, latitude, longitude, location_source, people_served, employees, hours_worked, monthly_revenue, note, recorded_by, review_status, source)
+      VALUES ($1,$2,$3,$4,$5,$6,'project',$7,$8,$9,$10,$11,$12,'pending','field') RETURNING entry_id`,
+      [randomUUID(), project.project_id, type, date, project.latitude, project.longitude, fields.people_served, fields.employees, fields.hours_worked, fields.monthly_revenue, note || null, req.session.user.user_id])).rows[0];
+    return row.entry_id;
+  });
+  await audit(req, 'entry.create', 'field_entry', id, { via: 'admin_form', project_id: project.project_id, entry_type: type, review_status: 'pending' });
+  flash(req, `Entry E-${id} created and sent to Pending review. It is not public until approved.`);
+  res.redirect('/admin/entries/' + id);
+});
+
+router.post('/:id/restore-withdrawn', adminOnly, async (req, res) => {
+  const id = Number(req.params.id);
+  const row = await db.query('UPDATE field_entries SET withdrawn_at=NULL, withdrawn_by=NULL, withdrawal_reason=NULL, updated_at=now() WHERE entry_id=$1 AND withdrawn_at IS NOT NULL', [id]);
+  if (row.rowCount) await audit(req, 'entry.restore_withdrawn', 'field_entry', id);
+  flash(req, row.rowCount ? 'Entry restored. It remains in its previous review status.' : 'Entry was not withdrawn or could not be found.');
+  res.redirect('/admin/entries/' + id);
+});
 router.get('/:id', async (req, res) => {
   const e = await loadEntry(Number(req.params.id));
   if (!e) return res.status(404).render('public/error', { title: 'Not found', message: 'No such entry.' });
@@ -291,6 +337,7 @@ router.post('/:id/edit', editorOnly, async (req, res) => {
   const id = Number(req.params.id);
   const before = await loadEntry(id);
   if (!before) return res.status(404).render('public/error', { title: 'Not found', message: 'No such entry.' });
+  if (before.withdrawn_at) { flash(req, 'Restore this withdrawn entry before editing it.', 'warn'); return res.redirect(entryUrl(id, readContext(req.body.ctx))); }
   if (changedSinceOpened(req, before)) return staleBack(req, res, id);
   const n = v => (v === '' || v == null ? null : Number(v));
   const after = {
@@ -325,6 +372,7 @@ router.post('/:id/review', editorOnly, async (req, res) => {
   const decision = req.body.decision;
   const e = await loadEntry(id);
   if (!e) return res.status(404).render('public/error', { title: 'Not found', message: 'No such entry.' });
+  if (e.withdrawn_at) { flash(req, 'Restore this withdrawn entry before reviewing it.', 'warn'); return res.redirect(entryUrl(id, readContext(req.body.ctx))); }
   const ctx = readContext(req.body.ctx);
   if (!['approved', 'needs_changes', 'rejected'].includes(decision)) return res.redirect(entryUrl(id, ctx));
   if (changedSinceOpened(req, e)) return staleBack(req, res, id);

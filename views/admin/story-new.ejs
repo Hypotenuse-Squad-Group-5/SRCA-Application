@@ -1,0 +1,48 @@
+<%- include('../partials/admin-top', { title }) %>
+<p><a href="/admin/stories">← Stories &amp; consent</a></p>
+<div class="page-head">
+  <p class="eyebrow">ADMINISTRATION · STORIES</p>
+  <h1>Add a story</h1>
+  <p class="muted">Use this form when SR&amp;C has a story to record that was not submitted through the field app. You must have permission to share it before entering it here.</p>
+</div>
+<div class="alert alert-info" role="note">
+  <strong>This story will not be published immediately.</strong> It will be saved as Pending and must go through the normal field-entry review before it can appear on the public website.
+</div>
+<% if (errors.length) { %><div class="alert alert-bad" role="alert"><strong>Not saved yet.</strong><ul><% errors.forEach(function(e) { %><li><%= e %></li><% }) %></ul></div><% } %>
+<form method="post" action="/admin/stories/new" class="card stack">
+  <%- include('../partials/csrf') %>
+  <div class="field">
+    <label for="project_id">Project <span class="req">*</span></label>
+    <select id="project_id" name="project_id" required>
+      <option value="">Choose a project…</option>
+      <% projects.forEach(function(p) { %><option value="<%= p.project_id %>" <%= String(values.project_id || '') === String(p.project_id) ? 'selected' : '' %>><%= p.name %> — <%= p.place_name %></option><% }) %>
+    </select>
+  </div>
+  <div class="field">
+    <label for="entry_date">Story date <span class="req">*</span></label>
+    <input id="entry_date" name="entry_date" type="date" max="<%= today %>" value="<%= values.entry_date || today %>" required>
+  </div>
+  <div class="field">
+    <label for="story_text">Story <span class="req">*</span></label>
+    <textarea id="story_text" name="story_text" rows="7" maxlength="10000" required placeholder="Write the story clearly and respectfully. Avoid unnecessary personal details."><%= values.story_text || '' %></textarea>
+    <span class="hint">20–10,000 characters. Do not include private contact details or information the person has not agreed to share.</span>
+  </div>
+  <fieldset class="field">
+    <legend>People who gave permission to share this story <span class="req">*</span></legend>
+    <p class="small muted">Record the person's name and the date they agreed. A parent or guardian must be recorded when the person is under 18. Add up to three people here; further people can be added from the story's consent page after saving.</p>
+    <% [1,2,3].forEach(function(n) { %>
+      <div class="person-edit">
+        <h3 class="h3">Person <%= n %></h3>
+        <div class="field"><label for="person_name_<%= n %>">Full name <% if (n === 1) { %><span class="req">*</span><% } else { %><span class="small muted">(optional)</span><% } %></label><input id="person_name_<%= n %>" name="person_name_<%= n %>" type="text" maxlength="120" value="<%= values['person_name_' + n] || '' %>" <%= n === 1 ? 'required' : '' %>></div>
+        <label class="check"><input type="checkbox" name="person_child_<%= n %>" <%= values['person_child_' + n] === 'on' ? 'checked' : '' %>> <span>Under 18</span></label>
+        <div class="field"><label for="person_guardian_<%= n %>">Parent or guardian name (required for anyone under 18)</label><input id="person_guardian_<%= n %>" name="person_guardian_<%= n %>" type="text" maxlength="120" value="<%= values['person_guardian_' + n] || '' %>"></div>
+        <div class="field"><label for="person_date_<%= n %>">Date permission was given</label><input id="person_date_<%= n %>" name="person_date_<%= n %>" type="date" max="<%= today %>" value="<%= values['person_date_' + n] || today %>" <%= n === 1 ? 'required' : '' %>></div>
+      </div>
+    <% }) %>
+  </fieldset>
+  <div class="row">
+    <button class="btn" type="submit">Save story for review</button>
+    <a class="btn btn-ghost" href="/admin/stories">Cancel</a>
+  </div>
+</form>
+<%- include('../partials/admin-bottom') %>

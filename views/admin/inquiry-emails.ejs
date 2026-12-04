@@ -7,20 +7,8 @@
 <div class="page-head">
   <p class="eyebrow">Administration · Inquiries</p>
   <h1>Inquiry confirmation emails</h1>
-  <p class="muted">Customize the automatic confirmation email sent when someone submits the public inquiry form. Each inquiry type uses the <strong>Default</strong> wording unless you enable custom wording for that type.</p>
+  <p class="muted">This is the automatic thank-you email sent after someone submits the Contact form. You can keep the wording as it is, change the shared message, or write a different message for a particular inquiry type.</p>
 </div>
-
-<% if (sesStatus.configured) { %>
-  <div class="alert alert-ok" role="status">
-    <p><strong>Amazon SES is enabled</strong> (<%= sesStatus.region %>) · sending from <code><%= sesStatus.fromEmail %></code> via the server's EC2 IAM role.</p>
-    <p class="small">While SES is in sandbox mode, confirmation emails only deliver to verified SES email addresses. Inquiries from unverified visitors are still saved normally in the database and logged safely without errors.</p>
-  </div>
-<% } else { %>
-  <div class="alert alert-warn" role="status">
-    <p><strong>Amazon SES is not active yet — running in local log mode.</strong></p>
-    <p class="small">Set both <code>AWS_REGION</code> (e.g. <code>us-east-1</code>) and <code>SES_FROM_EMAIL</code> in your Elastic Beanstalk environment properties to send real emails. Right now, confirmation emails are printed to the server log instead.</p>
-  </div>
-<% } %>
 
 <nav class="tabs" aria-label="Confirmation email template by inquiry type">
   <a href="/admin/inquiry-emails?type=default" <%- isDefault ? 'aria-current="page"' : '' %>>Default email</a>
@@ -37,7 +25,7 @@
     <div class="row-between">
       <h2 id="template-heading"><%= typeTitle %></h2>
       <% if (activeTemplate.updated_at) { %>
-        <span class="small muted">Last saved <%= fmtDateTime(activeTemplate.updated_at) %><% if (activeTemplate.updated_by_name) { %> by <%= activeTemplate.updated_by_name %><% } %></span>
+        <span class="small muted">Last saved <%- fmtDateTime(activeTemplate.updated_at) %><% if (activeTemplate.updated_by_name) { %> by <%= activeTemplate.updated_by_name %><% } %></span>
       <% } %>
     </div>
 
@@ -105,16 +93,25 @@
 
   <aside class="stack">
     <section class="card">
-      <h2 class="h3">Optional placeholders</h2>
-      <p class="small muted">Your default wording works as-is without placeholders. If you want to personalize an email, you can include any of these tokens in the subject or body:</p>
-      <dl class="email-placeholders">
-        <% placeholders.forEach(function (p) { %>
-          <div>
-            <dt><code><%= p.token %></code></dt>
-            <dd class="small muted"><%= p.description %></dd>
-          </div>
-        <% }) %>
-      </dl>
+      <h2 class="h3">Personalize with recipient details (optional)</h2>
+      <p class="small">You <strong>do not</strong> need to use any of these. The email works normally without them.</p>
+      <p class="small muted">If you want the email to fill in a detail automatically, copy the exact text in the left column into the subject or message. Keep the curly brackets.</p>
+      <div class="table-wrap">
+        <table class="compact-table">
+          <thead><tr><th>Text to type</th><th>What it inserts</th></tr></thead>
+          <tbody>
+            <% placeholders.forEach(function (p) { %>
+              <tr><td><code><%= p.token %></code></td><td class="small"><%= p.description %><br><span class="muted">Example: <strong><%= p.example %></strong></span></td></tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <div class="live-value small">
+        <strong>Example</strong>
+        <p>Type: <code>Hello {full_name},</code></p>
+        <p>Recipient sees: <strong>Hello John Smith,</strong></p>
+      </div>
+      <p class="small muted">Tip: If you are unsure, leave the message unchanged. You can always come back and edit it later.</p>
     </section>
 
     <section class="card">

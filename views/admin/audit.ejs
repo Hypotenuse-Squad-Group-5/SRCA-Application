@@ -109,7 +109,7 @@
     <tbody>
       <% rows.forEach(function (r) { %>
         <tr>
-          <td class="small"><%= fmtDateTime(r.created_at) %></td>
+          <td class="small"><%- fmtDateTime(r.created_at) %></td>
           <td><%= r.full_name || 'System' %></td>
           <td><strong><%= actionText(r.action) %></strong></td>
           <td class="small"><%= entityText(r.entity) %><% if (r.entity_id) { %> #<%= r.entity_id %><% } %></td>
