@@ -1,5 +1,5 @@
 <%- include('../partials/admin-top', { title }) %>
-<p><a href="/admin/inquiries">← All inquiries</a></p>
+<p><a href="/admin/inquiries<%= inq.archived_at ? '?archived=1' : '' %>">← <%= inq.archived_at ? 'Archived inquiries' : 'All inquiries' %></a></p>
 <div class="row-between page-head">
   <h1><%= inq.full_name %></h1>
   <div class="row">
