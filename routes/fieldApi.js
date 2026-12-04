@@ -166,6 +166,7 @@ router.put('/entries/:uuid', async (req, res) => {
     if (b.edit_id && existing.last_edit_id === b.edit_id) {
       return { status: 200, body: { entry_id: existing.entry_id, version: existing.version, review_status: existing.review_status } };
     }
+    if (existing.withdrawn_at) return { status: 409, body: { error: 'withdrawn' } };
     if (['approved', 'rejected'].includes(existing.review_status)) {
       return { status: 409, body: { error: 'locked', server: await serverCopy(client, existing.entry_id) } };
     }
@@ -304,13 +305,13 @@ router.put('/photos/:uuid', upload.single('photo'), csrf.check, async (req, res)
   } else people = [];                                       // "no people in this photo"
   if (!looksLikeImage(req.file.buffer)) return res.status(400).json({ error: 'not_an_image' });
 
-  const entry = await db.one('SELECT entry_id, recorded_by, review_status FROM field_entries WHERE client_uuid = $1', [req.body.entry_uuid]);
+  const entry = await db.one('SELECT entry_id, recorded_by, review_status, withdrawn_at FROM field_entries WHERE client_uuid = $1', [req.body.entry_uuid]);
   if (!entry) return res.status(409).json({ error: 'entry_not_synced_yet' });
   if (entry.recorded_by !== req.session.user.user_id && req.session.user.role !== 'admin') return res.status(403).json({ error: 'not_yours' });
   // Security review H1: once an entry is approved (public) or rejected, no new
   // photos can be added to it. Otherwise a photo could skip office review and
   // appear on the public site straight away.
-  if (['approved', 'rejected'].includes(entry.review_status)) return res.status(409).json({ error: 'locked' });
+  if (entry.withdrawn_at || ['approved', 'rejected'].includes(entry.review_status)) return res.status(409).json({ error: entry.withdrawn_at ? 'withdrawn' : 'locked' });
   const count = (await db.one('SELECT COUNT(*)::int AS n FROM photos WHERE entry_id = $1', [entry.entry_id])).n;
   if (count >= MAX_PHOTOS_PER_ENTRY) return res.status(400).json({ error: 'too_many_photos' });
 
